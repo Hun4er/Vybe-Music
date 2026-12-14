@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>B2 — Futuristic Audio Intelligence — Vibe Session | VYBE</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed": "#002022",
+            "inverse-surface": "#d8e3fa",
+            "surface-container-high": "#202a3b",
+            "surface-container-lowest": "#040e1e",
+            "surface-dim": "#091424",
+            "on-primary": "#00363b",
+            "on-secondary": "#1a3150",
+            "outline": "#869394",
+            "on-tertiary-fixed": "#271900",
+            "background": "#091424",
+            "on-tertiary-container": "#755200",
+            "on-secondary-fixed-variant": "#314868",
+            "primary-fixed": "#82f3ff",
+            "surface-container-low": "#111c2c",
+            "secondary-fixed-dim": "#b1c8ee",
+            "on-surface-variant": "#bcc9ca",
+            "primary": "#b5f8ff",
+            "surface-bright": "#2f3a4b",
+            "on-tertiary": "#422c00",
+            "primary-fixed-dim": "#5dd7e3",
+            "on-surface": "#d8e3fa",
+            "surface-variant": "#2b3547",
+            "primary-container": "#68e1ed",
+            "tertiary-fixed": "#ffdea9",
+            "tertiary-container": "#ffc760",
+            "inverse-on-surface": "#263142",
+            "secondary-fixed": "#d4e3ff",
+            "inverse-primary": "#006971",
+            "on-secondary-fixed": "#011c3a",
+            "surface-container-highest": "#2b3547",
+            "error": "#ffb4ab",
+            "on-error-container": "#ffdad6",
+            "on-secondary-container": "#a0b6dc",
+            "on-error": "#690005",
+            "surface": "#091424",
+            "surface-container": "#152030",
+            "on-tertiary-fixed-variant": "#5e4100",
+            "on-primary-fixed-variant": "#004f55",
+            "outline-variant": "#3d494a",
+            "tertiary": "#ffe9ca",
+            "secondary": "#b1c8ee",
+            "tertiary-fixed-dim": "#f5be58",
+            "on-background": "#d8e3fa",
+            "on-primary-container": "#00636a",
+            "secondary-container": "#314868",
+            "surface-tint": "#5dd7e3",
+            "error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "margin": "1.5rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-lg": ["IBM Plex Mono"],
+            "label-sm": ["IBM Plex Mono"],
+            "display-lg": ["Space Grotesk"],
+            "label-md": ["IBM Plex Mono"],
+            "body-sm": ["Space Grotesk"],
+            "headline-lg-mobile": ["Space Grotesk"],
+            "display-lg-mobile": ["Space Grotesk"],
+            "body-md": ["Space Grotesk"],
+            "body-lg": ["Space Grotesk"],
+            "headline-lg": ["Space Grotesk"],
+            "headline-md": ["Space Grotesk"],
+            "headline-sm": ["Space Grotesk"]
+          },
+          "fontSize": {
+            "label-lg": ["12px", { "lineHeight": "16px", "letterSpacing": "0.06em", "fontWeight": "500" }],
+            "label-sm": ["10px", { "lineHeight": "12px", "letterSpacing": "0.08em", "fontWeight": "400" }],
+            "display-lg": ["40px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-md": ["11px", { "lineHeight": "14px", "letterSpacing": "0.08em", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "display-lg-mobile": ["28px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "headline-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.005em", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    /* Custom subtle scrollbar for workbench */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #091424;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3d494a;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #68e1ed;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased selection:bg-primary-container selection:text-on-primary-fixed overflow-x-hidden">
+<div class="min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-40 docked full-width top-0 rounded-none bg-surface-container-low dark:bg-surface-container-low border-b border-outline-variant dark:border-outline-variant flex justify-between items-center w-full px-margin h-14">
+<div class="flex items-center gap-6 flex-1">
+<div class="flex items-center gap-3 pr-4 border-r border-outline-variant">
+<span class="font-headline-md text-headline-md text-on-surface dark:text-on-surface tracking-tight font-bold">VYBE</span>
+<span class="font-label-sm text-label-sm text-primary-container border border-primary-container/40 px-1.5 py-0.5">VIBE-FIRST DISCOVERY</span>
+</div>
+<!-- Search bar on left -->
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]" data-icon="search">search</span>
+<input class="w-full h-9 pl-9 pr-3 bg-surface-container border border-outline-variant rounded-none font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary-container transition-colors duration-150" placeholder="Search songs, artists, or feelings..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="h-9 px-4 bg-primary-container text-on-primary-fixed font-body-sm text-body-sm font-medium rounded-none hover:bg-primary-fixed transition-colors duration-150 flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]" data-icon="graphic_eq">graphic_eq</span>
+<span>Start a Vibe Session</span>
+</button>
+</div>
+</header>
+<!-- Main Shell: SideNavBar + Workbench -->
+<div class="flex flex-1 min-h-0 pb-16">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col justify-between w-56 shrink-0 bg-surface-container-low dark:bg-surface-container-low border-r border-outline-variant dark:border-outline-variant py-space-md px-space-sm rounded-none">
+<div>
+<div class="px-3 pb-4 mb-4 border-b border-outline-variant">
+<div class="font-headline-sm text-headline-sm text-on-surface dark:text-on-surface font-bold tracking-tight">VYBE</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Continue the feeling</div>
+</div>
+<nav aria-label="Primary Navigation" class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150 font-body-sm text-body-sm" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="explore">explore</span>
+<span>Discover</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-primary-container dark:text-primary-container border-l-2 border-primary-container dark:border-primary-container bg-surface-container/60 hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors duration-150 font-body-sm text-body-sm font-medium" href="#">
+<span class="material-symbols-outlined text-[18px] icon-filled" data-icon="graphic_eq">graphic_eq</span>
+<span>Your Sessions</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150 font-body-sm text-body-sm" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="bookmark">bookmark</span>
+<span>Saved</span>
+</a>
+</nav>
+</div>
+<div class="px-3 pt-4 border-t border-outline-variant">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 bg-surface-container-high border border-outline-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[16px] text-primary-container" data-icon="headphones">headphones</span>
+</div>
+<div class="min-w-0">
+<div class="font-body-sm text-body-sm text-on-surface truncate">Listener Studio</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 bg-primary-container inline-block"></span>
+<span>Active workspace</span>
+</div>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Analytical Workbench -->
+<main class="flex-1 flex flex-col min-w-0 bg-background">
+<!-- 1. Session Header Bar -->
+<section class="flex flex-wrap items-center justify-between gap-4 px-margin py-4 border-b border-outline-variant bg-surface-container-lowest/40">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-3">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Evening Drift</h1>
+<span class="font-label-sm text-label-sm text-primary-container border border-primary-container/50 px-2 py-0.5 bg-primary-container/10">ACTIVE SESSION</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Illustrative session • sample recommendations</p>
+</div>
+<div class="flex items-center gap-2">
+<button class="h-8 px-3 bg-surface-container-low border border-outline-variant text-on-surface font-body-sm text-body-sm hover:border-primary-container hover:text-primary-container transition-colors duration-150 flex items-center gap-1.5 rounded-none">
+<span class="material-symbols-outlined text-[16px]" data-icon="edit">edit</span>
+<span>Rename</span>
+</button>
+<button class="h-8 px-3 bg-surface-container-low border border-outline-variant text-on-surface font-body-sm text-body-sm hover:border-primary-container hover:text-primary-container transition-colors duration-150 flex items-center gap-1.5 rounded-none">
+<span class="material-symbols-outlined text-[16px]" data-icon="bookmark_add">bookmark_add</span>
+<span>Save session</span>
+</button>
+<button class="h-8 px-3 bg-surface-container-low border border-outline-variant text-on-surface-variant font-body-sm text-body-sm hover:border-error hover:text-error transition-colors duration-150 flex items-center gap-1.5 rounded-none">
+<span class="material-symbols-outlined text-[16px]" data-icon="close">close</span>
+<span>End session</span>
+</button>
+</div>
+</section>
+<!-- 3-Zone Analytical Workbench Grid -->
+<div class="flex-1 grid grid-cols-12 border-b border-outline-variant">
+<!-- 2. Center-Left Primary Column (8 cols on desktop) -->
+<div class="col-span-12 lg:col-span-8 flex flex-col border-b lg:border-b-0 lg:border-r border-outline-variant p-margin gap-5">
+<!-- 16:9 YouTube Embedded-Player Area -->
+<div class="relative w-full aspect-video bg-surface-container-lowest border border-outline-variant overflow-hidden group">
+<img class="w-full h-full object-cover opacity-85" data-alt="Atmospheric wide-angle twilight ocean horizon with warm golden-amber sunset reflections rippling across dark navy water, evoking a calm electronic music visual in a deep navy and subtle cyan color palette, crisp minimalist studio aesthetic, serene evening mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBnF-p7qjL1m02GBFC3uPwX0wfffIFKUmaCt6xw1WAsb9y5RPrQV-ef4qhYwJY3PP-d3cMRUabrZIDkGQCbZ8MjLeSy-UGgT9aUuUWkwqmdxhN4s-JqZsQkK_uy8H3PtyWBG8gebOVr1jrqDh4B5sG4vfGTGfIrlSjZO5oHQ-KbRwbrE0zIxVZ2huVA783PeGaCr3QxgpuT29F51mNNF6jZvFLMAFiCx3OSNkVi2zlJ6koChvFo-1hmxpKgwh29yhk"/>
+<!-- Subtle dark gradient overlay for native player legibility -->
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/90 via-transparent to-surface-container-lowest/50"></div>
+<!-- Top YouTube Native Overlay -->
+<div class="absolute top-0 left-0 right-0 p-4 flex items-center justify-between">
+<div class="flex items-center gap-2.5 bg-surface-container-lowest/80 border border-outline-variant px-2.5 py-1">
+<span class="w-2 h-2 bg-primary-container inline-block"></span>
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Sunset Lover — Petit Biscuit</span>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container-lowest/90 border border-outline-variant px-2.5 py-1">
+<span class="material-symbols-outlined text-[16px] text-primary-container" data-icon="smart_display">smart_display</span>
+<span class="font-label-md text-label-md text-on-surface tracking-wider">YouTube</span>
+</div>
+</div>
+<!-- Center Play/Pause Button -->
+<button class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-14 h-14 bg-surface-container-lowest/85 border border-primary-container text-primary-container flex items-center justify-center hover:bg-primary-container hover:text-on-primary-fixed transition-colors duration-150" id="yt-center-play">
+<span class="material-symbols-outlined text-[28px] icon-filled" data-icon="pause">pause</span>
+</button>
+<!-- Bottom Native YouTube Controls -->
+<div class="absolute bottom-0 left-0 right-0 px-4 pb-3 pt-6 flex flex-col gap-2">
+<!-- Timeline Scrubber -->
+<div class="relative w-full h-1.5 bg-surface-container-high cursor-pointer flex items-center">
+<div class="h-full bg-primary-container w-[38%]"></div>
+<div class="w-2.5 h-2.5 bg-primary-container -ml-1"></div>
+</div>
+<div class="flex items-center justify-between text-on-surface">
+<div class="flex items-center gap-4">
+<button class="hover:text-primary-container transition-colors flex items-center" id="yt-bar-play">
+<span class="material-symbols-outlined text-[20px] icon-filled" data-icon="pause">pause</span>
+</button>
+<button class="hover:text-primary-container transition-colors flex items-center">
+<span class="material-symbols-outlined text-[20px]" data-icon="skip_next">skip_next</span>
+</button>
+<button class="hover:text-primary-container transition-colors flex items-center">
+<span class="material-symbols-outlined text-[18px]" data-icon="volume_up">volume_up</span>
+</button>
+<span class="font-label-sm text-label-sm text-on-surface-variant">1:24 / 3:58</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="font-label-sm text-label-sm text-on-surface-variant">HD</span>
+<button class="hover:text-primary-container transition-colors flex items-center">
+<span class="material-symbols-outlined text-[20px]" data-icon="fullscreen">fullscreen</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Track Metadata & Mode Choice Panels -->
+<div class="flex flex-col gap-4">
+<div class="flex items-baseline justify-between border-b border-outline-variant pb-3">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Sunset Lover</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Petit Biscuit</p>
+</div>
+<span class="font-label-sm text-label-sm text-primary-container border border-outline-variant px-2 py-1 bg-surface-container-low">NOW PLAYING VIA YOUTUBE</span>
+</div>
+<!-- Two Side-by-Side Squared-Off Mode Choice Panels -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter" id="vibe-mode-selector">
+<button class="mode-card text-left p-space-md bg-surface-container-low border border-primary-container transition-colors duration-150 flex flex-col justify-between gap-2 rounded-none" data-mode="stay" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-headline-sm text-headline-sm text-on-surface">Stay in the Vibe</span>
+<span class="material-symbols-outlined text-[18px] text-primary-container icon-filled mode-indicator" data-icon="radio_button_checked">radio_button_checked</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Keep this atmosphere</p>
+</button>
+<button class="mode-card text-left p-space-md bg-surface-container-low border border-outline-variant hover:border-primary-container/60 transition-colors duration-150 flex flex-col justify-between gap-2 rounded-none" data-mode="deeper" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-headline-sm text-headline-sm text-on-surface">Go Deeper</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant mode-indicator" data-icon="radio_button_unchecked">radio_button_unchecked</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Become more immersed, at your own pace</p>
+</button>
+</div>
+</div>
+</div>
+<!-- 3. Right-Side Recommendation Reasoning Inspector / Queue (4 cols on desktop) -->
+<aside class="col-span-12 lg:col-span-4 flex flex-col bg-surface-container-low/50">
+<div class="p-space-md border-b border-outline-variant">
+<div class="font-label-lg text-label-lg text-on-surface tracking-wider">UPCOMING RECOMMENDATIONS</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mt-1">Illustrative session • sample recommendations</div>
+</div>
+<div class="flex-1 divide-y divide-outline-variant">
+<!-- Queue Item 1 -->
+<div class="p-space-md hover:bg-surface-container-high/50 transition-colors duration-150 flex flex-col gap-3 group cursor-pointer">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-12 h-12 object-cover border border-outline-variant shrink-0" data-alt="Minimalist geometric album cover art featuring warm sunlit amber gradients over deep navy horizon lines, abstract analog synthesizer texture, clean square framing, calm electronic music aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCGMptakVfdbNSWT3mtc9roBle2ox9zpMQHM50Oe-d244REhWaj7Dcpo47CbJb8_G6ppews2vmWBsVE7XkyQxz1VcSiS-DYLRmXaY-VJyPb9xwso2jMTocSaCHvRO58WrmMwxHM450v7uBCcFY13fYuvXG4b9AbZx66jBK9PSLDWdecGcATpfSodo_KQrY_kqkKBSi2CX_pPo1J6uxrZjmZOgfvJMcE9rD0xDrWgKfIdIoptbsPTcRBlMvlVkXfx44"/>
+<div class="min-w-0">
+<div class="font-body-md text-body-md text-on-surface font-medium truncate">A Walk</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Tycho</div>
+</div>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button class="w-8 h-8 border border-outline-variant bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:border-primary-container group-hover:text-primary-container transition-colors" title="Play">
+<span class="material-symbols-outlined text-[18px]" data-icon="play_arrow">play_arrow</span>
+</button>
+<button class="w-8 h-8 border border-outline-variant bg-surface-container flex items-center justify-center text-on-surface-variant hover:border-primary-container hover:text-primary-container transition-colors" title="Next">
+<span class="material-symbols-outlined text-[18px]" data-icon="skip_next">skip_next</span>
+</button>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant border-l-2 border-outline-variant pl-3">
+                  Sunlit analog synths drift into weightless momentum.
+                </p>
+</div>
+<!-- Queue Item 2 -->
+<div class="p-space-md hover:bg-surface-container-high/50 transition-colors duration-150 flex flex-col gap-3 group cursor-pointer">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-12 h-12 object-cover border border-outline-variant shrink-0" data-alt="Intimate acoustic indie album cover with soft twilight shadows, warm wooden guitar silhouette in dim studio lighting, deep navy and muted amber tones, restrained minimalist photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC0UYL6r2dbI4VkNnAqsxQpAN0de0YZ-QnoJki6XluLD2a2yQ1JO3b2Qzxn7LBTxBUi2nY_LDIPc4iIDiZa91jbMTNh2-JOry-ypeBm0aTsG5FZhDRNKbfEqHn02cUnA1Y0WWnc3vSPTCvtywf0UbyGlpFVpJcecDpeSeS6L2dre8eMLk7Ksq22Hxba4HhVqF8dS0NO6W0fdpUmPfwl7nF95aB7SnQXoZM0sFYrIJEDCO9K1OOBV6Hog56f6gTJ6is"/>
+<div class="min-w-0">
+<div class="font-body-md text-body-md text-on-surface font-medium truncate">Kasoor</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Prateek Kuhad</div>
+</div>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button class="w-8 h-8 border border-outline-variant bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:border-primary-container group-hover:text-primary-container transition-colors" title="Play">
+<span class="material-symbols-outlined text-[18px]" data-icon="play_arrow">play_arrow</span>
+</button>
+<button class="w-8 h-8 border border-outline-variant bg-surface-container flex items-center justify-center text-on-surface-variant hover:border-primary-container hover:text-primary-container transition-colors" title="Next">
+<span class="material-symbols-outlined text-[18px]" data-icon="skip_next">skip_next</span>
+</button>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant border-l-2 border-outline-variant pl-3">
+                  Intimate acoustic warmth deepens the reflective mood.
+                </p>
+</div>
+<!-- Queue Item 3 -->
+<div class="p-space-md hover:bg-surface-container-high/50 transition-colors duration-150 flex flex-col gap-3 group cursor-pointer">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-12 h-12 object-cover border border-outline-variant shrink-0" data-alt="Late-night neo-soul studio session artwork showing subtle brass saxophone reflections in a dark navy room with a single cyan rim light, sleek futuristic audio aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBKD7PmeTS6h70trNlzRoPPHKxBkUs5vQRyq8JwP5VVYJN08QZd3xGGaqHfAS4DBoRd8un_fN4rd8QrzVQoBr-Y0l7dN0BDaD_LngbBJ61TtsklpzOPAqSfjrjXuVA9TmLU2Tvs8PoIBj59s_900JERsiLS3KWPYomOXVKLo2hA9dVO946vs6FrmprjokMGj6RkT42h8clPYaW8OuefPgJnDMzjdlsErPHUHaZm-vVfHKIf6yzW2aTxn5RQFsB29Jo"/>
+<div class="min-w-0">
+<div class="font-body-md text-body-md text-on-surface font-medium truncate">Tadow</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Masego &amp; FKJ</div>
+</div>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button class="w-8 h-8 border border-outline-variant bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:border-primary-container group-hover:text-primary-container transition-colors" title="Play">
+<span class="material-symbols-outlined text-[18px]" data-icon="play_arrow">play_arrow</span>
+</button>
+<button class="w-8 h-8 border border-outline-variant bg-surface-container flex items-center justify-center text-on-surface-variant hover:border-primary-container hover:text-primary-container transition-colors" title="Next">
+<span class="material-symbols-outlined text-[18px]" data-icon="skip_next">skip_next</span>
+</button>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant border-l-2 border-outline-variant pl-3">
+                  Silky late-night groove and brass keep the atmosphere alive.
+                </p>
+</div>
+</div>
+</aside>
+</div>
+<!-- 4. Bottom Node-Based Emotional Progression Strip -->
+<section class="px-margin py-5 bg-surface-container-low/30">
+<div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+<span class="font-label-lg text-label-lg text-on-surface">EMOTIONAL PROGRESSION</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Illustrative session • sample recommendations</span>
+</div>
+<!-- Abstract Audio Line Motif & Named Steps -->
+<div class="relative flex items-center justify-between max-w-4xl mx-auto py-2">
+<!-- Horizontal 1px baseline -->
+<div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-px bg-outline-variant"></div>
+<!-- Active cyan segment up to middle node -->
+<div class="absolute left-0 w-1/2 top-1/2 -translate-y-1/2 h-px bg-primary-container"></div>
+<!-- Node 1: Settling in -->
+<button class="progression-node relative z-10 flex flex-col items-start gap-2 bg-background pr-4 group" type="button">
+<div class="w-3 h-3 border border-primary-container bg-background flex items-center justify-center">
+<div class="w-1.5 h-1.5 bg-primary-container"></div>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant group-hover:text-on-surface transition-colors">Settling in</span>
+</button>
+<!-- Node 2: Warm flow (Active) -->
+<button class="progression-node relative z-10 flex flex-col items-center gap-2 bg-background px-4 group" type="button">
+<div class="w-4 h-4 border border-primary-container bg-primary-container/20 flex items-center justify-center">
+<div class="w-2 h-2 bg-primary-container"></div>
+</div>
+<span class="font-body-sm text-body-sm text-primary-container font-medium">Warm flow</span>
+</button>
+<!-- Node 3: Immersed -->
+<button class="progression-node relative z-10 flex flex-col items-end gap-2 bg-background pl-4 group" type="button">
+<div class="w-3 h-3 border border-outline-variant bg-background group-hover:border-primary-container transition-colors"></div>
+<span class="font-body-sm text-body-sm text-on-surface-variant group-hover:text-on-surface transition-colors">Immersed</span>
+</button>
+</div>
+</section>
+</main>
+</div>
+<!-- 5. Persistent Bottom Playback/Session Control Bar -->
+<footer class="fixed bottom-0 left-0 right-0 z-50 h-16 bg-surface-container-low border-t border-outline-variant px-margin flex items-center justify-between gap-4">
+<!-- Left: Thumbnail + Track Info -->
+<div class="flex items-center gap-3 min-w-0 w-1/4">
+<img class="w-10 h-10 object-cover border border-outline-variant shrink-0" data-alt="Square album thumbnail of twilight ocean waves reflecting warm amber sunset light against deep navy water, minimalist electronic music cover aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDKwnks9troEU6fboDlmF0afCkhuSZ53Z6n2v6265Gz_UJ_AmORkY5Vx0u810CG97Mw9ZbLoH_eyyknP1aiq8WqHeXftXnUToMJMw4mLuoD2V54tYRh_tOizAnqo840lmJpX-yVMYN3UPaqWdEPh9SzPGe41i4w9iEXUd6PhrVVcf2KgQPY3sdOEJjVM9dYVrqO5SFwwlH-IdX8Ehs8rx9ykYWE_j0t1r_7JZYaZbTqnfrllQSvy43eVmWOOw8Hylc"/>
+<div class="min-w-0">
+<div class="font-body-sm text-body-sm text-on-surface font-medium truncate">Sunset Lover — Petit Biscuit</div>
+<div class="font-label-sm text-label-sm text-primary-container truncate">Playing via YouTube</div>
+</div>
+</div>
+<!-- Center: Transport Controls + Timeline -->
+<div class="flex flex-col items-center gap-1.5 flex-1 max-w-xl">
+<div class="flex items-center gap-5">
+<button class="text-on-surface-variant hover:text-primary-container transition-colors" title="Previous">
+<span class="material-symbols-outlined text-[20px]" data-icon="skip_previous">skip_previous</span>
+</button>
+<button class="w-8 h-8 bg-primary-container text-on-primary-fixed flex items-center justify-center hover:bg-primary-fixed transition-colors" id="footer-play-btn" title="Play/Pause">
+<span class="material-symbols-outlined text-[20px] icon-filled" data-icon="pause">pause</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary-container transition-colors" title="Next">
+<span class="material-symbols-outlined text-[20px]" data-icon="skip_next">skip_next</span>
+</button>
+</div>
+<div class="w-full flex items-center gap-3">
+<span class="font-label-sm text-label-sm text-on-surface-variant">1:24</span>
+<div class="flex-1 h-1 bg-surface-container-high relative">
+<div class="h-full bg-primary-container w-[38%]"></div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">3:58</span>
+</div>
+</div>
+<!-- Right: Session Badge -->
+<div class="flex items-center justify-end w-1/4">
+<div class="font-label-md text-label-md text-on-surface border border-outline-variant bg-surface-container px-3 py-1.5">
+          SESSION: EVENING DRIFT
+        </div>
+</div>
+</footer>
+</div>
+<script>
+    // Mode selector interaction
+    const modeCards = document.querySelectorAll('.mode-card');
+    modeCards.forEach(card => {
+      card.addEventListener('click', () => {
+        modeCards.forEach(c => {
+          c.classList.remove('border-primary-container');
+          c.classList.add('border-outline-variant');
+          const icon = c.querySelector('.mode-indicator');
+          icon.textContent = 'radio_button_unchecked';
+          icon.classList.remove('text-primary-container', 'icon-filled');
+          icon.classList.add('text-on-surface-variant');
+        });
+        card.classList.remove('border-outline-variant');
+        card.classList.add('border-primary-container');
+        const activeIcon = card.querySelector('.mode-indicator');
+        activeIcon.textContent = 'radio_button_checked';
+        activeIcon.classList.remove('text-on-surface-variant');
+        activeIcon.classList.add('text-primary-container', 'icon-filled');
+      });
+    });
+
+    // Play/Pause toggle synchronization
+    let isPlaying = true;
+    const playButtons = [
+      document.getElementById('yt-center-play'),
+      document.getElementById('yt-bar-play'),
+      document.getElementById('footer-play-btn')
+    ];
+
+    function togglePlayback() {
+      isPlaying = !isPlaying;
+      playButtons.forEach(btn => {
+        if (!btn) return;
+        const icon = btn.querySelector('.material-symbols-outlined');
+        icon.textContent = isPlaying ? 'pause' : 'play_arrow';
+      });
+    }
+
+    playButtons.forEach(btn => {
+      if (btn) btn.addEventListener('click', togglePlayback);
+    });
+  </script>
+</body></html>

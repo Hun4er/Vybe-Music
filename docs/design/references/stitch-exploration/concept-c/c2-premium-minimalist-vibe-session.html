@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>C2 — Premium Minimalist — Vibe Session | VYBE</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed": "#e3e3da",
+            "outline-variant": "#444841",
+            "on-secondary-fixed": "#1a1c17",
+            "surface-container-high": "#282b29",
+            "on-primary-fixed-variant": "#3b4b38",
+            "on-tertiary-fixed-variant": "#5a3f48",
+            "surface": "#111413",
+            "primary-fixed-dim": "#baccb3",
+            "background": "#111413",
+            "primary-fixed": "#d5e8cf",
+            "on-secondary-fixed-variant": "#464741",
+            "primary": "#cfe1c8",
+            "on-surface": "#e1e3e1",
+            "on-tertiary-container": "#62464f",
+            "secondary-fixed-dim": "#c7c7bf",
+            "error-container": "#93000a",
+            "error": "#ffb4ab",
+            "on-secondary-container": "#bcbcb4",
+            "surface-dim": "#111413",
+            "on-secondary": "#2f312b",
+            "surface-container-low": "#191c1b",
+            "tertiary": "#f8d1dc",
+            "secondary-container": "#4a4c46",
+            "tertiary-container": "#dbb6c0",
+            "inverse-on-surface": "#2e3130",
+            "surface-bright": "#373a39",
+            "surface-tint": "#baccb3",
+            "surface-variant": "#323534",
+            "outline": "#8e928a",
+            "secondary": "#c7c7bf",
+            "on-tertiary-fixed": "#2b151c",
+            "inverse-primary": "#52634f",
+            "on-error-container": "#ffdad6",
+            "primary-container": "#b3c5ad",
+            "inverse-surface": "#e1e3e1",
+            "tertiary-fixed": "#ffd9e3",
+            "tertiary-fixed-dim": "#e2bdc7",
+            "on-primary": "#253423",
+            "on-primary-fixed": "#111f0f",
+            "on-error": "#690005",
+            "on-primary-container": "#42523f",
+            "on-tertiary": "#422931",
+            "surface-container-highest": "#323534",
+            "surface-container-lowest": "#0c0f0e",
+            "surface-container": "#1d201f",
+            "on-surface-variant": "#c4c8bf",
+            "on-background": "#e1e3e1"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "margin": "3rem",
+            "space-lg": "2rem",
+            "space-xl": "4rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "editorial-label": [
+              "Newsreader"
+            ],
+            "headline-lg": [
+              "Manrope"
+            ],
+            "headline-lg-mobile": [
+              "Manrope"
+            ],
+            "headline-sm": [
+              "Manrope"
+            ],
+            "body-md": [
+              "Manrope"
+            ],
+            "display-xl-mobile": [
+              "Manrope"
+            ],
+            "body-lg": [
+              "Manrope"
+            ],
+            "body-sm": [
+              "Manrope"
+            ],
+            "headline-md": [
+              "Manrope"
+            ],
+            "display-xl": [
+              "Manrope"
+            ],
+            "ui-label": [
+              "Manrope"
+            ]
+          },
+          "fontSize": {
+            "editorial-label": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "48px",
+              {
+                "lineHeight": "54px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "500"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "display-xl-mobile": [
+              "40px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.025em",
+                "fontWeight": "300"
+              }
+            ],
+            "body-lg": [
+              "18px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "0.01em",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-md": [
+              "32px",
+              {
+                "lineHeight": "38px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "400"
+              }
+            ],
+            "display-xl": [
+              "72px",
+              {
+                "lineHeight": "76px",
+                "letterSpacing": "-0.03em",
+                "fontWeight": "300"
+              }
+            ],
+            "ui-label": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.06em",
+                "fontWeight": "500"
+              }
+            ]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+    }
+    .hairline-divider {
+      border-color: rgba(242, 242, 233, 0.08);
+    }
+    .hairline-input {
+      border-bottom: 1px solid rgba(242, 242, 233, 0.16);
+    }
+    .hairline-input:focus {
+      border-bottom-color: #B3C5AD;
+      outline: none;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen flex flex-col selection:bg-primary-container selection:text-on-primary-container">
+<!-- TopNavBar (Shared Component) -->
+<header class="bg-surface dark:bg-surface w-full h-[72px] flex items-center sticky top-0 z-40">
+<div class="flex justify-between items-center max-w-[1360px] mx-auto px-margin w-full">
+<!-- Brand + Tagline + Nav Links -->
+<div class="flex items-center gap-12">
+<a class="flex items-baseline gap-3 group" href="#">
+<span class="font-headline-sm text-headline-sm tracking-tight text-on-surface dark:text-on-surface font-bold">VYBE</span>
+<span class="font-editorial-label text-editorial-label italic text-on-surface-variant hidden lg:inline">Continue the feeling</span>
+</a>
+<nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-8">
+<a class="text-on-surface-variant dark:text-on-surface-variant font-ui-label text-ui-label hover:text-on-surface dark:hover:text-on-surface transition-colors duration-200" href="#">Discover</a>
+<a aria-current="page" class="text-primary dark:text-primary font-ui-label text-ui-label hover:text-on-surface dark:hover:text-on-surface transition-colors duration-200" href="#">Your Sessions</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-ui-label text-ui-label hover:text-on-surface dark:hover:text-on-surface transition-colors duration-200" href="#">Saved</a>
+</nav>
+</div>
+<!-- Right: Search Bar + Trailing Primary Action -->
+<div class="flex items-center gap-6">
+<div class="relative hidden sm:flex items-center">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] mr-2">search</span>
+<input class="bg-transparent hairline-input py-1.5 w-48 lg:w-56 font-body-sm text-body-sm text-on-surface placeholder:text-outline transition-colors duration-200" placeholder="Search moods, artists..." type="text"/>
+</div>
+<button class="bg-primary-container text-on-primary font-ui-label text-ui-label px-5 py-2.5 rounded-lg hover:bg-primary transition-all duration-200 active:scale-98">
+          Start a Vibe Session
+        </button>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 w-full max-w-[1360px] mx-auto px-margin pt-8 pb-28">
+<!-- Session Header -->
+<section class="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b hairline-divider">
+<div>
+<p class="font-editorial-label text-editorial-label italic text-primary-container mb-2">
+          Illustrative session • sample recommendations
+        </p>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">
+          Evening Drift
+        </h1>
+</div>
+<!-- Minimal Text-like Management Controls -->
+<div class="flex items-center gap-6 pb-1">
+<button class="font-ui-label text-ui-label text-on-surface-variant hover:text-on-surface transition-colors duration-200 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+<span>Rename</span>
+</button>
+<button class="font-ui-label text-ui-label text-on-surface-variant hover:text-on-surface transition-colors duration-200 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">bookmark</span>
+<span>Save session</span>
+</button>
+<button class="font-ui-label text-ui-label text-on-surface-variant hover:text-error transition-colors duration-200 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">close</span>
+<span>End session</span>
+</button>
+</div>
+</section>
+<!-- Main Two-Column Composition -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-12 pt-10 items-start">
+<!-- Left Column (~60% -> 7 of 12 cols) -->
+<div class="lg:col-span-7 flex flex-col">
+<!-- Unboxed 16:9 YouTube Embedded Player -->
+<div class="relative w-full aspect-video bg-surface-container-lowest overflow-hidden group">
+<img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.01]" data-alt="Warm golden-hour coastal photography overlooking calm ocean waves at dusk, soft amber and muted sage horizon tones, tranquil atmospheric mood, minimalist editorial film grain aesthetic, deep graphite shadows matching a dark listening room." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCPsa6NQJZ6TlWioCEgkEX_JPVAHYnXbXtzsKUfI5qmvn6Bcpul2s_ntv7wYSoYgQa-Tn-yrzndPvTMM_9Q6W1Wj5Kz_kDZk-DrnZIpimtR2_ERLp2EMFJc7iVOo2FiyerFtNJoHfCdP8Dk8wIfyQ35z2563uO5XsxTN-Gu1RoWai01o6o5IBueCrrm_PwjgU8DNAwFHZE7UgyxRxS23Js-BNKBhT7H5WAhZotLv6RXJA7aXYIMUW0pDpt8fITeNyQ"/>
+<!-- Subtle Top-Left YouTube Title Overlay -->
+<div class="absolute top-0 inset-x-0 p-5 bg-gradient-to-b from-surface-container-lowest/80 via-surface-container-lowest/30 to-transparent flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="font-body-sm text-body-sm text-on-surface/90">Petit Biscuit — Sunset Lover (Official)</span>
+</div>
+<span class="font-ui-label text-ui-label text-on-surface/80 bg-surface-container-lowest/70 px-2.5 py-1 rounded">
+              YouTube
+            </span>
+</div>
+<!-- Native-style YouTube Bottom Controls -->
+<div class="absolute bottom-0 inset-x-0 px-5 pb-4 pt-10 bg-gradient-to-t from-surface-container-lowest/90 via-surface-container-lowest/50 to-transparent">
+<!-- Timeline Scrubber -->
+<div class="w-full h-1 bg-on-surface/20 rounded-full mb-3 cursor-pointer relative flex items-center">
+<div class="w-[35%] h-full bg-primary-container rounded-full relative">
+<span class="w-2.5 h-2.5 bg-primary rounded-full absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2"></span>
+</div>
+</div>
+<div class="flex items-center justify-between text-on-surface">
+<div class="flex items-center gap-4">
+<button aria-label="Pause video" class="hover:text-primary transition-colors" id="player-play-btn">
+<span class="material-symbols-outlined text-[22px]">pause</span>
+</button>
+<button aria-label="Next track" class="hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">skip_next</span>
+</button>
+<button aria-label="Volume" class="hover:text-primary transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[20px]">volume_up</span>
+</button>
+<span class="font-body-sm text-body-sm text-on-surface/80 tabular-nums ml-1">1:24 / 3:57</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="font-ui-label text-ui-label text-on-surface/70">HD</span>
+<button aria-label="Fullscreen" class="hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">fullscreen</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Track Title & Artist -->
+<div class="mt-6 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Sunset Lover</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant mt-0.5">Petit Biscuit</p>
+</div>
+<span class="font-editorial-label text-editorial-label italic text-outline">
+            Playing via YouTube
+          </span>
+</div>
+<!-- Understated Text-Like Mode Tabs -->
+<div class="mt-8 pt-6 border-t hairline-divider">
+<div aria-label="Session Mode" class="flex items-start gap-10" role="tablist">
+<button aria-selected="true" class="text-left group pb-3 border-b-2 border-primary-container transition-colors duration-200" id="tab-stay" onclick="selectMode('stay')" role="tab">
+<span class="block font-body-md text-body-md text-primary font-medium">Stay in the Vibe</span>
+<span class="block font-body-sm text-body-sm text-on-surface-variant mt-0.5">Keep this atmosphere</span>
+</button>
+<button aria-selected="false" class="text-left group pb-3 border-b-2 border-transparent hover:border-outline-variant transition-colors duration-200" id="tab-deeper" onclick="selectMode('deeper')" role="tab">
+<span class="block font-body-md text-body-md text-on-surface-variant group-hover:text-on-surface transition-colors">Go Deeper</span>
+<span class="block font-body-sm text-body-sm text-outline mt-0.5">Become more immersed, at your own pace</span>
+</button>
+</div>
+</div>
+<!-- Qualitative Session Emotional Progression -->
+<div class="mt-8 pt-6 border-t hairline-divider">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+<span class="font-ui-label text-ui-label text-on-surface-variant uppercase">Session Arc</span>
+<span class="font-editorial-label text-editorial-label italic text-outline">
+              Illustrative session • sample recommendations
+            </span>
+</div>
+<div class="flex flex-wrap items-center gap-3 font-body-md text-body-md">
+<span class="text-outline">Settling in</span>
+<span class="text-outline-variant">→</span>
+<span class="text-primary font-medium border-b border-primary-container pb-0.5">Warm flow</span>
+<span class="text-outline-variant">→</span>
+<span class="text-outline">Immersed</span>
+</div>
+</div>
+</div>
+<!-- Right Column (~40% -> 5 of 12 cols) -->
+<aside class="lg:col-span-5 flex flex-col">
+<div class="pb-5 border-b hairline-divider">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Upcoming Recommendations</h3>
+<p class="font-editorial-label text-editorial-label italic text-outline mt-1">
+            Illustrative session • sample recommendations
+          </p>
+</div>
+<!-- Clean, Spacious Unboxed Editorial List of 3 Upcoming Tracks -->
+<div class="divide-y hairline-divider">
+<!-- Track 1 -->
+<div class="py-6 flex items-start gap-4 group">
+<img class="w-14 h-14 object-cover shrink-0 bg-surface-container" data-alt="Minimalist warm analog synthesizer waves and soft amber sunset light over desert horizon, album cover art in muted charcoal, warm cream, and restrained sage tones, serene editorial aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCczRNSOqKI4he6bMkzaVokVnflNcGEZ-ZkotfKiQhu3HJ5C_F5lg0fhepPGuLbNY8rKa_S69xGKIwZw1r6gytMa9R0t2NaQm1L8tv39CKqMrdyXpxriPW5Qz8hz0GknmkJKzHJxdtLZ-SyXGl9ew5Iqn2ZLBvtUIp9fEt1IN_wjBtPmBVjO-OLRy-fLeudT6sk9sDeKEqN7-N_QeNFxNQQQOxJW74b3zxfDYxgxxYlZLfWue2FZ3jpoZW_7DniRcI"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-baseline justify-between gap-2">
+<h4 class="font-body-md text-body-md text-on-surface font-medium truncate">A Walk — Tycho</h4>
+<button aria-label="Play A Walk by Tycho next" class="text-on-surface-variant hover:text-primary transition-colors shrink-0">
+<span class="material-symbols-outlined text-[20px]">play_arrow</span>
+</button>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5 leading-relaxed">
+                A gentle pulse and warm textures continue the feeling.
+              </p>
+</div>
+</div>
+<!-- Track 2 -->
+<div class="py-6 flex items-start gap-4 group">
+<img class="w-14 h-14 object-cover shrink-0 bg-surface-container" data-alt="Intimate acoustic guitar resting near a dimly lit window at twilight, warm tungsten glow against deep graphite shadows, understated minimalist album cover photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBiipW2D8REcOSYvJnbNucNNa7w9b-AZPTGfXk1mIR0CMY26eoy1TTADkBDOB4X1KKxqQBlVX0FpzCu1E8BQkamwCiK26PfvFnRJzzkSKvcBXpd5Jc2sCk831X_W7FiAv3RYLPTBZl7UN96XRaOeP9ZcNAgZIIGOC41dPzhFn9FtTVarVKmQBliBIPEo-vWcAQ-YixWakxlUGYZeBgZu3NVZ3FpX1Yhn0ntUiz14ZfWl6WLMoG0dPgki3GKABu2glg"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-baseline justify-between gap-2">
+<h4 class="font-body-md text-body-md text-on-surface font-medium truncate">Kasoor — Prateek Kuhad</h4>
+<button aria-label="Play Kasoor by Prateek Kuhad next" class="text-on-surface-variant hover:text-primary transition-colors shrink-0">
+<span class="material-symbols-outlined text-[20px]">play_arrow</span>
+</button>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5 leading-relaxed">
+                Intimate acoustic warmth deepens the reflective mood.
+              </p>
+</div>
+</div>
+<!-- Track 3 -->
+<div class="py-6 flex items-start gap-4 group">
+<img class="w-14 h-14 object-cover shrink-0 bg-surface-container" data-alt="Late-night listening lounge with soft brass saxophone silhouette and warm ambient lamp light, deep charcoal and muted sage color palette, refined editorial music photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAHjHRhbd1Ogdn2KJvhkrJvEN8QlLSRxvWN_KvPeTJ48lyjoIKn2HqvQCXYLoTA83xHXr-0Rk4Xjx2o3heCzekpgRKQ07L8qNcIoxNNVv_SoTX8A2IWkkJ7smnGhRJX1urYta8pfFa_MyEL5j89u-4pqM-ac6lSe2a3DsqypcvHc7AtiA4VFdGORtI8kyKQ56qummPdVORYU2dpEzxKcUgw6D5wheSbQU0GVsPDhHyk36CNIHlMjpHLo8pzx5m08qA"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-baseline justify-between gap-2">
+<h4 class="font-body-md text-body-md text-on-surface font-medium truncate">Tadow — Masego &amp; FKJ</h4>
+<button aria-label="Play Tadow by Masego and FKJ next" class="text-on-surface-variant hover:text-primary transition-colors shrink-0">
+<span class="material-symbols-outlined text-[20px]">play_arrow</span>
+</button>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5 leading-relaxed">
+                Silky late-night groove and brass keep the atmosphere alive.
+              </p>
+</div>
+</div>
+</div>
+</aside>
+</section>
+</main>
+<!-- Persistent Thin Bottom Transport Bar -->
+<footer class="fixed bottom-0 inset-x-0 bg-surface-container border-t hairline-divider z-50 h-16 flex items-center">
+<div class="max-w-[1360px] mx-auto px-margin w-full flex items-center justify-between gap-6">
+<!-- Current Track -->
+<div class="flex items-center gap-3 min-w-0">
+<span class="w-2 h-2 rounded-full bg-primary-container shrink-0"></span>
+<span class="font-body-md text-body-md text-on-surface truncate">Sunset Lover — Petit Biscuit</span>
+</div>
+<!-- Transport Controls -->
+<div class="flex items-center gap-6">
+<button aria-label="Previous track" class="text-on-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-[20px]">skip_previous</span>
+</button>
+<button aria-label="Pause" class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center hover:bg-primary transition-colors" id="transport-play-btn">
+<span class="material-symbols-outlined text-[20px]">pause</span>
+</button>
+<button aria-label="Next track" class="text-on-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-[20px]">skip_next</span>
+</button>
+</div>
+<!-- YouTube Indicator & Session Status -->
+<div class="hidden sm:flex items-center gap-4 text-on-surface-variant">
+<span class="font-editorial-label text-editorial-label italic">Playing via YouTube</span>
+<span class="text-outline-variant">•</span>
+<span class="font-ui-label text-ui-label text-primary">Evening Drift</span>
+</div>
+</div>
+</footer>
+<script>
+    function selectMode(mode) {
+      const stayTab = document.getElementById('tab-stay');
+      const deeperTab = document.getElementById('tab-deeper');
+
+      if (mode === 'stay') {
+        stayTab.classList.add('border-primary-container');
+        stayTab.classList.remove('border-transparent');
+        stayTab.setAttribute('aria-selected', 'true');
+        stayTab.querySelector('span:first-child').classList.add('text-primary', 'font-medium');
+        stayTab.querySelector('span:first-child').classList.remove('text-on-surface-variant');
+
+        deeperTab.classList.remove('border-primary-container');
+        deeperTab.classList.add('border-transparent');
+        deeperTab.setAttribute('aria-selected', 'false');
+        deeperTab.querySelector('span:first-child').classList.remove('text-primary', 'font-medium');
+        deeperTab.querySelector('span:first-child').classList.add('text-on-surface-variant');
+      } else {
+        deeperTab.classList.add('border-primary-container');
+        deeperTab.classList.remove('border-transparent');
+        deeperTab.setAttribute('aria-selected', 'true');
+        deeperTab.querySelector('span:first-child').classList.add('text-primary', 'font-medium');
+        deeperTab.querySelector('span:first-child').classList.remove('text-on-surface-variant');
+
+        stayTab.classList.remove('border-primary-container');
+        stayTab.classList.add('border-transparent');
+        stayTab.setAttribute('aria-selected', 'false');
+        stayTab.querySelector('span:first-child').classList.remove('text-primary', 'font-medium');
+        stayTab.querySelector('span:first-child').classList.add('text-on-surface-variant');
+      }
+    }
+
+    let isPlaying = true;
+    const playerPlayBtn = document.getElementById('player-play-btn');
+    const transportPlayBtn = document.getElementById('transport-play-btn');
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      const icon = isPlaying ? 'pause' : 'play_arrow';
+      playerPlayBtn.querySelector('span').textContent = icon;
+      transportPlayBtn.querySelector('span').textContent = icon;
+    }
+
+    playerPlayBtn.addEventListener('click', togglePlay);
+    transportPlayBtn.addEventListener('click', togglePlay);
+  </script>
+</body></html>

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>VYBE — Continue the feeling</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error": "#ffb4ab",
+            "on-tertiary": "#353100",
+            "secondary-fixed-dim": "#cabeff",
+            "on-surface": "#e4e1e7",
+            "surface-container-low": "#1b1b1f",
+            "background": "#131317",
+            "primary-fixed-dim": "#cfbdff",
+            "on-error-container": "#ffdad6",
+            "surface-variant": "#353439",
+            "surface-bright": "#39393d",
+            "on-background": "#e4e1e7",
+            "on-tertiary-fixed-variant": "#4e4800",
+            "tertiary-fixed-dim": "#d5ca44",
+            "on-surface-variant": "#cbc4d3",
+            "tertiary-fixed": "#f2e65d",
+            "tertiary": "#d5ca44",
+            "surface-container-highest": "#353439",
+            "inverse-primary": "#674dac",
+            "surface-container-lowest": "#0e0e12",
+            "on-primary-fixed": "#22005d",
+            "surface": "#131317",
+            "surface-container": "#1f1f24",
+            "secondary-fixed": "#e6deff",
+            "surface-tint": "#cfbdff",
+            "on-primary-fixed-variant": "#4f3492",
+            "outline": "#948e9d",
+            "tertiary-container": "#b8ad28",
+            "on-secondary-fixed-variant": "#491ac6",
+            "secondary-container": "#4b1ec9",
+            "on-error": "#690005",
+            "secondary": "#cabeff",
+            "primary-container": "#b59aff",
+            "outline-variant": "#494551",
+            "inverse-on-surface": "#303035",
+            "on-tertiary-container": "#454000",
+            "primary": "#cfbdff",
+            "on-tertiary-fixed": "#1f1c00",
+            "error-container": "#93000a",
+            "on-primary": "#381a7b",
+            "on-primary-container": "#472b8a",
+            "primary-fixed": "#e9ddff",
+            "on-secondary-fixed": "#1d0061",
+            "on-secondary-container": "#bcaeff",
+            "surface-dim": "#131317",
+            "on-secondary": "#320099",
+            "surface-container-high": "#2a292e",
+            "inverse-surface": "#e4e1e7"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-xl": "2.5rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "margin": "2rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "display-lg-mobile": ["Newsreader"],
+            "headline-md": ["Newsreader"],
+            "headline-lg": ["Newsreader"],
+            "body-md": ["Inter"],
+            "title-md": ["Inter"],
+            "display-lg": ["Newsreader"],
+            "body-lg": ["Inter"],
+            "headline-lg-mobile": ["Newsreader"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Newsreader"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "display-lg-mobile": ["36px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "300" }],
+            "headline-md": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+            "headline-lg": ["44px", { "lineHeight": "48px", "letterSpacing": "-0.015em", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "title-md": ["18px", { "lineHeight": "24px", "fontWeight": "500" }],
+            "display-lg": ["64px", { "lineHeight": "68px", "letterSpacing": "-0.02em", "fontWeight": "300" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "500" }],
+            "headline-sm": ["24px", { "lineHeight": "30px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    .glass-panel {
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .ambient-glow {
+      box-shadow: 0 0 80px -20px rgba(181, 154, 255, 0.14);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased selection:bg-primary-container selection:text-on-primary-container overflow-x-hidden">
+<!-- Slim Left Icon Rail (SideNavBar) -->
+<aside class="fixed left-0 top-0 h-screen w-[72px] flex flex-col items-center py-6 gap-6 z-40 bg-surface-container-lowest dark:bg-surface-container-lowest">
+<div class="flex flex-col items-center gap-1 mb-4">
+<div class="w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">graphic_eq</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-primary dark:text-primary text-[13px] tracking-tight">VYBE</span>
+</div>
+<nav aria-label="Primary" class="flex flex-col items-center gap-6 flex-1">
+<a aria-current="page" class="group flex flex-col items-center gap-1.5 text-primary dark:text-primary font-medium active:scale-95 transition-all duration-200" href="#">
+<div class="w-11 h-11 rounded-xl bg-surface-container-high flex items-center justify-center relative">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">explore</span>
+<span class="absolute -left-2 w-1 h-4 rounded-full bg-primary-container"></span>
+</div>
+<span class="font-label-sm text-label-sm">Discover</span>
+</a>
+<a class="group flex flex-col items-center gap-1.5 text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<div class="w-11 h-11 rounded-xl hover:bg-surface-container-high dark:hover:bg-surface-container-high flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[24px]">graphic_eq</span>
+</div>
+<span class="font-label-sm text-label-sm text-center leading-tight">Your Sessions</span>
+</a>
+<a class="group flex flex-col items-center gap-1.5 text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<div class="w-11 h-11 rounded-xl hover:bg-surface-container-high dark:hover:bg-surface-container-high flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[24px]">bookmark</span>
+</div>
+<span class="font-label-sm text-label-sm">Saved</span>
+</a>
+</nav>
+</aside>
+<!-- Main Shell -->
+<div class="pl-[72px] min-h-screen flex flex-col pb-32">
+<!-- TopNavBar -->
+<header class="sticky top-0 flex justify-between items-center w-full px-8 py-4 z-30 bg-surface-container-lowest/90 dark:bg-surface-container-lowest/90 glass-panel">
+<div class="flex items-center gap-8 flex-1">
+<a class="font-headline-sm text-headline-sm text-on-surface dark:text-on-surface tracking-tight font-bold" href="#">VYBE</a>
+<!-- Search Bar on Left -->
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full h-11 pl-11 pr-4 rounded-full bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/70 font-body-md text-body-md border border-outline-variant/30 focus:border-primary-container focus:ring-1 focus:ring-primary-container focus:outline-none transition-all" placeholder="Search songs, artists, or describe a feeling..." type="text"/>
+</div>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-3">
+<button class="h-11 px-5 rounded-full bg-primary-container text-on-primary-container font-label-md text-label-md flex items-center gap-2 hover:opacity-90 active:scale-95 transition-all duration-200">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<span>Start a Vibe Session</span>
+</button>
+<button aria-label="Tune" class="w-11 h-11 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex items-center justify-center active:scale-95 transition-all duration-200">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</button>
+<button aria-label="Notifications" class="w-11 h-11 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex items-center justify-center active:scale-95 transition-all duration-200 relative">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-primary-container"></span>
+</button>
+<button class="w-10 h-10 rounded-full overflow-hidden ring-1 ring-outline-variant/40 ml-1 active:scale-95 transition-all duration-200">
+<img alt="User profile avatar" class="w-full h-full object-cover" data-alt="A moody, cinematic portrait of a late-night music listener wearing minimal dark headphones in a dimly lit studio apartment. Soft violet ambient light reflects subtly off their profile against a near-black background, matching a refined minimalist dark-mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC_1XxjLJAzYxsWuwEUoUgrzeCaSsEXrN5HGs_zAJD3lijM0HxK68DIK7JpRp2HQSU-xlpPyRyh9_GjOy5gGhOME_Z_dKeCMijxoNKGMKMtT6SEtcgzvE3R0Yd0qXlIbgLeuFcOBOcWInnuv2_5p2hhb7xNKp1Rjz2Ni_uQ4r-WkaVdI-UtaNv8al1ql5RFS-ZKYO_Jwsc2WxbLobuQlMjgbl0V5hiwdPV3t8tp_nA2ArUcnw6yuIKTkYSIc-ao2qk"/>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="px-8 pt-6 space-y-12 max-w-[1368px] w-full mx-auto">
+<!-- 1. Oversized Emotion-First Hero -->
+<section class="relative rounded-xl overflow-hidden bg-surface-container-low ambient-glow min-h-[420px] grid grid-cols-12 items-end">
+<img alt="Cinematic listening room" class="absolute inset-0 w-full h-full object-cover opacity-65" data-alt="A wide cinematic panoramic photograph of a dimly lit, atmospheric listening room at midnight. Warm analog synthesizer lights and subtle violet ambient glow illuminate floating dust motes, vinyl records, and soft velvet textures against deep near-black shadows, evoking calm and deep musical immersion." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAp7dHoUd2u1d9k_O9SCsv4RdCeVtYw7OE8VurFRw8Ij4NmBch9accOeSNoXCkb46WVD2ZcEIcJR2LN52BF0wG8JI1iZAhS7nxS-r9G2RTBUFrDCW0dYzFoqwlx4PMVsXp9DBHE65nJ-w6tqY5PeNHuuhRQAg-oY0xulDVjAbpLll-3Wbx9QZyZbN7BVYFzaM1oqkVL6CEwF8s3McKyn20izXq1p2GnOnu7t4uzzWfeysy2v0ugTLgqUIoBZFxg4vU"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/60 to-transparent"></div>
+<div class="absolute inset-0 bg-gradient-to-r from-surface-container-lowest/90 via-surface-container-lowest/40 to-transparent"></div>
+<div class="relative z-10 col-span-8 p-10 flex flex-col items-start gap-4">
+<span class="px-3 py-1 rounded-full bg-surface-container-high/80 glass-panel text-primary font-label-sm text-label-sm border border-outline-variant/30">
+            Late-Night Discovery
+          </span>
+<h1 class="font-display-lg text-display-lg text-on-surface max-w-2xl">
+            Continue the feeling
+          </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-xl">
+            Step into an intimate, mood-first listening space shaped by atmosphere, texture, and emotional momentum rather than rigid genres.
+          </p>
+<div class="pt-2 flex items-center gap-4">
+<button class="h-12 px-6 rounded-full bg-primary-container text-on-primary-container font-label-md text-label-md flex items-center gap-2.5 hover:opacity-90 active:scale-95 transition-all duration-200">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+<span>Start a Vibe Session</span>
+</button>
+<span class="font-label-md text-label-md text-on-surface-variant">
+              Curated around your current mood
+            </span>
+</div>
+</div>
+</section>
+<!-- 2. Emotion Exploration -->
+<section class="space-y-5">
+<div class="flex items-end justify-between">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Explore by feeling</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Select an atmosphere to shift the room.</p>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-6" id="mood-grid">
+<!-- Warm -->
+<button class="mood-card group relative rounded-xl overflow-hidden bg-surface-container-low text-left h-48 p-5 flex flex-col justify-end border border-primary-container/50 ring-1 ring-primary-container/30 transition-all duration-300" data-mood="Warm">
+<img alt="Warm atmosphere" class="absolute inset-0 w-full h-full object-cover opacity-50 group-hover:scale-105 transition-transform duration-500" data-alt="An atmospheric close-up photograph of golden-hour sunlight filtering through sheer curtains onto a vintage wooden turntable and warm amber glass. Deep shadows and soft film grain create an intimate, nostalgic, and cozy late-evening mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDZEWgjA7RjmPfV58OXwAzUu36Wzf5qRQt0N9NJ2gP2a-NbtO70vzI4ycwBPxIJwyPE0zLP3odW_FjLq03SJcH2O7VeZFgxIdtlT6R2eeXcU7FGFgli2odarsa2aHpu6wpemLobT6eXPsjNVXmaGtb4BRtdA5OonQxWfz_2oUSg5u5B3Pi5rBuBKlC8kBz80qGt9nddQs2FMU2Y-PGfcLHKLGLkmwIiBoSs3Mx72rz5e4c9gaBeoiVsxOe_9yNxj7g"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/60 to-transparent"></div>
+<div class="relative z-10">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-title-md text-primary">Warm</span>
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Analog textures, soft brass, and golden-hour calm.</p>
+</div>
+</button>
+<!-- Weightless -->
+<button class="mood-card group relative rounded-xl overflow-hidden bg-surface-container-low text-left h-48 p-5 flex flex-col justify-end border border-outline-variant/20 hover:border-primary-container/40 transition-all duration-300" data-mood="Weightless">
+<img alt="Weightless atmosphere" class="absolute inset-0 w-full h-full object-cover opacity-45 group-hover:scale-105 transition-transform duration-500" data-alt="A dreamy, minimalist abstract photograph of soft mist drifting over dark ocean water under twilight. Subtle violet and cool indigo tones blend seamlessly into near-black horizons, evoking a floating, weightless sensation." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAYE_SUc37JkgN3aFN0ina03K7Xa5AP9W9OZGlQcNVdC0YnTmdl-Q-bzQgHVUPCwoQZnqV7YTgVxec9nLdWq7hFPw36bg4Pe1fCITQUAWBZyz8_TMFSdkdPkiByAoBvdpTRyEBzCL_uv3EcSKhFxxGar_9-yMgFseRLjY6ItCgwVYgUnjU5zgQStWc_SV_Kd-yyc47XFvR7FITDlSUBHWFgzyv3XGlTeqVG_pwyb87JtWXypSXfgbdOeUftBfDK2zY"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/60 to-transparent"></div>
+<div class="relative z-10">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-title-md text-on-surface">Weightless</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Spacious synths, drifting reverb, and open air.</p>
+</div>
+</button>
+<!-- Focused -->
+<button class="mood-card group relative rounded-xl overflow-hidden bg-surface-container-low text-left h-48 p-5 flex flex-col justify-end border border-outline-variant/20 hover:border-primary-container/40 transition-all duration-300" data-mood="Focused">
+<img alt="Focused atmosphere" class="absolute inset-0 w-full h-full object-cover opacity-45 group-hover:scale-105 transition-transform duration-500" data-alt="A minimalist architectural interior at night with a single soft beam of light illuminating a dark concrete desk and sleek studio headphones. Clean geometric lines and deep shadows evoke quiet concentration and clarity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCSHmgD11WtYdHbLiigL2oRx0ZR5Py0osTlc_MxPWlTzi8aGa5zRqoR0myUAjJvlW195BnGUUlvfvkgpdkIM1m8CRxJJSl2BIdA2fziFU7XDRI2rkrqJppceTmSovKDydoPzqyUkfwz58ylDPiGeXbqeQ7uTb0o0pDjZ1Xpix9uVN1_BHczYYZpZlQvR14v-egf_RGG9A9JGPlse-97axK2cBeIe3ng4sJpR0Q6j3jbpsWIm0Vyd-28ZRfiB3w5zoI"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/60 to-transparent"></div>
+<div class="relative z-10">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-title-md text-on-surface">Focused</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Steady hypnotic pulses for deep late-night flow.</p>
+</div>
+</button>
+<!-- Reflective -->
+<button class="mood-card group relative rounded-xl overflow-hidden bg-surface-container-low text-left h-48 p-5 flex flex-col justify-end border border-outline-variant/20 hover:border-primary-container/40 transition-all duration-300" data-mood="Reflective">
+<img alt="Reflective atmosphere" class="absolute inset-0 w-full h-full object-cover opacity-45 group-hover:scale-105 transition-transform duration-500" data-alt="Raindrops resting on a dark windowpane at night overlooking blurred city lights in muted violet and slate tones. The moody, cinematic composition feels quiet, introspective, and deeply personal." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBN46vB-NPuAz8J1A_FGzqtOYYQG4kogisgh9lZdsd5ESWW_tPQwY7nM7_P8ELIHw3i9zdvbCYMlr5f-8DPjWK0NaIGJ9eIgG5YF1N6_4xMnExX89KHjbngY7yLDBDQ7W1EUMygnIgxp8t9BbzebHPxlJbEtB-_1BdTiAbvLVMUr7HDfnW2KqDjj3zdpwvwLbza7DbaqgM5E4Ru4PlL0wozMg7TSHmfhtwf3mzSIud4_irgAT-fA6FVlLTr2B3g5oM"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/60 to-transparent"></div>
+<div class="relative z-10">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-title-md text-on-surface">Reflective</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Intimate acoustic chords and unhurried stillness.</p>
+</div>
+</button>
+</div>
+</section>
+<!-- 3. Personalized "For your current feeling" Recommendations -->
+<section class="space-y-5">
+<div class="flex items-baseline justify-between">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">For your current feeling</h2>
+<p class="font-label-md text-label-md text-primary mt-1">Illustrative session • sample recommendations</p>
+</div>
+<button class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface flex items-center gap-1.5 transition-colors">
+<span>Refresh session</span>
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+</button>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<!-- Track 1 -->
+<div class="track-item group flex items-center gap-4 p-4 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer border border-outline-variant/15" data-artist="Petit Biscuit" data-title="Sunset Lover">
+<div class="relative w-16 h-16 rounded-lg overflow-hidden shrink-0">
+<img alt="Sunset Lover artwork" class="w-full h-full object-cover" data-alt="Minimalist electronic album artwork featuring a silhouettes against a deep twilight horizon with soft violet and warm peach gradients, evoking gentle electronic warmth." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBShat0xuSIMOokNQpRjCchLSUU260qDIcVIsBs9OMDBBZCl0boCNrv1k8EyWXLYiXsjSW6srTQJnsCnNhGoDrrtwHf2tEZFqoE9-eZrgQBnSWOcK3Q_kGxaLioLV0N3kkJ2taTwYzzIJpr1d57hWzsmreycyJ-TdzbtGvRJPzzUT-ifNQSbOD75vtFGttXoXfQykiHax9uPpwiOEnR-Gcp4s9zQgnCix_weejm8EpBB9qIUxno0d2Zz6Z5uLmt3jg"/>
+<div class="absolute inset-0 bg-surface-container-lowest/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+<span class="material-symbols-outlined text-on-surface text-[24px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+</div>
+<div class="min-w-0 flex-1">
+<div class="flex items-baseline gap-2">
+<h3 class="font-title-md text-title-md text-on-surface truncate">Sunset Lover</h3>
+<span class="font-label-md text-label-md text-on-surface-variant shrink-0">— Petit Biscuit</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 line-clamp-1">A gentle pulse and warm textures continue the feeling.</p>
+</div>
+</div>
+<!-- Track 2 -->
+<div class="track-item group flex items-center gap-4 p-4 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer border border-outline-variant/15" data-artist="Tycho" data-title="A Walk">
+<div class="relative w-16 h-16 rounded-lg overflow-hidden shrink-0">
+<img alt="A Walk artwork" class="w-full h-full object-cover" data-alt="Sunlit analog ambient album cover with geometric minimalism, muted pastel horizon lines, and warm film grain texture." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC3gYtpq6MZ1J0NPMQwqsfUxWbO_M6hpA46-7Vro8jI9FOPU5rQClA89Wvzoa27tURm65ZR2tb1RRsCORhKy8dIeI_UzuNggqaiZ6pomWYgUlwBS4JDCG9KxntPyD9K7S7bsHZc-v1gLZP72_HnBI9_u4i6GUrrWbWZ4Fg02-ubVrxOk0-aBc1auDCbbDcQRusBDlEM5z8t0tyvLvTt4WlCcZPC6lcaNudRZHkkF2bMN1y-ZBf5ynozPNIoxzRxZ-w"/>
+<div class="absolute inset-0 bg-surface-container-lowest/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+<span class="material-symbols-outlined text-on-surface text-[24px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+</div>
+<div class="min-w-0 flex-1">
+<div class="flex items-baseline gap-2">
+<h3 class="font-title-md text-title-md text-on-surface truncate">A Walk</h3>
+<span class="font-label-md text-label-md text-on-surface-variant shrink-0">— Tycho</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 line-clamp-1">Sunlit analog synths drift into weightless momentum.</p>
+</div>
+</div>
+<!-- Track 3 -->
+<div class="track-item group flex items-center gap-4 p-4 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer border border-outline-variant/15" data-artist="Prateek Kuhad" data-title="Kasoor">
+<div class="relative w-16 h-16 rounded-lg overflow-hidden shrink-0">
+<img alt="Kasoor artwork" class="w-full h-full object-cover" data-alt="Intimate indie acoustic album photography showing a dimly lit room with a wooden guitar resting beside a softly glowing lamp, warm shadows and candid stillness." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCOQfpynfJfOd1D4ePYprVbJKaGeDYDFl0gjca-OL1hfKg6SqnL1LAAnJya6A16gdA90hNOx_IjDyP1EwXgbLyNvp375Yw3UGXfvd2atJcOqbVyJINcPhfOOAW4vW_I6tUChuIePv-nfCxQVl0q6YKjTNy4iQF3sWSH4Qqngg13ZCu8RRD8b1ihItBjb-nxHeupQZbnF-i2BatBPYw6aWHpAvV8eXeL0HIodqnj0rThrvgCkdM--D3GQgbkVdchkPk"/>
+<div class="absolute inset-0 bg-surface-container-lowest/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+<span class="material-symbols-outlined text-on-surface text-[24px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+</div>
+<div class="min-w-0 flex-1">
+<div class="flex items-baseline gap-2">
+<h3 class="font-title-md text-title-md text-on-surface truncate">Kasoor</h3>
+<span class="font-label-md text-label-md text-on-surface-variant shrink-0">— Prateek Kuhad</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 line-clamp-1">Intimate acoustic warmth deepens the reflective mood.</p>
+</div>
+</div>
+<!-- Track 4 -->
+<div class="track-item group flex items-center gap-4 p-4 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer border border-outline-variant/15" data-artist="Masego &amp; FKJ" data-title="Tadow">
+<div class="relative w-16 h-16 rounded-lg overflow-hidden shrink-0">
+<img alt="Tadow artwork" class="w-full h-full object-cover" data-alt="Late-night neo-soul studio session photography with a brass saxophone, keyboards, and moody violet-tinted ambient lighting in an intimate recording space." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDDLYZN8uBH3oQ0vywHIOzCN4o09JBeDID3ks_9YYQ4Ladvco1ri-VlaIQgGbD4vgAOj5rbAs7YGJAbu_5ep1JavHbtH6z1kBACRZpeMlLLVUNXVH0pVVGnt08eUhrNXqHicQoo7TSXXOqptpiMzZUR7S-8qVFIJvnxLimvZ1NvKDHRIWCSNsf7kbBL0hkvI5bitr4EqjCf_-rtgh_3ZXaSC12iSJHaP-OoV8rUkRf5TMNPYDbw0ZB6yiJIfSY9SZM"/>
+<div class="absolute inset-0 bg-surface-container-lowest/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+<span class="material-symbols-outlined text-on-surface text-[24px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+</div>
+<div class="min-w-0 flex-1">
+<div class="flex items-baseline gap-2">
+<h3 class="font-title-md text-title-md text-on-surface truncate">Tadow</h3>
+<span class="font-label-md text-label-md text-on-surface-variant shrink-0">— Masego &amp; FKJ</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 line-clamp-1">Silky late-night groove and brass keep the atmosphere alive.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. Recently Played -->
+<section class="space-y-5">
+<h2 class="font-headline-md text-headline-md text-on-surface">Recently played</h2>
+<div class="grid grid-cols-5 gap-5">
+<div class="group rounded-xl bg-surface-container-low p-3 hover:bg-surface-container transition-colors cursor-pointer">
+<div class="aspect-square rounded-lg overflow-hidden mb-3">
+<img alt="Midnight City artwork" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Moody nocturnal electronic album cover featuring soft neon reflections on wet asphalt in deep violet and slate hues." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD03sepSxJIsZGkFpg-VRu1CHhcO9F7CZiygANSadJm4rfwe3mihoB2QKDOgih_-hTdthOK32PlCj7dpDLxYr3VTIQwWLfM9Ke9HF2G1bCncjA2K5gTebF-iHFeJnXmysoNRSlyyl7mnSq_aGTJRyhmj-OXAxU5wflxYZQSt-OHfEIpYbjBwRxEgcKgDfZ8tt0cgYcrKKlVF-4QDh1H_r73r8jiscAvN8KnsaYeMB7uJVXhRyarL6O_N3snuEtZE-8"/>
+</div>
+<p class="font-title-md text-title-md text-on-surface truncate text-[15px]">Midnight City</p>
+<p class="font-label-md text-label-md text-on-surface-variant truncate">M83</p>
+</div>
+<div class="group rounded-xl bg-surface-container-low p-3 hover:bg-surface-container transition-colors cursor-pointer">
+<div class="aspect-square rounded-lg overflow-hidden mb-3">
+<img alt="Avril 14th artwork" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Minimalist ambient piano album cover with soft shadows across ivory keys in a dimly lit room." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB6raRK5hfWOZXAaXF2yRTBMEiUK_N9r1VnVCorjZpEuy4pLEVfyGIffGq9wWSRZ7xtwOrqTbhLgwkckTlE2vSxoMhnncxLf5159UmCFkWQ9B3zpTUKqmvL4AnsL1g7SxxRyXR-38VnZCiO2CusYF7FbQiVSIaI0inMBEFX47-EmdWVxAr1ajWXEdTvgkGknHJaTSR2F581zUvSwNeycyEZEpvxr_wb1ySUX_N7RiKUKANUzLswuG1Pb8MhbQ7U0jI"/>
+</div>
+<p class="font-title-md text-title-md text-on-surface truncate text-[15px]">Avril 14th</p>
+<p class="font-label-md text-label-md text-on-surface-variant truncate">Aphex Twin</p>
+</div>
+<div class="group rounded-xl bg-surface-container-low p-3 hover:bg-surface-container transition-colors cursor-pointer">
+<div class="aspect-square rounded-lg overflow-hidden mb-3">
+<img alt="Redbone artwork" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Atmospheric indie soul album cover showing a silhouette in a hazy amber-lit studio." src="https://lh3.googleusercontent.com/aida-public/AB6AXuChRgH0JMNDe869JYfti0KT5QUbnKoRWwrUCfpC6ErXH3oid0ncbByNr04D6yLiDxSjo5ynE7Gl6eQj-EiSt6IV5LD6R5gcE0PQdhCIhnjuK2v8LeyaFe-A11cPX0C8RzHDBbB6u5qn22XBhOgpVYaaPk21iUoGn6_6rVZPRovPfM8KEQgYrFhMjaMvSRKJeUOA8vNbM-jO3vnHqfLn-nmyMiSiWjMBLvcuLOyAOjvZrNtfzT5fSfTbas4qxaa8Jm0"/>
+</div>
+<p class="font-title-md text-title-md text-on-surface truncate text-[15px]">Redbone</p>
+<p class="font-label-md text-label-md text-on-surface-variant truncate">Childish Gambino</p>
+</div>
+<div class="group rounded-xl bg-surface-container-low p-3 hover:bg-surface-container transition-colors cursor-pointer">
+<div class="aspect-square rounded-lg overflow-hidden mb-3">
+<img alt="Luv(sic) pt3 artwork" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Cinematic lo-fi chillhop album artwork with a quiet rooftop view at dusk under deep indigo skies." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA5Ap38Z7WD72up64XnKazaC9s8xdw3ND2sXz8RXBtfiPSKv06NVz4_lSmbUD8NTFM-wqfxNT3rYI5tuHML_D_GsaY6wvJhD5CJwZsprvOdIKdcE96bF8iW2Ds4ShFNq2S2xK0WBX2L6dZg-WRafc93DXosLmvq_n-V0Ngodp4oa4UX-ddxmYcScDHxkVAGyicvRJlwkrzpx1q0mXvAH8nQgPwgt91bQ7H7QXJ7XCSv5S20hJAaS0KK8_j-QejGWXE"/>
+</div>
+<p class="font-title-md text-title-md text-on-surface truncate text-[15px]">Luv(sic) pt3</p>
+<p class="font-label-md text-label-md text-on-surface-variant truncate">Nujabes</p>
+</div>
+<div class="group rounded-xl bg-surface-container-low p-3 hover:bg-surface-container transition-colors cursor-pointer">
+<div class="aspect-square rounded-lg overflow-hidden mb-3">
+<img alt="Space Song artwork" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Dreamy shoegaze album cover with blurred soft-focus lights in muted lavender and charcoal tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC5-ctoc933DpwzmKGdRIZQLycbtI_vVcJAbipTb-z5LjhOfZ57FQwB5LnadZXLhMv1sFFCPY6vN4XkoelNDcbgcdtzaC0OcKYTDJ9bcRS24Kq1h9d2LEFIQMyomXv_kXILmpRgJBakHeZ1HiUUlDi3KV5lkDF8EUr6PDBZNu8GM9D3hSplUhHQlUf1rK2PdrVZQ1ZhHcKIsPwbr2CbEyInwielVrNVbNlkqUfoi544f3Bb7Xn1u1MCxMobyO9YFRg"/>
+</div>
+<p class="font-title-md text-title-md text-on-surface truncate text-[15px]">Space Song</p>
+<p class="font-label-md text-label-md text-on-surface-variant truncate">Beach House</p>
+</div>
+</div>
+</section>
+</main>
+</div>
+<!-- Small Visible 16:9 YouTube Video Preview (Unobstructed, Native Controls, NO Violet Overlay) -->
+<div class="fixed bottom-24 right-8 z-40 w-72 rounded-xl overflow-hidden bg-surface-container-lowest shadow-2xl border border-outline-variant/30">
+<div class="relative aspect-video w-full bg-surface-container-lowest">
+<img alt="YouTube video preview" class="w-full h-full object-cover" data-alt="A crisp 16:9 music video frame showing a live atmospheric electronic performance on a dark stage with warm spotlights and subtle haze, natural video contrast without any color tint." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBMK4TUHQixE6GtYHNxUSOEiLonf2GaXk4Ub30qteZvAhTskHV7Z2ILXpUm0ws5ECsQq2fvgeaaDyD50FwG6o8oNplFAmHn0lG58HPWdjXHjLwAr8KxUwTI--CXKZJLCGEY3JGVcS8cgTLrLce8SMXY7o1_HG7926JQtoLGeO4uwZkiRGgwU0qC4dL41lwohS0FJAaJ5z2zWtp-KfMejJdoTPZ1tHrhOYbDTlxItD2nREPWKpaJF-CNtRNQZ3Ntd8w"/>
+<!-- Native-style YouTube Controls Overlay (Clean, no violet tint) -->
+<div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent pt-6 pb-2 px-3 flex flex-col gap-1.5">
+<div class="w-full h-1 bg-white/30 rounded-full overflow-hidden">
+<div class="w-2/5 h-full bg-red-600"></div>
+</div>
+<div class="flex items-center justify-between text-white text-[11px]">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+<span class="material-symbols-outlined text-[15px]">volume_up</span>
+<span class="font-sans">1:24 / 3:58</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-sans font-semibold tracking-tight opacity-90">YouTube</span>
+<span class="material-symbols-outlined text-[15px]">fullscreen</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Persistent Bottom Transport / Session Controls Bar -->
+<footer class="fixed bottom-0 left-[72px] right-0 h-20 bg-surface-container/90 glass-panel z-30 px-8 flex items-center justify-between border-t border-outline-variant/20">
+<!-- Current Track Info -->
+<div class="flex items-center gap-3.5 w-1/3 min-w-0">
+<img alt="Now playing artwork" class="w-12 h-12 rounded-lg object-cover shrink-0" data-alt="Minimalist electronic album artwork featuring silhouettes against a deep twilight horizon with soft violet and warm peach gradients." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvVwdE-aQK4XYLzU25kGkAH_TBvpxmHR8R4B66dWaMwMq8YA7jE4lDSLyD8mB8oiGBbXNbB53K9_SOxnwMZ9u08W2pHTaOMJ1GG91dPKpy1r3JSXKOr16iyHB0lvxx8ppMUOvFT-Xu9cX55pDMZzmbJG8-nnRsnrYyHHIYYOkJkNV0M5oVJmcINGENlzKdxgtRpPWO3I4o6GltZovLgrJPIkeeKOAuGTq3TM_0VO7VHQb50UDedaGRWYRBGYIRHy0"/>
+<div class="min-w-0">
+<div class="flex items-center gap-2">
+<p class="font-title-md text-title-md text-on-surface truncate text-[15px]" id="player-title">Sunset Lover</p>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm shrink-0">Playing via YouTube</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant truncate" id="player-artist">Petit Biscuit</p>
+</div>
+</div>
+<!-- Transport Controls -->
+<div class="flex flex-col items-center gap-1.5 w-1/3">
+<div class="flex items-center gap-5">
+<button aria-label="Previous" class="text-on-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-[24px]">skip_previous</span>
+</button>
+<button aria-label="Play or Pause" class="w-11 h-11 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center hover:opacity-90 active:scale-95 transition-all" id="play-toggle">
+<span class="material-symbols-outlined text-[24px]" id="play-icon" style="font-variation-settings: 'FILL' 1;">pause</span>
+</button>
+<button aria-label="Next" class="text-on-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-[24px]">skip_next</span>
+</button>
+</div>
+<div class="w-full max-w-sm flex items-center gap-2.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant">1:24</span>
+<div class="flex-1 h-1 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="w-2/5 h-full bg-primary-container rounded-full"></div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">3:58</span>
+</div>
+</div>
+<!-- Session Mode Controls -->
+<div class="flex items-center justify-end gap-3 w-1/3">
+<button class="h-9 px-3.5 rounded-full bg-surface-container-high text-on-surface font-label-md text-label-md flex items-center gap-1.5 hover:bg-surface-bright transition-colors">
+<span class="material-symbols-outlined text-[16px] text-primary">auto_awesome</span>
+<span>Keep the feeling</span>
+</button>
+<button aria-label="Save track" class="w-9 h-9 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[20px]">bookmark_border</span>
+</button>
+</div>
+</footer>
+<script>
+    // Mood card selection
+    const moodCards = document.querySelectorAll('.mood-card');
+    moodCards.forEach(card => {
+      card.addEventListener('click', () => {
+        moodCards.forEach(c => {
+          c.classList.remove('border-primary-container/50', 'ring-1', 'ring-primary-container/30');
+          c.classList.add('border-outline-variant/20');
+          const title = c.querySelector('span');
+          title.classList.remove('text-primary');
+          title.classList.add('text-on-surface');
+        });
+        card.classList.remove('border-outline-variant/20');
+        card.classList.add('border-primary-container/50', 'ring-1', 'ring-primary-container/30');
+        const activeTitle = card.querySelector('span');
+        activeTitle.classList.remove('text-on-surface');
+        activeTitle.classList.add('text-primary');
+      });
+    });
+
+    // Track selection updates bottom player
+    const trackItems = document.querySelectorAll('.track-item');
+    const playerTitle = document.getElementById('player-title');
+    const playerArtist = document.getElementById('player-artist');
+    trackItems.forEach(item => {
+      item.addEventListener('click', () => {
+        playerTitle.textContent = item.dataset.title;
+        playerArtist.textContent = item.dataset.artist;
+      });
+    });
+
+    // Play/Pause toggle
+    const playToggle = document.getElementById('play-toggle');
+    const playIcon = document.getElementById('play-icon');
+    playToggle.addEventListener('click', () => {
+      playIcon.textContent = playIcon.textContent.trim() === 'pause' ? 'play_arrow' : 'pause';
+    });
+  </script>
+</body></html>
