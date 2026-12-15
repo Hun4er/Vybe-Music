@@ -51,7 +51,14 @@ export function HistoryPage() {
       )}
       <ol className="history-list">
         {resource.data?.items.map((event) => {
-          const isReal = event.source === 'youtube-iframe-player';
+          const isAudio = event.source === 'html5-audio-player';
+          const isVideo = event.source === 'youtube-iframe-player';
+          const isReal = isAudio || isVideo;
+          const sourceLabel = isAudio
+            ? 'HTML5 Audio'
+            : isVideo
+              ? 'YouTube player'
+              : 'Development fixture';
           const creator =
             event.trackId?.artists?.join(', ') ||
             event.trackId?.channelTitle ||
@@ -66,8 +73,7 @@ export function HistoryPage() {
                 <h2>{event.trackId?.title || 'Track unavailable'}</h2>
                 <p>{creator}</p>
                 <p className="caption">
-                  {isReal ? 'YouTube player' : 'Development fixture'} ·{' '}
-                  {event.eventType}
+                  {sourceLabel} · {event.eventType}
                   {isReal && event.listenedDurationSeconds > 0
                     ? ` · ${event.listenedDurationSeconds}s listened`
                     : ''}{' '}

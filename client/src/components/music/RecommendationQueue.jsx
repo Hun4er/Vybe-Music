@@ -1,6 +1,11 @@
 import { usePlayerStore } from '../../store/playerStore.js';
 import { EmptyState } from '../common/States.jsx';
-import { getTrackCreator, isYouTubeTrack } from '../../utils/track.js';
+import {
+  getTrackCreator,
+  hasAuthorizedAudio,
+  isRealPlayableTrack,
+  isYouTubeTrack,
+} from '../../utils/track.js';
 
 export function RecommendationQueue() {
   const { queue, queueIndex, selectTrack, currentTrack, queueSource } =
@@ -8,16 +13,16 @@ export function RecommendationQueue() {
   const upcoming = queue
     .map((track, index) => ({ track, index }))
     .filter((item) => item.index > queueIndex);
-  const yt = isYouTubeTrack(currentTrack);
+  const real = isRealPlayableTrack(currentTrack);
 
   return (
     <aside
       className="recommendation-queue"
       aria-label="Upcoming recommendations"
     >
-      <h2>{yt ? 'Up next in queue' : 'Upcoming recommendations'}</h2>
+      <h2>{real ? 'Up next in queue' : 'Upcoming recommendations'}</h2>
       <p className="caption">
-        {yt
+        {real
           ? `${queueSource?.label || 'Active queue'} · Trained AI ranking arrives in future phases`
           : 'Illustrative session · Sample recommendations'}
       </p>
@@ -28,7 +33,7 @@ export function RecommendationQueue() {
               <button
                 className="recommendation-card"
                 aria-label={`Select ${track.title} by ${getTrackCreator(track)}`}
-                onClick={() => selectTrack(index, { autoplay: yt })}
+                onClick={() => selectTrack(index, { autoplay: real })}
               >
                 <div className="queue-art">
                   <img src={track.artwork} alt="" />
@@ -40,9 +45,11 @@ export function RecommendationQueue() {
                   </h3>
                   <p>
                     {track.reason ||
-                      (isYouTubeTrack(track)
-                        ? 'Queued YouTube track.'
-                        : 'A sample track for this session.')}
+                      (hasAuthorizedAudio(track)
+                        ? 'Queued authorized audio track.'
+                        : isYouTubeTrack(track)
+                          ? 'Queued YouTube track.'
+                          : 'A sample track for this session.')}
                   </p>
                 </div>
               </button>
@@ -53,8 +60,8 @@ export function RecommendationQueue() {
         <EmptyState
           title="You’ve reached the end"
           message={
-            yt
-              ? 'Search for more tracks on YouTube to add them to your queue.'
+            real
+              ? 'Discover or search more tracks to add them to your queue.'
               : 'Start a new demo session to explore again.'
           }
         />

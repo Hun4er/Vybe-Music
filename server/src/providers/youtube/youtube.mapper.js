@@ -92,6 +92,20 @@ export function normalizeVideoItem(item, verifiedAt = new Date()) {
     embeddable,
     regionRestricted,
     availabilityStatus,
+    audioSource: {
+      provider: null,
+      externalId: null,
+      streamUrl: null,
+      availabilityStatus: 'unavailable',
+      license: null,
+    },
+    videoSource: {
+      provider: 'youtube',
+      externalId: item.id,
+      availabilityStatus,
+      embeddable,
+    },
+    verifiedRecordingMatch: false,
     metadataSource: 'official-provider',
     lastVerifiedAt: verifiedAt,
   };

@@ -66,17 +66,18 @@ Mock recommendations, internal fixture history and simulated playback are labele
 
 ## Phase 3 UX reference & responsive player standards
 
-Spotify serves as the primary usability benchmark for search, playback controls, bottom playback bar, right-side Now Playing panel, queue management, context menus, mobile bottom navigation, and mobile mini-player expansion. VYBE retains its own Cinematic Immersive identity: `#0B0912` canvas, `#12101B` surfaces, `#1A1724` elevated containers, `#C084FC` / `#A855F7` purple accents, and Plus Jakarta Sans typography.
+VYBE is an **audio-first** music streaming experience modeled on Spotify's interaction patterns while retaining VYBE's Cinematic Immersive identity (`#0B0912` canvas, `#12101B` surfaces, `#1A1724` elevated containers, `#C084FC` / `#A855F7` purple accents, and Plus Jakarta Sans typography).
 
-### Presentation modes and YouTube compliance
+### Audio-first Now Playing & optional video mode
 
-A single persistent YouTube IFrame player renders inside `GlobalPlayerShell` across three CSS-driven presentation modes without remounting or reparenting the iframe:
-
-1. **Standard listening (`standard`)**: On wide desktop (`>= 1200px`), a 380px right-side Now Playing panel holds an unobstructed `16:9` embedded player (`>= 348×196px` or `>= 356×200px` with `min-height: 200px`) above track details, Vibe Session mode controls, and the upcoming queue. On smaller screens (`< 1200px`), opening Now Playing presents a docked/full-sheet compliant visible player.
-2. **Expanded video (`expanded`)**: Theater-sized `16:9` visible player (`max-width: 960px`) paired with track metadata, playback controls, and queue access.
-3. **Immersive Vibe (`immersive`)**: Atmospheric VYBE backdrop using existing purple/dark tokens, prominent `16:9` visible player, Vibe Session metadata, Stay in the Vibe / Go Deeper controls, and upcoming queue.
-
-No UI overlays, badges, or controls may cover the YouTube iframe. If the user collapses or closes the Now Playing surface in a viewport where no compliant visible `>= 200×200px` player remains displayed, playback pauses immediately with a clear policy notice.
+1. **Audio mode (default when authorized audio exists)**:
+   - On desktop (`>= 1200px`), the collapsible 380px right-side Now Playing panel displays **large square album artwork** (`1:1`), track title, creator, license/source attribution, Save/Playlist actions, an explicit **Switch to video** control right above the track title (only when a verified matching video is available), Vibe Session mode controls (`Stay in the Vibe` / `Go Deeper`), and the upcoming queue.
+   - Closing the Now Playing panel expands browsing space without pausing independent audio playback and without any video-visibility warning.
+   - Do not render a floating video dock during normal audio playback.
+2. **Optional video mode (`Switch to video` or YouTube-only tracks)**:
+   - One persistent official YouTube IFrame player renders inside `GlobalPlayerShell` across three CSS-driven presentation modes (**Standard**, **Expanded**, **Immersive**) without remounting or reparenting the iframe.
+   - Displays a **Switch to audio** control above the track title whenever an authorized audio source exists (or an honest notice that audio-only mode is unavailable for YouTube-only tracks).
+   - No UI overlays, badges, or controls may cover the YouTube iframe (`>= 200×200px` unobstructed during active video playback). Closing the panel during active video playback automatically switches back to authorized audio when available, or pauses video with a concise video-specific notice when audio mode is unavailable.
 
 ### Responsive navigation and playback bar
 

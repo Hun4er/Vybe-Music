@@ -10,6 +10,7 @@
 - Mock recommendations and simulated playback must be explicitly labeled. Never fabricate AI scores or API connectivity.
 - YouTube secrets belong on the server; never expose credentials, extract audio, download media, bypass ads, scrape YouTube, or hide a playing video.
 - Embedded YouTube playback must use the official IFrame Player API with a visible, unobstructed player at least 200x200 pixels during active playback, and respect 30-day metadata refresh/retention limits.
+- VYBE is an audio-first music streaming and recommendation application; video playback is optional and explicitly selected by the listener. Never treat YouTube as an unrestricted audio streaming provider; keep independent HTML5 audio and optional official YouTube IFrame video engines decoupled.
 - Use Spotify as the primary UX/usability reference for navigation, responsive behavior, discovery, search, playback, Now Playing, queue, library, playlists, settings, context menus, loading/empty/error states, touch interactions, and accessibility — never copy Spotify branding, logos, or green-and-black visual identity.
 - Preserve VYBE's Cinematic Immersive theme, color palette (#0B0912, #12101B, #1A1724, #C084FC, #A855F7), Plus Jakarta Sans typography, spacing tokens, branding, Vibe Session experience, and Stay in the Vibe / Go Deeper modes.
 - Implement responsive behavior alongside every feature across desktop, laptop, tablet, and mobile screens; adapt navigation, player placement, and density rather than shrinking desktop layouts.

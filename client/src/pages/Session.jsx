@@ -15,17 +15,28 @@ import { libraryService } from '../services/library.service.js';
 import { trackService } from '../services/track.service.js';
 import { musicService } from '../services/music.service.js';
 import { apiMessage } from '../services/api.js';
-import { getTrackCreator, isYouTubeTrack } from '../utils/track.js';
+import {
+  canSwitchToAudio,
+  canSwitchToVideo,
+  getTrackCreator,
+  isRealPlayableTrack,
+} from '../utils/track.js';
 import { useNavigate } from 'react-router-dom';
 export function Session() {
   const { id } = useParams();
   const session = useSessionStore();
   const track = usePlayerStore((state) => state.currentTrack);
+  const activeEngine = usePlayerStore((state) => state.activeEngine);
+  const status = usePlayerStore((state) => state.status);
+  const toggle = usePlayerStore((state) => state.toggle);
+  const switchToVideo = usePlayerStore((state) => state.switchToVideo);
+  const switchToAudio = usePlayerStore((state) => state.switchToAudio);
   const setPresentationMode = usePlayerStore(
     (state) => state.setPresentationMode,
   );
   const setNowPlayingOpen = usePlayerStore((state) => state.setNowPlayingOpen);
-  const yt = isYouTubeTrack(track);
+  const real = isRealPlayableTrack(track);
+  const isVideo = real && activeEngine === 'video';
   const start = useStartSession();
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
@@ -80,45 +91,54 @@ export function Session() {
         <>
           <div className="session-grid">
             <div className="listening-column">
-              {yt ? (
+              {real ? (
                 <section
                   className="youtube-session-card account-panel"
-                  aria-label="Active YouTube Vibe Session track"
+                  aria-label="Active Vibe Session track"
                 >
                   <img src={track.artwork} alt="" />
                   <div>
-                    <span className="eyebrow">YouTube · Active seed track</span>
+                    <span className="eyebrow">
+                      {isVideo
+                        ? 'YouTube Video · Active seed track'
+                        : 'Authorized Audio · Active seed track'}
+                    </span>
                     <h2>{track.title}</h2>
                     <p className="secondary">{getTrackCreator(track)}</p>
                     <p className="caption">
-                      Playback runs in the persistent YouTube player to keep
-                      audio and video synchronized across routes.
+                      {isVideo
+                        ? 'Video playback runs in the persistent YouTube player.'
+                        : 'Audio plays seamlessly across routes without requiring a video view.'}
                     </p>
                     <div className="account-actions">
-                      <Button
-                        variant="primary"
-                        onClick={() => {
-                          setNowPlayingOpen(true);
-                          setPresentationMode('immersive');
-                        }}
-                      >
-                        Open Immersive Vibe
+                      <Button variant="primary" onClick={toggle}>
+                        {status === 'playing' ? 'Pause' : 'Play'}
                       </Button>
-                      <Button
-                        onClick={() => {
-                          setNowPlayingOpen(true);
-                          setPresentationMode('expanded');
-                        }}
-                      >
-                        Expanded video
-                      </Button>
+                      {!isVideo && canSwitchToVideo(track) && (
+                        <Button onClick={() => switchToVideo()}>
+                          Switch to video
+                        </Button>
+                      )}
+                      {isVideo && canSwitchToAudio(track) && (
+                        <Button onClick={() => switchToAudio()}>
+                          Switch to audio
+                        </Button>
+                      )}
                       <Button
                         onClick={() => {
                           setPresentationMode('standard');
                           setNowPlayingOpen(true);
                         }}
                       >
-                        Show Now Playing
+                        Open Now Playing
+                      </Button>
+                      <Button
+                        onClick={() => {
+                          setNowPlayingOpen(true);
+                          setPresentationMode('immersive');
+                        }}
+                      >
+                        Immersive Vibe
                       </Button>
                     </div>
                   </div>
@@ -142,8 +162,11 @@ export function Session() {
                     setSavingTrack(true);
                     setTrackError('');
                     try {
-                      const record = yt
-                        ? await musicService.resolveTrack(track.externalId)
+                      const record = real
+                        ? await musicService.resolveTrack(
+                            track.externalId,
+                            track.sourceProvider,
+                          )
                         : await trackService.fixture(track.id);
                       await libraryService.save(record._id);
                       setSavedTrack(track.id);
@@ -186,9 +209,11 @@ export function Session() {
             <RecommendationQueue />
           </div>
           <p className="page-note">
-            {yt
-              ? 'Official YouTube embedded playback is active. VYBE does not host audio or compute live AI similarity scores yet.'
-              : 'YouTube embedded playback is available from Search. Fixture sessions remain illustrative.'}
+            {real
+              ? isVideo
+                ? 'Official YouTube embedded playback is active. VYBE does not host audio or compute live AI similarity scores yet.'
+                : 'Authorized local HTML5 audio playback is active. Trained AI similarity recommendations arrive in future phases.'
+              : 'Real audio and YouTube video playback are available from Discover and Search. Fixture sessions remain illustrative.'}
           </p>
         </>
       )}

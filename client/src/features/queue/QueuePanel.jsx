@@ -12,7 +12,11 @@ import { usePlayerStore } from '../../store/playerStore.js';
 import { EmptyState } from '../../components/common/States.jsx';
 import { Button } from '../../components/common/Button.jsx';
 import { formatTime } from '../../utils/time.js';
-import { getTrackCreator, isYouTubeTrack } from '../../utils/track.js';
+import {
+  getTrackCreator,
+  hasAuthorizedAudio,
+  isYouTubeTrack,
+} from '../../utils/track.js';
 
 export function QueuePanel({ compact = false }) {
   const {
@@ -84,7 +88,11 @@ export function QueuePanel({ compact = false }) {
               <strong>{currentTrack.title}</strong>
               <span>
                 {getTrackCreator(currentTrack)} ·{' '}
-                {isYouTubeTrack(currentTrack) ? 'YouTube' : 'Demo'}
+                {hasAuthorizedAudio(currentTrack)
+                  ? 'Audio'
+                  : isYouTubeTrack(currentTrack)
+                    ? 'YouTube'
+                    : 'Demo'}
               </span>
             </div>
             <span className="caption">
@@ -116,7 +124,11 @@ export function QueuePanel({ compact = false }) {
                     <strong>{track.title}</strong>
                     <span>
                       {getTrackCreator(track)} ·{' '}
-                      {isYouTubeTrack(track) ? 'YouTube' : 'Demo'}
+                      {hasAuthorizedAudio(track)
+                        ? 'Audio'
+                        : isYouTubeTrack(track)
+                          ? 'YouTube'
+                          : 'Demo'}
                     </span>
                   </div>
                   <Play size={14} aria-hidden="true" />

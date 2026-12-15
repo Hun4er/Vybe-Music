@@ -1,13 +1,13 @@
 import { usePlayerStore } from '../../store/playerStore.js';
 import { formatTime } from '../../utils/time.js';
-import { isYouTubeTrack } from '../../utils/track.js';
+import { isRealPlayableTrack } from '../../utils/track.js';
 
 export function ProgressSlider({ compact = false }) {
   const position = usePlayerStore((state) => state.position);
   const duration = usePlayerStore((state) => state.duration);
   const currentTrack = usePlayerStore((state) => state.currentTrack);
   const seek = usePlayerStore((state) => state.seek);
-  const yt = isYouTubeTrack(currentTrack);
+  const real = isRealPlayableTrack(currentTrack);
 
   if (compact) {
     const pct =
@@ -23,7 +23,7 @@ export function ProgressSlider({ compact = false }) {
     <div className="seek-row">
       <span>{formatTime(position)}</span>
       <input
-        aria-label={yt ? 'Playback position' : 'Demo playback position'}
+        aria-label={real ? 'Playback position' : 'Demo playback position'}
         type="range"
         min="0"
         max={duration || 1}

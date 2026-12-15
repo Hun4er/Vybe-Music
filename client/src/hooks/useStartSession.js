@@ -3,15 +3,15 @@ import { useSessionStore } from '../store/sessionStore.js';
 import { usePlayerStore } from '../store/playerStore.js';
 import { tracks } from '../data/mockMusic.js';
 import { useAuthStore } from '../store/auth.store.js';
-import { isYouTubeTrack, normalizeClientTrack } from '../utils/track.js';
+import { isRealPlayableTrack, normalizeClientTrack } from '../utils/track.js';
 
 export function useStartSession() {
   const navigate = useNavigate();
   return async (rawTrack = tracks[0], options = {}) => {
     const track = normalizeClientTrack(rawTrack);
-    const yt = isYouTubeTrack(track);
+    const real = isRealPlayableTrack(track);
 
-    if (yt) {
+    if (real) {
       usePlayerStore.getState().playNow(track, {
         source: { type: 'session', label: options.name || track.title },
       });

@@ -4,7 +4,9 @@ import {
   FolderPlus,
   Maximize2,
   Minimize2,
+  Music2,
   Sparkles,
+  Video,
   Volume2,
   VolumeX,
   X,
@@ -14,7 +16,7 @@ import {
 } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore.js';
 import { useSessionStore } from '../../store/sessionStore.js';
-import { playerManager } from './playerManager.js';
+import { playbackManager } from './playbackManager.js';
 import { PlaybackControls } from '../../components/player/PlaybackControls.jsx';
 import { ProgressSlider } from '../../components/player/ProgressSlider.jsx';
 import { VibeModeSelector } from '../../components/vibe/VibeModeSelector.jsx';
@@ -23,21 +25,31 @@ import { AddToPlaylistModal } from '../music/AddToPlaylistModal.jsx';
 import { useTrackActions } from '../music/useTrackActions.js';
 import { Button } from '../../components/common/Button.jsx';
 import { Feedback } from '../common/AccountUI.jsx';
-import { getTrackCreator, isYouTubeTrack } from '../../utils/track.js';
+import {
+  canSwitchToAudio,
+  canSwitchToVideo,
+  getTrackCreator,
+  isRealPlayableTrack,
+} from '../../utils/track.js';
 
 export function GlobalPlayerShell() {
   const hostRef = useRef(null);
   const {
     currentTrack,
     status,
+    activeEngine,
+    playbackMode,
     presentationMode,
     nowPlayingOpen,
     playerError,
     complianceNotice,
+    modeSwitchNotice,
     volume,
     muted,
     setPresentationMode,
     setNowPlayingOpen,
+    switchToVideo,
+    switchToAudio,
     setVolume,
     toggleMute,
     next,
@@ -58,33 +70,37 @@ export function GlobalPlayerShell() {
     error: actionError,
   } = useTrackActions();
 
-  const yt = isYouTubeTrack(currentTrack);
-  const visible = yt && (nowPlayingOpen || presentationMode !== 'standard');
+  const real = isRealPlayableTrack(currentTrack);
+  const isVideoMode = real && activeEngine === 'video';
+  const isAudioMode = real && activeEngine === 'audio';
+  const visible = real && (nowPlayingOpen || presentationMode !== 'standard');
 
-  // Mount the single persistent YouTube IFrame Player API host once at layout level.
+  // Bind unified playback callbacks and mount the single YouTube IFrame host only when video mode is used.
   useEffect(() => {
-    const callbacks = {
-      onReady: () => usePlayerStore.getState().onPlayerReady(),
-      onStateChange: (nextStatus, meta) =>
-        usePlayerStore.getState().onPlayerStateChange(nextStatus, meta),
-      onError: (err) => usePlayerStore.getState().onPlayerError(err),
-    };
-    playerManager.setCallbacks(callbacks);
+    playbackManager.setCallbacks({
+      onReady: (engine) => usePlayerStore.getState().onPlayerReady(engine),
+      onStateChange: (nextStatus, meta, sourceEngine) =>
+        usePlayerStore
+          .getState()
+          .onPlayerStateChange(nextStatus, meta, sourceEngine),
+      onError: (err, sourceEngine) =>
+        usePlayerStore.getState().onPlayerError(err, sourceEngine),
+    });
 
-    if (yt && hostRef.current && !playerManager.hasPlayer()) {
-      playerManager.mount(hostRef.current, callbacks);
+    if (isVideoMode && hostRef.current) {
+      playbackManager.mountVideoHost(hostRef.current);
     }
-  }, [yt]);
+  }, [isVideoMode, currentTrack?.id]);
 
-  useEffect(() => () => playerManager.pause(), []);
+  useEffect(() => () => playbackManager.pause(), []);
 
   // Single centralized playback position ticker.
   useEffect(() => {
     if (status !== 'playing') return;
-    if (yt) {
+    if (real) {
       const timer = setInterval(() => {
-        const position = playerManager.getCurrentTime();
-        const duration = playerManager.getDuration();
+        const position = playbackManager.getCurrentTime();
+        const duration = playbackManager.getDuration();
         usePlayerStore.getState().onPositionTick(position, duration);
       }, 500);
       return () => clearInterval(timer);
@@ -96,10 +112,12 @@ export function GlobalPlayerShell() {
       else player.seek(player.position + 1);
     }, 1000);
     return () => clearInterval(demoTimer);
-  }, [status, yt]);
+  }, [status, real]);
 
   const creator = getTrackCreator(currentTrack);
   const isSaved = currentTrack ? savedIds.has(currentTrack.id) : false;
+  const showSwitchToVideo = isAudioMode && canSwitchToVideo(currentTrack);
+  const showSwitchToAudio = isVideoMode && canSwitchToAudio(currentTrack);
 
   return (
     <>
@@ -129,7 +147,7 @@ export function GlobalPlayerShell() {
 
       <aside
         className={`global-player-shell mode-${presentationMode} ${visible ? 'is-visible' : 'is-dormant'}`}
-        aria-label="YouTube Now Playing"
+        aria-label={isVideoMode ? 'YouTube Now Playing' : 'Now Playing'}
         aria-hidden={!visible}
       >
         <div className="gps-header">
@@ -141,7 +159,11 @@ export function GlobalPlayerShell() {
                   ? 'Expanded Video'
                   : 'Now Playing'}
             </span>
-            <span className="caption">Official YouTube Player</span>
+            <span className="caption">
+              {isVideoMode
+                ? 'Official YouTube Video'
+                : currentTrack?.audioSource?.license || 'HTML5 Audio'}
+            </span>
           </div>
           <div className="gps-mode-actions">
             {presentationMode !== 'standard' && (
@@ -154,16 +176,20 @@ export function GlobalPlayerShell() {
                 Standard
               </button>
             )}
-            {presentationMode !== 'expanded' && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setPresentationMode('expanded')}
-              >
-                <Maximize2 size={15} />
-                Expand
-              </button>
-            )}
+            {(isVideoMode || showSwitchToVideo) &&
+              presentationMode !== 'expanded' && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    if (!isVideoMode) switchToVideo();
+                    setPresentationMode('expanded');
+                  }}
+                >
+                  <Maximize2 size={15} />
+                  Expand
+                </button>
+              )}
             {presentationMode !== 'immersive' && (
               <button
                 type="button"
@@ -192,9 +218,62 @@ export function GlobalPlayerShell() {
 
         <div className="gps-body">
           <div className="gps-stage">
-            <div className="yt-player-frame" data-testid="youtube-player-frame">
-              <div ref={hostRef} id="vybe-youtube-player-host" />
+            {/* Single persistent video container; hidden when in Audio mode */}
+            <div
+              className={
+                isVideoMode ? 'yt-player-frame' : 'yt-player-frame-dormant'
+              }
+              data-testid="youtube-player-frame"
+              aria-hidden={!isVideoMode}
+            >
+              <div ref={hostRef} className="yt-player-host" />
             </div>
+
+            {/* Spotify-inspired large square album artwork for audio-first listening */}
+            {!isVideoMode && currentTrack && (
+              <div className="now-playing-artwork-wrap">
+                <img
+                  className="now-playing-artwork"
+                  src={currentTrack.artwork}
+                  alt={`${currentTrack.title} artwork`}
+                />
+              </div>
+            )}
+
+            {/* Spotify-style explicit Switch to video / Switch to audio control right above song title */}
+            {(showSwitchToVideo || showSwitchToAudio || isVideoMode) && (
+              <div className="mode-switch-bar">
+                {showSwitchToVideo && (
+                  <Button
+                    className="switch-mode-pill"
+                    onClick={() => switchToVideo()}
+                  >
+                    <Video size={15} aria-hidden="true" />
+                    Switch to video
+                  </Button>
+                )}
+                {showSwitchToAudio && (
+                  <Button
+                    className="switch-mode-pill"
+                    onClick={() => switchToAudio()}
+                  >
+                    <Music2 size={15} aria-hidden="true" />
+                    Switch to audio
+                  </Button>
+                )}
+                {isVideoMode && !showSwitchToAudio && (
+                  <span className="caption">
+                    YouTube video track · Audio-only mode unavailable
+                  </span>
+                )}
+              </div>
+            )}
+
+            {modeSwitchNotice && (
+              <p className="caption" role="status">
+                {modeSwitchNotice}
+              </p>
+            )}
 
             {playerError && (
               <div className="playback-error-banner" role="alert">
@@ -207,7 +286,10 @@ export function GlobalPlayerShell() {
                   {playerError.retryable && (
                     <Button
                       onClick={() =>
-                        selectTrack(queueIndex, { autoplay: true })
+                        selectTrack(queueIndex, {
+                          autoplay: true,
+                          preferredMode: playbackMode,
+                        })
                       }
                     >
                       <RotateCcw size={14} />
@@ -229,7 +311,10 @@ export function GlobalPlayerShell() {
               <div className="gps-track-meta">
                 <div>
                   <h2>{currentTrack.title}</h2>
-                  <p className="secondary">{creator} · YouTube</p>
+                  <p className="secondary">
+                    {creator} ·{' '}
+                    {isVideoMode ? 'YouTube Video' : 'Authorized Audio'}
+                  </p>
                 </div>
                 <div className="gps-track-actions">
                   <Button

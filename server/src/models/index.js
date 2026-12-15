@@ -65,11 +65,43 @@ refresh.index({ tokenFamilyId: 1 }, { unique: true });
 refresh.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 refresh.index({ userId: 1, revokedAt: 1 });
 
+const audioSourceSchema = new Schema(
+  {
+    provider: {
+      type: String,
+      enum: ['local-audio', 'jamendo', 'audius', null],
+      default: null,
+    },
+    externalId: text(128),
+    streamUrl: text(2048),
+    availabilityStatus: {
+      type: String,
+      enum: ['unknown', 'available', 'unavailable'],
+      default: 'unavailable',
+    },
+    license: text(200),
+  },
+  { _id: false, strict: 'throw' },
+);
+const videoSourceSchema = new Schema(
+  {
+    provider: { type: String, enum: ['youtube', null], default: null },
+    externalId: text(128),
+    availabilityStatus: {
+      type: String,
+      enum: ['unknown', 'available', 'unavailable'],
+      default: 'unavailable',
+    },
+    embeddable: { type: Boolean, default: false },
+  },
+  { _id: false, strict: 'throw' },
+);
+
 const track = new Schema(
   {
     sourceProvider: {
       type: String,
-      enum: ['fixture', 'youtube'],
+      enum: ['fixture', 'youtube', 'local-audio'],
       required: true,
     },
     externalId: text(128, true),
@@ -82,7 +114,11 @@ const track = new Schema(
     language: text(50),
     metadataSource: {
       type: String,
-      enum: ['development-fixture', 'official-provider'],
+      enum: [
+        'development-fixture',
+        'official-provider',
+        'authorized-local-audio',
+      ],
       required: true,
     },
     availabilityStatus: {
@@ -90,6 +126,9 @@ const track = new Schema(
       enum: ['unknown', 'available', 'unavailable'],
       default: 'unknown',
     },
+    audioSource: { type: audioSourceSchema, default: undefined },
+    videoSource: { type: videoSourceSchema, default: undefined },
+    verifiedRecordingMatch: { type: Boolean, default: false },
     publishedAt: Date,
     embeddable: Boolean,
     categoryId: text(20),
@@ -139,7 +178,11 @@ const event = new Schema(
     listenedDurationSeconds: { type: Number, min: 0, max: 86400, default: 0 },
     source: {
       type: String,
-      enum: ['development-fixture', 'youtube-iframe-player'],
+      enum: [
+        'development-fixture',
+        'youtube-iframe-player',
+        'html5-audio-player',
+      ],
       default: 'development-fixture',
     },
     playbackInstanceId: text(100),

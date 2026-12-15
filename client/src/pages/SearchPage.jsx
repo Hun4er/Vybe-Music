@@ -23,10 +23,12 @@ import {
 import { Feedback } from '../features/common/AccountUI.jsx';
 import { formatTime } from '../utils/time.js';
 import {
+  canSwitchToVideo,
   getTrackCreator,
   isTrackPlayable,
   normalizeClientTrack,
 } from '../utils/track.js';
+import { authorizedAudioTracks } from '../data/authorizedAudio.js';
 
 const RECENT_SEARCHES_KEY = 'vybe_recent_searches';
 const MAX_RECENT = 8;
@@ -310,10 +312,81 @@ export function SearchPage() {
       )}
 
       {!loading && !errorState && !activeQuery && (
-        <EmptyState
-          title="Discover music across languages and moods"
-          message="Type a song title, artist name, or acoustic vibe and press Search to fetch real playable YouTube tracks."
-        />
+        <>
+          <EmptyState
+            title="Discover music across languages and moods"
+            message="Search YouTube for official music videos or start listening right away with the authorized local CC0 audio tracks below."
+          />
+          <section
+            className="search-tracks-section"
+            aria-label="Authorized audio tracks"
+          >
+            <div className="section-heading">
+              <div>
+                <h2>Authorized audio-first tracks</h2>
+                <p>
+                  CC0 local development audio · Plays seamlessly across routes
+                </p>
+              </div>
+            </div>
+            <ul className="search-track-list">
+              {authorizedAudioTracks.map((raw) => {
+                const track = normalizeClientTrack(raw);
+                const queue = authorizedAudioTracks.map(normalizeClientTrack);
+                return (
+                  <li key={track.id} className="search-track-row">
+                    <button
+                      type="button"
+                      className="search-row-main"
+                      aria-label={`Play ${track.title}`}
+                      onClick={() =>
+                        playTrack(track, {
+                          queue,
+                          source: {
+                            type: 'audio',
+                            label: 'Authorized Audio',
+                          },
+                        })
+                      }
+                    >
+                      <img src={track.artwork} alt="" loading="lazy" />
+                      <div className="search-row-text">
+                        <strong>{track.title}</strong>
+                        <span>
+                          {getTrackCreator(track)} · Authorized CC0 Audio
+                          {canSwitchToVideo(track) ? ' · Video available' : ''}
+                        </span>
+                      </div>
+                    </button>
+                    <span className="search-row-duration caption">
+                      {formatTime(track.duration || 0)}
+                    </span>
+                    <div className="search-row-actions">
+                      <TrackContextMenu
+                        track={track}
+                        isSaved={savedIds.has(track.id)}
+                        onPlayNow={() =>
+                          playTrack(track, {
+                            queue,
+                            source: {
+                              type: 'audio',
+                              label: 'Authorized Audio',
+                            },
+                          })
+                        }
+                        onPlayNext={playNext}
+                        onAddToQueue={addToQueue}
+                        onSaveTrack={saveTrack}
+                        onAddToPlaylist={openAddToPlaylist}
+                        onStartSession={startVibeSession}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </>
       )}
 
       {!loading && !errorState && activeQuery && results.length === 0 && (

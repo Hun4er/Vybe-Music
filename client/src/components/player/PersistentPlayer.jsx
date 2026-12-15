@@ -14,7 +14,11 @@ import {
 import { usePlayerStore } from '../../store/playerStore.js';
 import { PlaybackControls } from './PlaybackControls.jsx';
 import { ProgressSlider } from './ProgressSlider.jsx';
-import { getTrackCreator, isYouTubeTrack } from '../../utils/track.js';
+import {
+  canSwitchToVideo,
+  getTrackCreator,
+  isRealPlayableTrack,
+} from '../../utils/track.js';
 import { useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { useTrackActions } from '../../features/music/useTrackActions.js';
 
@@ -22,6 +26,7 @@ export function PersistentPlayer() {
   const {
     currentTrack,
     status,
+    activeEngine,
     volume,
     muted,
     setVolume,
@@ -35,15 +40,24 @@ export function PersistentPlayer() {
   const navigate = useNavigate();
   const isMobile = useMediaQuery('(max-width: 767px)');
   const { saveTrack, savedIds, busyId } = useTrackActions();
-  const yt = isYouTubeTrack(currentTrack);
+  const real = isRealPlayableTrack(currentTrack);
   const creator = getTrackCreator(currentTrack);
   const isSaved = currentTrack ? savedIds.has(currentTrack.id) : false;
+
+  const sourceLabel = !real
+    ? 'Demo · No audio'
+    : activeEngine === 'video'
+      ? 'YouTube Video'
+      : 'Audio';
+
+  const canExpandVideo =
+    real && (activeEngine === 'video' || canSwitchToVideo(currentTrack));
 
   if (isMobile) {
     return (
       <footer
         className="persistent-player persistent-player-mobile"
-        aria-label={yt ? 'Playback bar' : 'Demo player'}
+        aria-label={real ? 'Playback bar' : 'Demo player'}
       >
         <ProgressSlider compact />
         <div className="mobile-mini-row">
@@ -52,7 +66,7 @@ export function PersistentPlayer() {
             className="mobile-mini-track"
             aria-label="Open Now Playing view"
             onClick={() => {
-              if (yt) {
+              if (real) {
                 setNowPlayingOpen(true);
                 setPresentationMode('standard');
               } else {
@@ -64,13 +78,12 @@ export function PersistentPlayer() {
             <div>
               <strong>{currentTrack?.title || 'No track selected'}</strong>
               <span>
-                {creator || 'Start a session'}{' '}
-                <small>· {yt ? 'YouTube' : 'Demo · No audio'}</small>
+                {creator || 'Start a session'} <small>· {sourceLabel}</small>
               </span>
             </div>
           </button>
           <div className="mobile-mini-actions">
-            {yt && (
+            {real && (
               <button
                 type="button"
                 className="icon-button"
@@ -84,7 +97,7 @@ export function PersistentPlayer() {
               type="button"
               className="icon-button play-button"
               aria-label={
-                yt
+                real
                   ? status === 'playing'
                     ? 'Pause'
                     : 'Play'
@@ -110,24 +123,24 @@ export function PersistentPlayer() {
   return (
     <footer
       className="persistent-player"
-      aria-label={yt ? 'Playback bar' : 'Demo player'}
+      aria-label={real ? 'Playback bar' : 'Demo player'}
     >
       <div className="now-track-cluster">
-        <Link to={yt ? '/now-playing' : '/session'} className="now-track">
+        <Link to={real ? '/now-playing' : '/session'} className="now-track">
           {currentTrack && <img src={currentTrack.artwork} alt="" />}
           <div>
             <strong>{currentTrack?.title || 'No track selected'}</strong>
             <span>
               {creator || 'Start a session'}{' '}
               <small>
-                · {yt ? 'YouTube' : 'Demo · No audio'}
-                {yt && status === 'buffering' ? ' · Buffering' : ''}
-                {yt && status === 'error' ? ' · Unavailable' : ''}
+                · {sourceLabel}
+                {real && status === 'buffering' ? ' · Buffering' : ''}
+                {real && status === 'error' ? ' · Unavailable' : ''}
               </small>
             </span>
           </div>
         </Link>
-        {yt && currentTrack && (
+        {real && currentTrack && (
           <button
             type="button"
             className={`icon-button ${isSaved ? 'active-toggle' : ''}`}
@@ -169,13 +182,13 @@ export function PersistentPlayer() {
         </button>
         <input
           type="range"
-          aria-label={yt ? 'Volume' : 'Demo volume'}
+          aria-label={real ? 'Volume' : 'Demo volume'}
           min="0"
           max="100"
           value={muted ? 0 : volume}
           onChange={(event) => setVolume(Number(event.target.value))}
         />
-        {yt && (
+        {real && (
           <>
             <button
               type="button"
@@ -193,19 +206,24 @@ export function PersistentPlayer() {
             >
               <PanelRight size={18} />
             </button>
-            <button
-              type="button"
-              className={`icon-button ${presentationMode === 'expanded' ? 'active-toggle' : ''}`}
-              aria-label="Expanded video mode"
-              aria-pressed={presentationMode === 'expanded'}
-              onClick={() =>
-                setPresentationMode(
-                  presentationMode === 'expanded' ? 'standard' : 'expanded',
-                )
-              }
-            >
-              <Maximize2 size={17} />
-            </button>
+            {canExpandVideo && (
+              <button
+                type="button"
+                className={`icon-button ${presentationMode === 'expanded' ? 'active-toggle' : ''}`}
+                aria-label="Expanded video mode"
+                aria-pressed={presentationMode === 'expanded'}
+                onClick={() => {
+                  if (activeEngine !== 'video') {
+                    usePlayerStore.getState().switchToVideo();
+                  }
+                  setPresentationMode(
+                    presentationMode === 'expanded' ? 'standard' : 'expanded',
+                  );
+                }}
+              >
+                <Maximize2 size={17} />
+              </button>
+            )}
             <button
               type="button"
               className={`icon-button ${presentationMode === 'immersive' ? 'active-toggle' : ''}`}

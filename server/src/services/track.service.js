@@ -1,5 +1,6 @@
 import { Track } from '../models/index.js';
-import { ApiError } from '../utils/ApiError.js';
+import { ApiError, missing } from '../utils/ApiError.js';
+import { authorizedAudioTracks } from '../data/authorizedAudio.js';
 
 export const METADATA_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -10,13 +11,49 @@ export function isTrackMetadataStale(track, now = Date.now()) {
 }
 
 /**
- * Materializes or refreshes an official provider track in MongoDB.
+ * Materializes or refreshes an official provider or authorized local-audio track in MongoDB.
  * Uses compound unique index (sourceProvider, externalId) to avoid duplicates.
  */
 export async function resolveProviderTrack(
   musicService,
   { sourceProvider = 'youtube', externalId },
 ) {
+  if (sourceProvider === 'local-audio') {
+    const local = authorizedAudioTracks.find(
+      (item) => item.externalId === externalId,
+    );
+    if (!local) throw missing();
+    try {
+      return await Track.findOneAndUpdate(
+        { sourceProvider: 'local-audio', externalId },
+        {
+          $set: {
+            title: local.title,
+            artists: local.artists,
+            channelTitle: local.channelTitle,
+            album: local.album,
+            durationSeconds: local.durationSeconds,
+            artworkUrl: local.artworkUrl,
+            language: local.language,
+            metadataSource: 'authorized-local-audio',
+            availabilityStatus: local.availabilityStatus,
+            audioSource: local.audioSource,
+            videoSource: local.videoSource,
+            verifiedRecordingMatch: Boolean(local.verifiedRecordingMatch),
+            embeddable: Boolean(local.videoSource?.embeddable),
+            lastVerifiedAt: new Date(),
+          },
+        },
+        { upsert: true, returnDocument: 'after', runValidators: true },
+      );
+    } catch (error) {
+      if (error.code === 11000) {
+        return Track.findOne({ sourceProvider: 'local-audio', externalId });
+      }
+      throw error;
+    }
+  }
+
   if (sourceProvider !== 'youtube') {
     throw new ApiError(
       400,
@@ -48,6 +85,9 @@ export async function resolveProviderTrack(
           categoryId: metadata.categoryId ?? undefined,
           regionRestricted: metadata.regionRestricted,
           availabilityStatus: metadata.availabilityStatus ?? 'available',
+          audioSource: metadata.audioSource,
+          videoSource: metadata.videoSource,
+          verifiedRecordingMatch: Boolean(metadata.verifiedRecordingMatch),
           metadataSource: 'official-provider',
           lastVerifiedAt: metadata.lastVerifiedAt ?? new Date(),
         },
@@ -99,11 +139,18 @@ export async function refreshStaleTracks(musicService, tracks = []) {
             embeddable: metadata.embeddable,
             regionRestricted: metadata.regionRestricted,
             availabilityStatus: metadata.availabilityStatus ?? 'available',
+            videoSource: metadata.videoSource,
             lastVerifiedAt: now,
           }
         : {
             availabilityStatus: 'unavailable',
             embeddable: false,
+            videoSource: {
+              provider: 'youtube',
+              externalId,
+              availabilityStatus: 'unavailable',
+              embeddable: false,
+            },
             lastVerifiedAt: now,
           };
       const updated = await Track.findOneAndUpdate(

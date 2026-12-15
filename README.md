@@ -4,7 +4,7 @@
 
 An AI-powered, vibe-first music discovery and recommendation platform focused on emotional continuity, acoustic similarity and immersive listening experiences.
 
-VYBE is a non-commercial research project. Phase 3 integrates official YouTube Data API v3 search, persistent embedded YouTube IFrame Player playback, user-controlled queue management, three responsive presentation modes, real-track library/playlist/session persistence, and observed listening activity on top of the Phase 1/2 foundation. **No trained recommendation engine or AI scoring model exists yet; Stay in the Vibe and Go Deeper update session state only.**
+VYBE is a non-commercial research project. Phase 3 uses a Spotify-inspired **audio-first hybrid playback architecture**: authorized HTML5 audio (`local-audio` CC0 development audio) plays by default across routes without requiring a video view, while official YouTube Data API v3 search and embedded YouTube IFrame playback operate exclusively for optional `Switch to video` mode or YouTube-only tracks. **No trained recommendation engine or AI scoring model exists yet; Stay in the Vibe and Go Deeper update session state only.**
 
 ## Quick start
 
@@ -46,7 +46,8 @@ Before browser checks: `npx playwright install chromium`.
 
 - Responsive Home/Vibe Session, Search, Queue, Now Playing, Login, Registration, Profile, Library, Playlist, History, and Settings.
 - Official server-side YouTube Data API v3 search (`GET /api/v1/music/search`, `GET /api/v1/music/tracks/:provider/:externalId`) with query normalization, TTL caching, in-flight deduplication, batched `videos.list` enrichment, and quota tracking.
-- Single persistent YouTube IFrame Player (`GlobalPlayerShell` + `playerManager.js`) mounted across routes with Standard, Expanded, and Immersive presentation modes and enforced `>= 200×200px` visible unobstructed video compliance.
+- Unified hybrid playback architecture (`playbackManager.js`) decoupling independent HTML5 Audio (`audioEngine.js`) from optional official YouTube IFrame video (`videoEngine.js`), guaranteeing zero simultaneous playback.
+- Collapsible Spotify-inspired Now Playing panel with large album artwork in audio mode, explicit `Switch to video` / `Switch to audio` controls for verified hybrid tracks, and video-only YouTube visibility enforcement (`>= 200×200px`).
 - User-controlled playback queue (Play now, Play next, Add to queue, Remove, Reorder, Shuffle, Repeat off/queue/one) and authenticated real-track persistence across Saved Tracks, Playlists, Vibe Sessions, and observed Listening History.
 - Locally bundled Plus Jakarta Sans and artwork reused from the selected A1/A2 exports.
 - Separate Zustand authentication, player, session and UI stores; access token stays in memory, HTTP-only refresh cookie restores sign-in after reload.

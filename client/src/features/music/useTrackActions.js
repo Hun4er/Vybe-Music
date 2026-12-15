@@ -7,7 +7,10 @@ import { musicService } from '../../services/music.service.js';
 import { libraryService } from '../../services/library.service.js';
 import { trackService } from '../../services/track.service.js';
 import { apiMessage } from '../../services/api.js';
-import { isYouTubeTrack, normalizeClientTrack } from '../../utils/track.js';
+import {
+  isRealPlayableTrack,
+  normalizeClientTrack,
+} from '../../utils/track.js';
 
 export function useTrackActions() {
   const user = useAuthStore((state) => state.user);
@@ -23,8 +26,11 @@ export function useTrackActions() {
     const track = normalizeClientTrack(rawTrack);
     if (!track) return null;
     if (track.dbId) return track.dbId;
-    if (isYouTubeTrack(track)) {
-      const resolved = await musicService.resolveTrack(track.externalId);
+    if (isRealPlayableTrack(track)) {
+      const resolved = await musicService.resolveTrack(
+        track.externalId,
+        track.sourceProvider,
+      );
       return resolved._id;
     }
     const fixture = await trackService.fixture(track.id);

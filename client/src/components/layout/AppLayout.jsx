@@ -8,7 +8,7 @@ import { GlobalPlayerShell } from '../../features/player/GlobalPlayerShell.jsx';
 import { MobileBottomNav } from '../navigation/MobileBottomNav.jsx';
 import { usePlayerStore } from '../../store/playerStore.js';
 import { useMediaQuery } from '../../hooks/useMediaQuery.js';
-import { isYouTubeTrack } from '../../utils/track.js';
+import { isRealPlayableTrack } from '../../utils/track.js';
 
 export function AppLayout() {
   const reduceMotion = useReducedMotion();
@@ -19,7 +19,7 @@ export function AppLayout() {
   const presentationMode = usePlayerStore((state) => state.presentationMode);
 
   const hasDockedNowPlaying =
-    isYouTubeTrack(currentTrack) &&
+    isRealPlayableTrack(currentTrack) &&
     nowPlayingOpen &&
     presentationMode === 'standard';
 

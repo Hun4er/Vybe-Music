@@ -1,29 +1,35 @@
-# Global Playback Architecture
+# Hybrid Audio-First Playback Architecture
 
-## Single Persistent Player Principle
+## Overview
 
-VYBE mounts **one** persistent YouTube IFrame Player host (`GlobalPlayerShell`) inside `AppLayout` (`client/src/components/layout/AppLayout.jsx`).
+VYBE Music operates as an **audio-first** music streaming experience modeled on Spotify. Video playback is strictly optional and explicitly controlled by the listener.
 
-- The host element (`#vybe-youtube-player-host`) is never unmounted on client-side route navigation (`/`, `/search`, `/queue`, `/library`, `/playlists/:id`, `/session`, `/history`, `/profile`, `/settings`).
-- Switching between the three presentation modes (**Standard listening**, **Expanded video**, **Immersive Vibe**) toggles CSS layout classes (`mode-standard`, `mode-expanded`, `mode-immersive`) on `.global-player-shell` rather than destroying, reparenting, or recreating the YouTube `<iframe>`.
-- Non-serializable `YT.Player` instances live inside the singleton `playerManager` (`client/src/features/player/playerManager.js`), never inside Zustand state.
+```text
+playerStore.js (playbackMode: 'audio' | 'video', activeEngine: 'audio' | 'video' | 'demo')
+  └── playbackManager.js (mutual exclusion: only one active engine produces sound)
+        ├── audioEngine.js  -> Browser HTML5 Audio API + Media Session (authorized audio)
+        └── videoEngine.js  -> playerManager.js -> Official YouTube IFrame Player API
+```
 
-## IFrame API Lifecycle (`playerManager.js`)
+## Audio Engine (`client/src/features/player/audioEngine.js`)
 
-1. `loadYouTubeIframeApi()` injects `<script src="https://www.youtube.com/iframe_api">` once, deduplicates concurrent callers, and chains any existing `window.onYouTubeIframeAPIReady`.
-2. `mount(hostElement, callbacks)` initializes `new YT.Player(hostElement, { playerVars: { enablejsapi: 1, origin: window.location.origin, rel: 0, playsinline: 1, modestbranding: 1 } })`.
-3. Commands (`loadVideo`, `play`, `pause`, `seekTo`, `setVolume`, `setMuted`) queue into `pendingCommand` if issued while the iframe is still initializing and execute immediately on `onReady`.
-4. `onStateChange` maps official YouTube states (`-1` loading, `0` ended, `1` playing, `2` paused, `3` buffering, `5` ready) to Zustand playback status. Calling `play()` never optimistically sets `status: 'playing'`; UI reflects actual player confirmation.
-5. `onError` maps YouTube error codes (`2`, `5`, `100`, `101`, `150`) into safe messages and `retryable` flags.
+- Uses `new Audio()` (`preload="metadata"`) for independently authorized audio streams (`client/public/audio/*.wav` CC0 local development tracks; ready for approved Jamendo/Audius streams).
+- Integrates `navigator.mediaSession` metadata and transport handlers (`play`, `pause`, `previoustrack`, `nexttrack`) where supported.
+- Closing the Now Playing panel during independent audio playback collapses the panel to expand browsing area **without** pausing audio and **without** any YouTube visibility notice.
+- Browser autoplay restrictions (`NotAllowedError`) are surfaced cleanly without fabricating playing states.
 
-## Position Polling & Re-render Isolation
+## Video Engine (`client/src/features/player/videoEngine.js` & `playerManager.js`)
 
-- `GlobalPlayerShell` owns a single centralized `setInterval` while `status === 'playing'` (`500ms` for YouTube playback via `getCurrentTime()`/`getDuration()`, `1000ms` for Phase 1/2 illustrative fixture simulation).
-- `ProgressSlider` (`client/src/components/player/ProgressSlider.jsx`) subscribes selectively to `position` and `duration` so frequent slider updates do not re-render unrelated playback bar buttons or page content.
+- Mounted **once** inside `GlobalPlayerShell` (`#vybe-youtube-player-host`) across all client routes and presentation modes (`standard`, `expanded`, `immersive`).
+- Used exclusively when the listener clicks **Switch to video** on a verified hybrid track or plays a YouTube-only track.
+- Enforces `min-width: 240px; min-height: 200px; aspect-ratio: 16/9` unobstructed visibility during active playback.
 
-## YouTube Visibility Compliance & Listening Events
+## Audio ↔ Video Mode Switching
 
-- `.yt-player-frame` enforces `min-width: 240px`, `min-height: 200px`, and `aspect-ratio: 16 / 9`, with zero overlays obscuring the video or native YouTube branding/controls.
-- Closing or collapsing the Now Playing surface in Standard mode while a YouTube track is `playing` or `buffering` immediately calls `playerManager.pause()` and shows a clear notice explaining why visible video is required.
-- Active listening duration (`playerManager.getObservedListeningSeconds()`) accumulates elapsed milliseconds **only** during `YT.PlayerState.PLAYING` (`1`). Pauses, buffering, and seeking forward do not inflate listened duration.
-- Authenticated YouTube playback emits idempotent lifecycle events (`play`, `pause`, `resume`, `skip`, `complete`) to `POST /api/v1/history/events`. Fixture demo tracks never emit real listening history.
+- **Switch to video:** Captures `audioEngine.getCurrentTime()`, pauses audio, activates `videoEngine`, loads the verified YouTube video at the closest matching timestamp, and preserves queue + Vibe Session state.
+- **Switch to audio / Closing video panel:** Captures `videoEngine.getCurrentTime()`, pauses YouTube, activates `audioEngine` at the closest matching timestamp, and restores large album artwork in Now Playing. For YouTube-only tracks without an authorized audio source, closing the video panel pauses playback cleanly and displays a concise video-only notice.
+
+## Active Listening Duration & Events
+
+- Both engines track active listening seconds **only** while genuinely playing (`playing` state); pausing, buffering, and seeking do not inflate `listenedDurationSeconds`.
+- Authenticated events post idempotently to `POST /api/v1/history/events` tagged as `html5-audio-player` or `youtube-iframe-player`.

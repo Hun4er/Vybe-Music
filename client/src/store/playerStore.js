@@ -1,11 +1,14 @@
 import { create } from 'zustand';
 import { tracks } from '../data/mockMusic.js';
-import { playerManager } from '../features/player/playerManager.js';
+import { playbackManager } from '../features/player/playbackManager.js';
 import { musicService } from '../services/music.service.js';
 import { useAuthStore } from './auth.store.js';
 import {
+  canSwitchToVideo,
+  hasAuthorizedAudio,
+  hasVerifiedVideo,
+  isRealPlayableTrack,
   isTrackPlayable,
-  isYouTubeTrack,
   normalizeClientTrack,
 } from '../utils/track.js';
 
@@ -41,14 +44,33 @@ function shuffleArray(items) {
   return copy;
 }
 
+function defaultPlaybackModeFor(track) {
+  if (hasAuthorizedAudio(track)) return 'audio';
+  if (hasVerifiedVideo(track)) return 'video';
+  return 'audio';
+}
+
+function engineFor(track, mode) {
+  if (!track || !isRealPlayableTrack(track)) return 'demo';
+  if (mode === 'video' && hasVerifiedVideo(track)) return 'video';
+  if (hasAuthorizedAudio(track)) return 'audio';
+  if (hasVerifiedVideo(track)) return 'video';
+  return 'demo';
+}
+
 async function resolveDbTrackId(track) {
-  if (!isYouTubeTrack(track)) return null;
+  if (!track || !isRealPlayableTrack(track)) return null;
   if (track.dbId) return track.dbId;
-  const cached = resolvedTrackIds.get(track.externalId);
+  const cacheKey = `${track.sourceProvider}:${track.externalId}`;
+  const cached = resolvedTrackIds.get(cacheKey);
   if (cached) return cached;
-  const record = await musicService.resolveTrack(track.externalId);
+  if (!['youtube', 'local-audio'].includes(track.sourceProvider)) return null;
+  const record = await musicService.resolveTrack(
+    track.externalId,
+    track.sourceProvider,
+  );
   if (record?._id) {
-    resolvedTrackIds.set(track.externalId, record._id);
+    resolvedTrackIds.set(cacheKey, record._id);
     return record._id;
   }
   return null;
@@ -59,21 +81,31 @@ async function emitListeningEvent(
   track,
   position,
   playbackInstanceId,
+  playbackEngine,
 ) {
   const user = useAuthStore.getState().user;
-  if (!user || !isYouTubeTrack(track) || !playbackInstanceId) return;
+  if (
+    !user ||
+    !track ||
+    !isRealPlayableTrack(track) ||
+    !playbackInstanceId ||
+    !['audio', 'video'].includes(playbackEngine)
+  ) {
+    return;
+  }
   try {
     const dbTrackId = await resolveDbTrackId(track);
     if (!dbTrackId) return;
     const sessionId = activeSessionGetter?.() || undefined;
     const listenedDurationSeconds = Math.max(
       0,
-      Math.round(playerManager.getObservedListeningSeconds()),
+      Math.round(playbackManager.getObservedListeningSeconds()),
     );
     await musicService.recordListeningEvent({
       trackId: dbTrackId,
       ...(sessionId ? { sessionId } : {}),
       playbackInstanceId,
+      playbackEngine,
       eventType,
       playbackPositionSeconds: Math.max(0, Math.round(position || 0)),
       listenedDurationSeconds,
@@ -100,6 +132,8 @@ const initial = {
   queueSource: { type: 'fixture', label: 'Illustrative session' },
   shuffle: false,
   repeatMode: 'off',
+  playbackMode: 'audio',
+  activeEngine: 'demo',
   playerReady: false,
   playerError: null,
   presentationMode: 'standard',
@@ -110,14 +144,16 @@ const initial = {
   completedInstanceId: null,
   consecutiveFailures: 0,
   complianceNotice: '',
+  modeSwitchNotice: '',
 };
 
 export const usePlayerStore = create((set, get) => ({
   ...initial,
 
   reset: () => {
-    playerManager.pause();
-    playerManager.resetListeningDuration();
+    playbackManager.clearActiveEngine();
+    playbackManager.resetListeningDuration();
+    playbackManager.updateMediaSession(null);
     const freshQueue = tracks.map(withQueueId);
     set({
       ...initial,
@@ -128,7 +164,8 @@ export const usePlayerStore = create((set, get) => ({
     });
   },
 
-  clearError: () => set({ playerError: null, complianceNotice: '' }),
+  clearError: () =>
+    set({ playerError: null, complianceNotice: '', modeSwitchNotice: '' }),
 
   setPresentationMode: (mode) => {
     if (!['standard', 'expanded', 'immersive'].includes(mode)) return;
@@ -141,36 +178,136 @@ export const usePlayerStore = create((set, get) => ({
 
   setNowPlayingOpen: (open) => {
     const state = get();
-    if (
-      !open &&
-      state.presentationMode === 'standard' &&
-      isYouTubeTrack(state.currentTrack) &&
-      (state.status === 'playing' || state.status === 'buffering')
-    ) {
-      playerManager.pause();
+    if (open) {
+      set({ nowPlayingOpen: true, complianceNotice: '' });
+      return;
+    }
+
+    // Independent audio playback continues seamlessly when Now Playing closes.
+    if (state.activeEngine === 'audio' || state.activeEngine === 'demo') {
       set({
         nowPlayingOpen: false,
-        status: 'paused',
-        complianceNotice:
-          'Playback paused because the official YouTube video player must remain visible while playing.',
+        presentationMode: 'standard',
+        complianceNotice: '',
       });
       return;
     }
-    set({ nowPlayingOpen: Boolean(open), complianceNotice: '' });
+
+    // In video mode: return to authorized audio if available, else pause video per YouTube policy.
+    if (state.activeEngine === 'video') {
+      if (hasAuthorizedAudio(state.currentTrack)) {
+        get().switchToAudio({ closePanel: true });
+        return;
+      }
+      if (
+        state.presentationMode === 'standard' &&
+        (state.status === 'playing' ||
+          state.status === 'buffering' ||
+          state.status === 'loading')
+      ) {
+        playbackManager.pause();
+        set({
+          nowPlayingOpen: false,
+          status: 'paused',
+          complianceNotice:
+            'Video paused while hidden. Audio-only mode is unavailable for YouTube-only tracks.',
+        });
+        return;
+      }
+    }
+
+    set({
+      nowPlayingOpen: false,
+      presentationMode: 'standard',
+      complianceNotice: '',
+    });
   },
 
   setQueueOpen: (open) => set({ queueOpen: Boolean(open) }),
+
+  switchToVideo: () => {
+    const state = get();
+    const track = state.currentTrack;
+    if (!track || !hasVerifiedVideo(track)) {
+      set({
+        modeSwitchNotice: 'No music video is available for this track.',
+      });
+      return false;
+    }
+    if (state.activeEngine === 'audio' && !canSwitchToVideo(track)) {
+      set({
+        modeSwitchNotice:
+          'Video switching is only enabled when a verified matching video recording exists.',
+      });
+      return false;
+    }
+
+    const wasPlaying =
+      state.status === 'playing' || state.status === 'buffering';
+    const result = playbackManager.switchMode(track, 'video', {
+      resume: wasPlaying,
+    });
+    if (!result) return false;
+
+    set({
+      playbackMode: 'video',
+      activeEngine: 'video',
+      nowPlayingOpen: true,
+      status: wasPlaying ? 'loading' : 'paused',
+      position: result.position,
+      playerError: null,
+      complianceNotice: '',
+      modeSwitchNotice:
+        'Switched to official YouTube video at closest matching timestamp.',
+    });
+    return true;
+  },
+
+  switchToAudio: (options = {}) => {
+    const { closePanel = false } = options;
+    const state = get();
+    const track = state.currentTrack;
+    if (!track || !hasAuthorizedAudio(track)) {
+      set({
+        modeSwitchNotice:
+          'Audio-only mode is unavailable for this YouTube-only track.',
+      });
+      return false;
+    }
+
+    const wasPlaying =
+      state.status === 'playing' || state.status === 'buffering';
+    const result = playbackManager.switchMode(track, 'audio', {
+      resume: wasPlaying,
+    });
+    if (!result) return false;
+
+    set({
+      playbackMode: 'audio',
+      activeEngine: 'audio',
+      presentationMode: 'standard',
+      nowPlayingOpen: closePanel ? false : state.nowPlayingOpen,
+      status: wasPlaying ? 'loading' : 'paused',
+      position: result.position,
+      playerError: null,
+      complianceNotice: '',
+      modeSwitchNotice: closePanel
+        ? ''
+        : 'Switched back to authorized audio playback.',
+    });
+    return true;
+  },
 
   selectTrack: (index, options = {}) => {
     const state = get();
     const track = state.queue[index];
     if (!track) return;
-    const { autoplay = false, reason = 'select' } = options;
+    const { autoplay = false, reason = 'select', preferredMode } = options;
 
     if (
       reason === 'skip' &&
       state.currentTrack &&
-      isYouTubeTrack(state.currentTrack) &&
+      isRealPlayableTrack(state.currentTrack) &&
       state.hasStartedCurrentInstance
     ) {
       void emitListeningEvent(
@@ -178,6 +315,7 @@ export const usePlayerStore = create((set, get) => ({
         state.currentTrack,
         state.position,
         state.playbackInstanceId,
+        state.activeEngine,
       );
     }
 
@@ -185,13 +323,34 @@ export const usePlayerStore = create((set, get) => ({
       ? [state.currentTrack, ...state.queueHistory].slice(0, 25)
       : state.queueHistory;
 
-    const yt = isYouTubeTrack(track);
-    if (!yt && isYouTubeTrack(state.currentTrack)) {
-      playerManager.pause();
-      playerManager.resetListeningDuration();
+    const real = isRealPlayableTrack(track);
+    if (!real) {
+      playbackManager.clearActiveEngine();
+      playbackManager.resetListeningDuration();
+      set({
+        currentTrack: track,
+        queueIndex: index,
+        queueHistory:
+          state.currentTrack && index !== state.queueIndex
+            ? prevHistory
+            : state.queueHistory,
+        position: 0,
+        duration: track.duration || 0,
+        status: 'paused',
+        playbackMode: 'audio',
+        activeEngine: 'demo',
+        playerError: null,
+        complianceNotice: '',
+        modeSwitchNotice: '',
+        playbackInstanceId: null,
+        hasStartedCurrentInstance: false,
+        completedInstanceId: null,
+      });
+      return;
     }
 
-    if (yt && !isTrackPlayable(track)) {
+    if (!isTrackPlayable(track)) {
+      playbackManager.clearActiveEngine();
       const nextFailures = state.consecutiveFailures + 1;
       set({
         currentTrack: track,
@@ -200,6 +359,8 @@ export const usePlayerStore = create((set, get) => ({
         position: 0,
         duration: track.duration || 0,
         status: 'error',
+        playbackMode: 'video',
+        activeEngine: 'video',
         playerError: {
           code: 'YOUTUBE_EMBED_RESTRICTED',
           message: 'This track is unavailable or cannot be embedded.',
@@ -213,7 +374,13 @@ export const usePlayerStore = create((set, get) => ({
       return;
     }
 
-    const instanceId = yt ? nextPlaybackInstanceId() : null;
+    const mode =
+      preferredMode === 'video' && hasVerifiedVideo(track)
+        ? 'video'
+        : defaultPlaybackModeFor(track);
+    const nextEngine = engineFor(track, mode);
+    const instanceId = nextPlaybackInstanceId();
+
     set({
       currentTrack: track,
       queueIndex: index,
@@ -223,28 +390,41 @@ export const usePlayerStore = create((set, get) => ({
           : state.queueHistory,
       position: 0,
       duration: track.duration || 0,
-      status: yt && autoplay ? 'loading' : 'paused',
+      status: autoplay ? 'loading' : 'paused',
+      playbackMode: mode,
+      activeEngine: nextEngine,
       playerError: null,
       complianceNotice: '',
-      nowPlayingOpen: yt ? true : state.nowPlayingOpen,
+      modeSwitchNotice: '',
+      // Audio-first: do NOT auto-open or force a video panel during audio playback.
+      nowPlayingOpen: nextEngine === 'video' ? true : state.nowPlayingOpen,
+      presentationMode:
+        nextEngine === 'audio' && state.presentationMode !== 'standard'
+          ? 'standard'
+          : state.presentationMode,
       playbackInstanceId: instanceId,
       hasStartedCurrentInstance: false,
       completedInstanceId: null,
     });
 
-    if (yt) {
-      playerManager.loadVideo(track.externalId, { autoplay });
-      playerManager.setVolume(state.volume);
-      playerManager.setMuted(state.muted);
-    }
+    playbackManager.setVolume(state.volume);
+    playbackManager.setMuted(state.muted);
+    playbackManager.loadTrack(track, { mode, autoplay });
+    playbackManager.updateMediaSession(track, {
+      onPlay: () => get().toggle(),
+      onPause: () => get().pause(),
+      onPrevious: () => get().previous(),
+      onNext: () => get().next(),
+    });
   },
 
   loadQueue: (rawQueue, index = 0, options = {}) => {
-    const { autoplay = false, source } = options;
+    const { autoplay = false, source, preferredMode } = options;
     const normalized = (rawQueue || []).map(withQueueId).filter(Boolean);
     if (!normalized.length) {
-      playerManager.pause();
-      playerManager.resetListeningDuration();
+      playbackManager.clearActiveEngine();
+      playbackManager.resetListeningDuration();
+      playbackManager.updateMediaSession(null);
       return set({
         queue: [],
         originalQueue: [],
@@ -253,6 +433,8 @@ export const usePlayerStore = create((set, get) => ({
         duration: 0,
         position: 0,
         status: 'paused',
+        playbackMode: 'audio',
+        activeEngine: null,
         playerError: null,
         playbackInstanceId: null,
         hasStartedCurrentInstance: false,
@@ -260,12 +442,44 @@ export const usePlayerStore = create((set, get) => ({
     }
     if (!normalized[index]) return;
     const active = normalized[index];
-    const yt = isYouTubeTrack(active);
-    if (!yt && isYouTubeTrack(get().currentTrack)) {
-      playerManager.pause();
-      playerManager.resetListeningDuration();
+    const real = isRealPlayableTrack(active);
+
+    if (!real) {
+      playbackManager.clearActiveEngine();
+      playbackManager.resetListeningDuration();
+      set({
+        queue: normalized,
+        originalQueue: normalized,
+        queueIndex: index,
+        currentTrack: active,
+        position: 0,
+        duration: active.duration || 0,
+        status: 'paused',
+        playbackMode: 'audio',
+        activeEngine: 'demo',
+        playerError: null,
+        complianceNotice: '',
+        modeSwitchNotice: '',
+        shuffle: false,
+        queueSource: source || {
+          type: 'fixture',
+          label: 'Illustrative session',
+        },
+        playbackInstanceId: null,
+        hasStartedCurrentInstance: false,
+        completedInstanceId: null,
+        consecutiveFailures: 0,
+      });
+      return;
     }
-    const instanceId = yt ? nextPlaybackInstanceId() : null;
+
+    const mode =
+      preferredMode === 'video' && hasVerifiedVideo(active)
+        ? 'video'
+        : defaultPlaybackModeFor(active);
+    const nextEngine = engineFor(active, mode);
+    const instanceId = nextPlaybackInstanceId();
+
     set({
       queue: normalized,
       originalQueue: normalized,
@@ -273,33 +487,44 @@ export const usePlayerStore = create((set, get) => ({
       currentTrack: active,
       position: 0,
       duration: active.duration || 0,
-      status: yt && autoplay ? 'loading' : 'paused',
+      status: autoplay ? 'loading' : 'paused',
+      playbackMode: mode,
+      activeEngine: nextEngine,
       playerError: null,
       complianceNotice: '',
+      modeSwitchNotice: '',
       shuffle: false,
       queueSource:
         source ||
-        (yt
-          ? { type: 'youtube', label: 'YouTube Queue' }
-          : { type: 'fixture', label: 'Illustrative session' }),
-      nowPlayingOpen: yt ? true : get().nowPlayingOpen,
+        (nextEngine === 'audio'
+          ? { type: 'audio', label: 'Audio Queue' }
+          : { type: 'youtube', label: 'YouTube Queue' }),
+      nowPlayingOpen: nextEngine === 'video' ? true : get().nowPlayingOpen,
+      presentationMode:
+        nextEngine === 'audio' && get().presentationMode !== 'standard'
+          ? 'standard'
+          : get().presentationMode,
       playbackInstanceId: instanceId,
       hasStartedCurrentInstance: false,
       completedInstanceId: null,
       consecutiveFailures: 0,
     });
 
-    if (yt) {
-      playerManager.loadVideo(active.externalId, { autoplay });
-      playerManager.setVolume(get().volume);
-      playerManager.setMuted(get().muted);
-    }
+    playbackManager.setVolume(get().volume);
+    playbackManager.setMuted(get().muted);
+    playbackManager.loadTrack(active, { mode, autoplay });
+    playbackManager.updateMediaSession(active, {
+      onPlay: () => get().toggle(),
+      onPause: () => get().pause(),
+      onPrevious: () => get().previous(),
+      onNext: () => get().next(),
+    });
   },
 
   playNow: (rawTrack, options = {}) => {
     const track = withQueueId(rawTrack);
     if (!track) return;
-    const { queue: customQueue, index, source } = options;
+    const { queue: customQueue, index, source, preferredMode } = options;
     if (Array.isArray(customQueue) && customQueue.length > 0) {
       const targetIndex =
         typeof index === 'number'
@@ -312,14 +537,27 @@ export const usePlayerStore = create((set, get) => ({
                   (track.externalId || track.id),
               ),
             );
-      get().loadQueue(customQueue, targetIndex, { autoplay: true, source });
+      get().loadQueue(customQueue, targetIndex, {
+        autoplay: true,
+        source,
+        preferredMode,
+      });
       return;
     }
     get().loadQueue([track], 0, {
       autoplay: true,
+      preferredMode,
       source: source || {
-        type: isYouTubeTrack(track) ? 'youtube' : 'fixture',
-        label: isYouTubeTrack(track) ? 'Now Playing' : 'Illustrative session',
+        type: hasAuthorizedAudio(track)
+          ? 'audio'
+          : hasVerifiedVideo(track)
+            ? 'youtube'
+            : 'fixture',
+        label: hasAuthorizedAudio(track)
+          ? 'Authorized Audio'
+          : hasVerifiedVideo(track)
+            ? 'YouTube Queue'
+            : 'Illustrative session',
       },
     });
   },
@@ -377,14 +615,15 @@ export const usePlayerStore = create((set, get) => ({
     );
 
     if (!nextQueue.length) {
-      playerManager.pause();
-      playerManager.resetListeningDuration();
+      playbackManager.clearActiveEngine();
+      playbackManager.resetListeningDuration();
       set({
         queue: [],
         originalQueue: [],
         queueIndex: -1,
         currentTrack: null,
         status: 'paused',
+        activeEngine: null,
         position: 0,
         duration: 0,
       });
@@ -489,31 +728,42 @@ export const usePlayerStore = create((set, get) => ({
   toggle: () => {
     const state = get();
     if (!state.currentTrack) return;
-    if (!isYouTubeTrack(state.currentTrack)) {
+    if (!isRealPlayableTrack(state.currentTrack)) {
       set({ status: state.status === 'playing' ? 'paused' : 'playing' });
       return;
     }
 
     if (state.status === 'playing' || state.status === 'buffering') {
-      playerManager.pause();
+      playbackManager.pause();
       return;
     }
 
-    if (!state.nowPlayingOpen && state.presentationMode === 'standard') {
+    if (
+      state.activeEngine === 'video' &&
+      !state.nowPlayingOpen &&
+      state.presentationMode === 'standard'
+    ) {
       set({ nowPlayingOpen: true, complianceNotice: '' });
     }
     if (state.status === 'error' || !state.playbackInstanceId) {
-      get().selectTrack(state.queueIndex, { autoplay: true });
+      get().selectTrack(state.queueIndex, {
+        autoplay: true,
+        preferredMode: state.playbackMode,
+      });
+      return;
+    }
+    if (state.status === 'loading') {
+      playbackManager.play();
       return;
     }
     set({ status: 'loading', playerError: null, complianceNotice: '' });
-    playerManager.play();
+    playbackManager.play();
   },
 
   pause: () => {
     const state = get();
-    if (isYouTubeTrack(state.currentTrack)) {
-      playerManager.pause();
+    if (isRealPlayableTrack(state.currentTrack)) {
+      playbackManager.pause();
     }
     set({ status: 'paused' });
   },
@@ -523,7 +773,7 @@ export const usePlayerStore = create((set, get) => ({
     if (!state.queue.length) return;
     const autoplay =
       options.autoplay ??
-      (isYouTubeTrack(state.currentTrack) &&
+      (isRealPlayableTrack(state.currentTrack) &&
         ['playing', 'buffering', 'loading', 'ended'].includes(state.status));
     const reason = options.reason ?? 'skip';
 
@@ -537,12 +787,12 @@ export const usePlayerStore = create((set, get) => ({
   previous: () => {
     const state = get();
     if (!state.queue.length) return;
-    if (isYouTubeTrack(state.currentTrack) && state.position > 5) {
+    if (isRealPlayableTrack(state.currentTrack) && state.position > 5) {
       get().seek(0);
       return;
     }
     const autoplay =
-      isYouTubeTrack(state.currentTrack) &&
+      isRealPlayableTrack(state.currentTrack) &&
       ['playing', 'buffering', 'loading'].includes(state.status);
     if (state.queueIndex > 0) {
       get().selectTrack(state.queueIndex - 1, { autoplay, reason: 'skip' });
@@ -555,8 +805,8 @@ export const usePlayerStore = create((set, get) => ({
     if (!Number.isFinite(position)) return;
     const state = get();
     const clamped = Math.max(0, Math.min(state.duration || 0, position));
-    if (isYouTubeTrack(state.currentTrack)) {
-      playerManager.seekTo(clamped, true);
+    if (isRealPlayableTrack(state.currentTrack)) {
+      playbackManager.seekTo(clamped);
     }
     set({ position: clamped });
   },
@@ -564,9 +814,9 @@ export const usePlayerStore = create((set, get) => ({
   setVolume: (volume) => {
     if (!Number.isFinite(volume)) return;
     const bounded = Math.max(0, Math.min(100, volume));
-    playerManager.setVolume(bounded);
+    playbackManager.setVolume(bounded);
     if (bounded > 0 && get().muted) {
-      playerManager.setMuted(false);
+      playbackManager.setMuted(false);
       set({ volume: bounded, muted: false });
       return;
     }
@@ -575,15 +825,17 @@ export const usePlayerStore = create((set, get) => ({
 
   toggleMute: () => {
     const nextMuted = !get().muted;
-    playerManager.setMuted(nextMuted);
+    playbackManager.setMuted(nextMuted);
     set({ muted: nextMuted });
   },
 
-  onPlayerReady: () => {
+  onPlayerReady: (engine) => {
     const state = get();
-    playerManager.setVolume(state.volume);
-    playerManager.setMuted(state.muted);
-    set({ playerReady: true });
+    playbackManager.setVolume(state.volume);
+    playbackManager.setMuted(state.muted);
+    if (!engine || engine === state.activeEngine) {
+      set({ playerReady: true });
+    }
   },
 
   onPositionTick: (position, duration) => {
@@ -594,9 +846,10 @@ export const usePlayerStore = create((set, get) => ({
     }));
   },
 
-  onPlayerStateChange: (nextStatus, meta = {}) => {
+  onPlayerStateChange: (nextStatus, meta = {}, sourceEngine) => {
     const state = get();
-    if (!isYouTubeTrack(state.currentTrack)) return;
+    if (!isRealPlayableTrack(state.currentTrack)) return;
+    if (sourceEngine && sourceEngine !== state.activeEngine) return;
 
     const duration =
       Number.isFinite(meta.duration) && meta.duration > 0
@@ -607,10 +860,15 @@ export const usePlayerStore = create((set, get) => ({
       : state.position;
 
     if (nextStatus === 'playing') {
-      if (state.presentationMode === 'standard' && !state.nowPlayingOpen) {
+      if (
+        state.activeEngine === 'video' &&
+        state.presentationMode === 'standard' &&
+        !state.nowPlayingOpen
+      ) {
         set({ nowPlayingOpen: true, complianceNotice: '' });
       }
       const isFirstPlay = !state.hasStartedCurrentInstance;
+      const shouldEmit = state.status !== 'playing';
       set({
         status: 'playing',
         position,
@@ -619,12 +877,15 @@ export const usePlayerStore = create((set, get) => ({
         consecutiveFailures: 0,
         hasStartedCurrentInstance: true,
       });
-      void emitListeningEvent(
-        isFirstPlay ? 'play' : 'resume',
-        state.currentTrack,
-        position,
-        state.playbackInstanceId,
-      );
+      if (shouldEmit) {
+        void emitListeningEvent(
+          isFirstPlay ? 'play' : 'resume',
+          state.currentTrack,
+          position,
+          state.playbackInstanceId,
+          state.activeEngine,
+        );
+      }
       return;
     }
 
@@ -638,6 +899,7 @@ export const usePlayerStore = create((set, get) => ({
           state.currentTrack,
           position,
           state.playbackInstanceId,
+          state.activeEngine,
         );
       }
       return;
@@ -671,29 +933,34 @@ export const usePlayerStore = create((set, get) => ({
   handleTrackEnded: () => {
     const state = get();
     if (!state.currentTrack) return;
-    if (isYouTubeTrack(state.currentTrack) && state.hasStartedCurrentInstance) {
+    if (
+      isRealPlayableTrack(state.currentTrack) &&
+      state.hasStartedCurrentInstance
+    ) {
       void emitListeningEvent(
         'complete',
         state.currentTrack,
         state.duration,
         state.playbackInstanceId,
+        state.activeEngine,
       );
     }
 
     if (state.repeatMode === 'one') {
-      playerManager.resetListeningDuration();
-      const instanceId = isYouTubeTrack(state.currentTrack)
+      playbackManager.resetListeningDuration();
+      const instanceId = isRealPlayableTrack(state.currentTrack)
         ? nextPlaybackInstanceId()
         : null;
       set({
         position: 0,
-        status: isYouTubeTrack(state.currentTrack) ? 'loading' : 'playing',
+        status: isRealPlayableTrack(state.currentTrack) ? 'loading' : 'playing',
         playbackInstanceId: instanceId,
         hasStartedCurrentInstance: false,
         completedInstanceId: null,
       });
-      if (isYouTubeTrack(state.currentTrack)) {
-        playerManager.loadVideo(state.currentTrack.externalId, {
+      if (isRealPlayableTrack(state.currentTrack)) {
+        playbackManager.loadTrack(state.currentTrack, {
+          mode: state.playbackMode,
           autoplay: true,
           startSeconds: 0,
         });
@@ -709,8 +976,9 @@ export const usePlayerStore = create((set, get) => ({
     }
   },
 
-  onPlayerError: (errorInfo) => {
+  onPlayerError: (errorInfo, sourceEngine) => {
     const state = get();
+    if (sourceEngine && sourceEngine !== state.activeEngine) return;
     const failures = state.consecutiveFailures + 1;
     set({
       status: 'error',

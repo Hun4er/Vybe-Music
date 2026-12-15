@@ -60,13 +60,43 @@ export function loadYouTubeIframeApi({ timeoutMs = 10_000 } = {}) {
 
   iframeApiPromise = new Promise((resolve, reject) => {
     const previousReady = window.onYouTubeIframeAPIReady;
-    const timer = setTimeout(() => {
+    let settled = false;
+    let pollTimer = null;
+
+    const cleanup = () => {
+      clearTimeout(timer);
+      if (pollTimer !== null) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    };
+
+    const succeed = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(window.YT);
+    };
+
+    const fail = (message) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
       iframeApiPromise = null;
-      reject(new Error('YouTube IFrame API timed out while loading'));
+      const failedScript = document.querySelector(
+        `script[src="${YOUTUBE_IFRAME_API_URL}"]`,
+      );
+      if (failedScript && !window.YT?.Player) {
+        failedScript.remove();
+      }
+      reject(new Error(message));
+    };
+
+    const timer = setTimeout(() => {
+      fail('YouTube IFrame API timed out while loading');
     }, timeoutMs);
 
     window.onYouTubeIframeAPIReady = () => {
-      clearTimeout(timer);
       if (typeof previousReady === 'function') {
         try {
           previousReady();
@@ -74,20 +104,24 @@ export function loadYouTubeIframeApi({ timeoutMs = 10_000 } = {}) {
           /* Ignore unrelated ready hooks */
         }
       }
-      resolve(window.YT);
+      succeed();
     };
 
     const existingScript = document.querySelector(
       `script[src="${YOUTUBE_IFRAME_API_URL}"]`,
     );
-    if (!existingScript) {
+    if (existingScript) {
+      pollTimer = setInterval(() => {
+        if (window.YT?.Player) {
+          succeed();
+        }
+      }, 100);
+    } else {
       const script = document.createElement('script');
       script.src = YOUTUBE_IFRAME_API_URL;
       script.async = true;
       script.onerror = () => {
-        clearTimeout(timer);
-        iframeApiPromise = null;
-        reject(new Error('Failed to load YouTube IFrame Player API'));
+        fail('Failed to load YouTube IFrame Player API');
       };
       document.head.appendChild(script);
     }
@@ -104,13 +138,17 @@ export function resetIframeApiLoaderForTests() {
  * Singleton manager owning the single persistent YouTube IFrame player instance,
  * playback commands, error mapping, and active listening duration tracking.
  */
+const STALLED_LOAD_TIMEOUT_MS = 8_000;
+
 function createPlayerManager() {
   let player = null;
   let hostElement = null;
   let ready = false;
   let mounting = false;
   let mountGeneration = 0;
-  let pendingCommand = null;
+  let pendingVideo = null;
+  let pendingPlay = false;
+  let stalledLoadTimer = null;
   let callbacks = {};
   let testDriverFactory = null;
 
@@ -130,6 +168,48 @@ function createPlayerManager() {
     accumulatedPlayMs = 0;
   }
 
+  function clearStalledLoadTimer() {
+    if (stalledLoadTimer !== null) {
+      clearTimeout(stalledLoadTimer);
+      stalledLoadTimer = null;
+    }
+  }
+
+  function isIframeConnected() {
+    if (!player) return false;
+    if (typeof player.getIframe !== 'function') return true;
+    try {
+      const iframe = player.getIframe();
+      return Boolean(iframe?.isConnected);
+    } catch {
+      return false;
+    }
+  }
+
+  function readPlayerState() {
+    try {
+      return player?.getPlayerState?.() ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  function armStalledLoadTimer() {
+    clearStalledLoadTimer();
+    const timerGeneration = mountGeneration;
+    stalledLoadTimer = setTimeout(() => {
+      stalledLoadTimer = null;
+      if (timerGeneration !== mountGeneration || !player) return;
+      const ytState = readPlayerState();
+      if (ytState === 1 || ytState === 0) return;
+      flushPlayTimer();
+      callbacks.onStateChange?.('paused', {
+        position: getCurrentTime(),
+        duration: getDuration(),
+      });
+    }, STALLED_LOAD_TIMEOUT_MS);
+  }
+
   function getObservedListeningSeconds() {
     const current =
       activePlayStartedAt !== null
@@ -139,7 +219,7 @@ function createPlayerManager() {
   }
 
   function applySafeCommand(fn) {
-    if (!player || !ready) return false;
+    if (!player || !ready || !isIframeConnected()) return false;
     try {
       fn(player);
       return true;
@@ -148,17 +228,32 @@ function createPlayerManager() {
     }
   }
 
-  async function mount(element, nextCallbacks = {}, options = {}) {
-    callbacks = nextCallbacks;
-    if (!element) return;
-    if (player && hostElement === element) return;
+  function runVideoCommand({ videoId, autoplay, startSeconds }) {
+    if (!player) return;
+    if (autoplay && typeof player.loadVideoById === 'function') {
+      player.loadVideoById({ videoId, startSeconds });
+      armStalledLoadTimer();
+    } else if (typeof player.cueVideoById === 'function') {
+      player.cueVideoById({ videoId, startSeconds });
+    }
+  }
 
-    if (player && hostElement !== element) {
-      destroy();
+  async function mount(container, nextCallbacks = {}, options = {}) {
+    callbacks = nextCallbacks;
+    if (!container) return;
+    if (player && hostElement === container && isIframeConnected()) return;
+
+    if (player && (hostElement !== container || !isIframeConnected())) {
+      destroy({ preservePending: true });
     }
 
-    hostElement = element;
-    if (mounting) return;
+    if (mounting) {
+      if (hostElement === container) return;
+      mountGeneration++;
+      mounting = false;
+    }
+
+    hostElement = container;
     mounting = true;
     const generation = ++mountGeneration;
 
@@ -181,26 +276,76 @@ function createPlayerManager() {
         return;
       }
 
+      // Mount YouTube inside an imperatively managed child node so YouTube
+      // replacing the node with <iframe> never breaks React's container ref.
+      let mountNode = hostElement;
+      if (
+        typeof document !== 'undefined' &&
+        typeof hostElement.replaceChildren === 'function'
+      ) {
+        mountNode = document.createElement('div');
+        mountNode.id = 'vybe-youtube-player-host';
+        mountNode.style.width = '100%';
+        mountNode.style.height = '100%';
+        hostElement.replaceChildren(mountNode);
+      }
+
+      const initialVideo = pendingVideo;
+      const playerVars = {
+        enablejsapi: 1,
+        origin: window.location.origin,
+        rel: 0,
+        playsinline: 1,
+        modestbranding: 1,
+        ...(initialVideo
+          ? {
+              autoplay: initialVideo.autoplay ? 1 : 0,
+              ...(initialVideo.startSeconds > 0
+                ? { start: Math.floor(initialVideo.startSeconds) }
+                : {}),
+            }
+          : {}),
+      };
+
       const PlayerCtor = YT.Player;
-      player = new PlayerCtor(hostElement, {
+      player = new PlayerCtor(mountNode, {
         width: '100%',
         height: '100%',
-        playerVars: {
-          enablejsapi: 1,
-          origin: window.location.origin,
-          rel: 0,
-          playsinline: 1,
-          modestbranding: 1,
-        },
+        ...(initialVideo?.videoId ? { videoId: initialVideo.videoId } : {}),
+        playerVars,
         events: {
           onReady: (event) => {
             if (generation !== mountGeneration) return;
             ready = true;
             callbacks.onReady?.(event);
-            if (pendingCommand) {
-              const cmd = pendingCommand;
-              pendingCommand = null;
-              cmd();
+
+            if (pendingVideo) {
+              const next = pendingVideo;
+              pendingVideo = null;
+              pendingPlay = false;
+              const currentState = readPlayerState();
+              if (currentState === 1) {
+                if (activePlayStartedAt === null) {
+                  activePlayStartedAt = Date.now();
+                }
+                clearStalledLoadTimer();
+                callbacks.onStateChange?.('playing', {
+                  position: getCurrentTime(),
+                  duration: getDuration(),
+                });
+              } else if (currentState === 3) {
+                if (next.autoplay) armStalledLoadTimer();
+                callbacks.onStateChange?.('buffering', {
+                  position: getCurrentTime(),
+                  duration: getDuration(),
+                });
+              } else {
+                runVideoCommand(next);
+              }
+            } else if (pendingPlay) {
+              pendingPlay = false;
+              player?.playVideo?.();
+              armStalledLoadTimer();
             }
           },
           onStateChange: (event) => {
@@ -210,20 +355,24 @@ function createPlayerManager() {
             const position = getCurrentTime();
 
             if (code === 1) {
+              clearStalledLoadTimer();
               if (activePlayStartedAt === null) {
                 activePlayStartedAt = Date.now();
               }
               callbacks.onStateChange?.('playing', { position, duration });
             } else if (code === 2) {
+              clearStalledLoadTimer();
               flushPlayTimer();
               callbacks.onStateChange?.('paused', { position, duration });
             } else if (code === 3) {
               flushPlayTimer();
               callbacks.onStateChange?.('buffering', { position, duration });
             } else if (code === 0) {
+              clearStalledLoadTimer();
               flushPlayTimer();
               callbacks.onStateChange?.('ended', { position, duration });
             } else if (code === 5) {
+              clearStalledLoadTimer();
               flushPlayTimer();
               callbacks.onStateChange?.('ready', { position, duration });
             } else if (code === -1) {
@@ -233,12 +382,14 @@ function createPlayerManager() {
           },
           onError: (event) => {
             if (generation !== mountGeneration) return;
+            clearStalledLoadTimer();
             flushPlayTimer();
             callbacks.onError?.(mapYouTubePlayerError(event?.data));
           },
         },
       });
     } catch (error) {
+      clearStalledLoadTimer();
       callbacks.onError?.({
         code: 'IFRAME_API_LOAD_FAILED',
         message:
@@ -254,25 +405,46 @@ function createPlayerManager() {
   function loadVideo(videoId, { autoplay = true, startSeconds = 0 } = {}) {
     if (!videoId) return;
     resetListeningDuration();
-    const run = () => {
-      if (autoplay && typeof player.loadVideoById === 'function') {
-        player.loadVideoById({ videoId, startSeconds });
-      } else if (typeof player.cueVideoById === 'function') {
-        player.cueVideoById({ videoId, startSeconds });
-      }
-    };
-    if (!applySafeCommand(run)) {
-      pendingCommand = run;
+    clearStalledLoadTimer();
+    pendingVideo = { videoId, autoplay, startSeconds };
+
+    if (player && ready && isIframeConnected()) {
+      const next = pendingVideo;
+      pendingVideo = null;
+      pendingPlay = false;
+      applySafeCommand(() => runVideoCommand(next));
     }
   }
 
   function play() {
-    const run = () => player.playVideo?.();
-    if (!applySafeCommand(run)) pendingCommand = run;
+    if (pendingVideo) {
+      pendingVideo = { ...pendingVideo, autoplay: true };
+      return;
+    }
+    if (player && ready && isIframeConnected()) {
+      const ytState = readPlayerState();
+      if (ytState === 1) {
+        if (activePlayStartedAt === null) {
+          activePlayStartedAt = Date.now();
+        }
+        clearStalledLoadTimer();
+        callbacks.onStateChange?.('playing', {
+          position: getCurrentTime(),
+          duration: getDuration(),
+        });
+        return;
+      }
+      applySafeCommand((p) => p.playVideo?.());
+      armStalledLoadTimer();
+      return;
+    }
+    pendingPlay = true;
   }
 
   function pause() {
+    clearStalledLoadTimer();
     flushPlayTimer();
+    pendingPlay = false;
     applySafeCommand((p) => p.pauseVideo?.());
   }
 
@@ -313,10 +485,14 @@ function createPlayerManager() {
     }
   }
 
-  function destroy() {
+  function destroy({ preservePending = false } = {}) {
     mountGeneration++;
+    clearStalledLoadTimer();
     flushPlayTimer();
-    pendingCommand = null;
+    if (!preservePending) {
+      pendingVideo = null;
+      pendingPlay = false;
+    }
     ready = false;
     mounting = false;
     try {
@@ -352,6 +528,7 @@ function createPlayerManager() {
     destroy,
     isReady: () => ready,
     hasPlayer: () => Boolean(player),
+    isIframeConnected,
     setTestDriver,
   };
 }

@@ -300,4 +300,45 @@ describe('Music search and track API', () => {
     expect(removed.availabilityStatus).toBe('unavailable');
     expect(removed.embeddable).toBe(false);
   });
+
+  it('resolves allowlisted local-audio hybrid tracks and records html5-audio-player events', async () => {
+    const app = makeApp(makeStubMusicService());
+    const { token } = await registerUser(app, 'audio@example.test');
+
+    const resolved = await request(app)
+      .post('/api/v1/music/tracks/resolve')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        sourceProvider: 'local-audio',
+        externalId: 'iframe-companion-demo',
+      });
+    expect(resolved.status).toBe(200);
+    expect(resolved.body.data.audioSource.streamUrl).toBe(
+      '/audio/iframe-companion-demo.wav',
+    );
+    expect(resolved.body.data.videoSource.externalId).toBe('M7lc1UVf-VE');
+    expect(resolved.body.data.verifiedRecordingMatch).toBe(true);
+
+    const badLocal = await request(app)
+      .post('/api/v1/music/tracks/resolve')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ sourceProvider: 'local-audio', externalId: 'not-allowlisted' });
+    expect(badLocal.status).toBe(400);
+
+    const ev = await request(app)
+      .post('/api/v1/history/events')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        trackId: resolved.body.data._id,
+        playbackInstanceId: 'audio-inst-1',
+        playbackEngine: 'audio',
+        eventType: 'play',
+        playbackPositionSeconds: 0,
+        listenedDurationSeconds: 0,
+        clientEventId: 'audio-evt-1',
+        occurredAt: new Date().toISOString(),
+      });
+    expect(ev.status).toBe(201);
+    expect(ev.body.data.source).toBe('html5-audio-player');
+  });
 });

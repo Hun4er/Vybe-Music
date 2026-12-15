@@ -11,7 +11,7 @@ import {
 import { IconButton } from '../common/Button.jsx';
 import { usePlayerStore } from '../../store/playerStore.js';
 import { useSessionStore } from '../../store/sessionStore.js';
-import { isYouTubeTrack } from '../../utils/track.js';
+import { isRealPlayableTrack } from '../../utils/track.js';
 
 export function PlaybackControls({ showModeControls = true }) {
   const {
@@ -28,9 +28,9 @@ export function PlaybackControls({ showModeControls = true }) {
     cycleRepeat,
   } = usePlayerStore();
   const ended = useSessionStore((state) => state.status === 'ended');
-  const yt = isYouTubeTrack(currentTrack);
-  const fixtureEnded = !yt && ended;
-  const isBusy = yt && (status === 'loading' || status === 'buffering');
+  const real = isRealPlayableTrack(currentTrack);
+  const fixtureEnded = !real && ended;
+  const isBusy = real && (status === 'loading' || status === 'buffering');
   const isPlaying = status === 'playing';
   const prevDisabled =
     fixtureEnded || (queueIndex <= 0 && repeatMode !== 'queue');
@@ -51,7 +51,7 @@ export function PlaybackControls({ showModeControls = true }) {
         </IconButton>
       )}
       <IconButton
-        label={yt ? 'Previous track' : 'Previous demo track'}
+        label={real ? 'Previous track' : 'Previous demo track'}
         onClick={previous}
         disabled={prevDisabled}
       >
@@ -59,7 +59,7 @@ export function PlaybackControls({ showModeControls = true }) {
       </IconButton>
       <IconButton
         label={
-          yt
+          real
             ? isPlaying
               ? 'Pause'
               : 'Play'
@@ -80,7 +80,7 @@ export function PlaybackControls({ showModeControls = true }) {
         )}
       </IconButton>
       <IconButton
-        label={yt ? 'Next track' : 'Next demo track'}
+        label={real ? 'Next track' : 'Next demo track'}
         onClick={() => next()}
         disabled={nextDisabled}
       >

@@ -1,12 +1,14 @@
 # Architecture
 
-## Phase 3 architecture
+## Phase 3 hybrid audio-first architecture
 
-Phase 3 integrates real music discovery and embedded playback while keeping discovery, playback orchestration, persistence, and future ML recommendations decoupled:
+VYBE is an **audio-first** music streaming and recommendation application. Video playback is optional and explicitly selected by the listener, while future recommendation logic remains independent of any playback provider:
 
 - **Music discovery**: `SearchPage` → `GET /api/v1/music/search` → `musicService` → `YouTubeProvider` (`server/src/providers/youtube/`) with query normalization, TTL caching, in-flight deduplication, batched `videos.list` enrichment, and quota tracking. See [YouTube Integration](YOUTUBE_INTEGRATION.md).
-- **Global playback**: `GlobalPlayerShell` mounts one persistent `#vybe-youtube-player-host` inside `AppLayout`, driven by singleton `playerManager.js` and centralized `playerStore.js`, switching between Standard, Expanded, and Immersive presentation modes via CSS classes without remounting the iframe. See [Playback Architecture](PLAYBACK_ARCHITECTURE.md) and [Queue Management](QUEUE_MANAGEMENT.md).
-- **Persistence & events**: Authenticated users materialize YouTube tracks via `POST /api/v1/music/tracks/resolve` on save/playlist/session/playback actions (respecting 30-day metadata refresh) and emit bounded observed playback events (`play`, `pause`, `resume`, `skip`, `complete`) to `POST /api/v1/history/events`.
+- **Hybrid dual-engine playback**: Unified `playbackManager.js` coordinates two decoupled engines behind `playerStore.js`:
+  - `audioEngine.js`: Browser HTML5 Audio API (`new Audio()`) + `navigator.mediaSession` for independently authorized audio tracks (`local-audio` CC0 development audio; future Jamendo/Audius upon approval). Defaults to audio mode whenever authorized audio exists; closing Now Playing never pauses independent audio.
+  - `videoEngine.js`: Official YouTube IFrame Player API mounted once inside `GlobalPlayerShell`, used strictly for optional `Switch to video` playback or YouTube-only tracks, enforcing mutual exclusion (never simultaneous audio + video) and `>= 200×200px` visible player compliance. See [Playback Architecture](PLAYBACK_ARCHITECTURE.md) and [Queue Management](QUEUE_MANAGEMENT.md).
+- **Independent Track sources & persistence**: `Track` separates `audioSource`, `videoSource`, and `verifiedRecordingMatch`. Authenticated users materialize `youtube` or allowlisted `local-audio` tracks via `POST /api/v1/music/tracks/resolve` and record observed playback events (`html5-audio-player` or `youtube-iframe-player`) to `POST /api/v1/history/events`.
 
 ## Phase 2 architecture
 

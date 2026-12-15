@@ -15,8 +15,8 @@ import { tracks } from '../data/mockMusic.js';
 import { usePlayerStore } from '../store/playerStore.js';
 import { useStartSession } from '../hooks/useStartSession.js';
 import {
+  isRealPlayableTrack,
   isTrackPlayable,
-  isYouTubeTrack,
   normalizeClientTrack,
 } from '../utils/track.js';
 import { useResource } from '../features/common/useResource.js';
@@ -46,7 +46,7 @@ export function PlaylistPage() {
     .map((item) => normalizeClientTrack(item.trackId))
     .filter(Boolean);
   const playablePlaylistTracks = normalizedTracks.filter(isTrackPlayable);
-  const hasRealTracks = normalizedTracks.some(isYouTubeTrack);
+  const hasRealTracks = normalizedTracks.some(isRealPlayableTrack);
   async function action(task) {
     setBusy(true);
     setError('');
@@ -83,7 +83,7 @@ export function PlaylistPage() {
           <p className="caption">
             {playlist.tracks.total} tracks ·{' '}
             {hasRealTracks
-              ? 'Official YouTube metadata'
+              ? 'Authorized audio & YouTube metadata'
               : 'Development fixtures · No audio'}
           </p>
           <div className="account-actions">
@@ -143,7 +143,7 @@ export function PlaylistPage() {
         actions={(item, normalized) => (
           <>
             {normalized &&
-              isYouTubeTrack(normalized) &&
+              isRealPlayableTrack(normalized) &&
               isTrackPlayable(normalized) && (
                 <>
                   <button

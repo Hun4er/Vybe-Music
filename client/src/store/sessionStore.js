@@ -6,7 +6,7 @@ import { trackService } from '../services/track.service.js';
 import { tracks, recentTracks } from '../data/mockMusic.js';
 import { usePlayerStore, registerSessionContextGetter } from './playerStore.js';
 import { musicService } from '../services/music.service.js';
-import { isYouTubeTrack, normalizeClientTrack } from '../utils/track.js';
+import { isRealPlayableTrack, normalizeClientTrack } from '../utils/track.js';
 let operation = 0;
 const fixtureTracks = [...tracks, ...recentTracks];
 export const initialSession = {
@@ -101,7 +101,10 @@ export const useSessionStore = create((set, get) => ({
       set({ ...fromRecord(record), busy: false });
       const rawSeed = record.seedTrackId;
       let seed = null;
-      if (rawSeed && rawSeed.sourceProvider === 'youtube') {
+      if (
+        rawSeed &&
+        ['youtube', 'local-audio'].includes(rawSeed.sourceProvider)
+      ) {
         seed = normalizeClientTrack(rawSeed);
         usePlayerStore.getState().loadQueue([seed], 0, {
           autoplay: false,
@@ -125,10 +128,13 @@ export const useSessionStore = create((set, get) => ({
     const state = get();
     return state.mutate(async () => {
       let seed = null;
-      if (isYouTubeTrack(state.seedTrack)) {
+      if (isRealPlayableTrack(state.seedTrack)) {
         seed = state.seedTrack.dbId
           ? { _id: state.seedTrack.dbId }
-          : await musicService.resolveTrack(state.seedTrack.externalId);
+          : await musicService.resolveTrack(
+              state.seedTrack.externalId,
+              state.seedTrack.sourceProvider,
+            );
       } else if (
         fixtureTracks.some((track) => track.id === state.seedTrackId)
       ) {

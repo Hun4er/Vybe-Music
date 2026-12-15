@@ -2,7 +2,8 @@ import { User, Track, VibeSession, ListeningEvent } from '../models/index.js';
 import { ApiError, missing } from '../utils/ApiError.js';
 
 /**
- * Persists an observed playback lifecycle event from the official YouTube IFrame player.
+ * Persists an observed playback lifecycle event from either the HTML5 audio
+ * engine or the official YouTube IFrame player.
  * Uses (userId, clientEventId) uniqueness for idempotency and bounds listened duration.
  */
 export async function recordPlayerEvent(userId, body) {
@@ -10,11 +11,11 @@ export async function recordPlayerEvent(userId, body) {
 
   const track = await Track.findById(body.trackId);
   if (!track) throw missing();
-  if (track.sourceProvider !== 'youtube') {
+  if (!['youtube', 'local-audio'].includes(track.sourceProvider)) {
     throw new ApiError(
       400,
       'PROVIDER_TRACK_REQUIRED',
-      'Only official provider playback events are recorded here',
+      'Only authorized audio or official provider playback events are recorded here',
     );
   }
 
@@ -34,6 +35,14 @@ export async function recordPlayerEvent(userId, body) {
     );
   }
 
+  const eventSource =
+    body.playbackEngine === 'audio' && track.sourceProvider === 'local-audio'
+      ? 'html5-audio-player'
+      : track.sourceProvider === 'local-audio' &&
+          body.playbackEngine !== 'video'
+        ? 'html5-audio-player'
+        : 'youtube-iframe-player';
+
   try {
     return await ListeningEvent.findOneAndUpdate(
       { userId, clientEventId: body.clientEventId },
@@ -48,7 +57,7 @@ export async function recordPlayerEvent(userId, body) {
           listenedDurationSeconds: body.listenedDurationSeconds,
           clientEventId: body.clientEventId,
           occurredAt: body.occurredAt,
-          source: 'youtube-iframe-player',
+          source: eventSource,
         },
       },
       { upsert: true, returnDocument: 'after', runValidators: true },

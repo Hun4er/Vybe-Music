@@ -18,10 +18,10 @@ export const musicService = {
   getTrack: (provider, externalId) =>
     api.get(`/music/tracks/${provider}/${externalId}`).then(unwrap),
 
-  resolveTrack: (externalId) =>
+  resolveTrack: (externalId, sourceProvider = 'youtube') =>
     api
       .post('/music/tracks/resolve', {
-        sourceProvider: 'youtube',
+        sourceProvider,
         externalId,
       })
       .then(unwrap),

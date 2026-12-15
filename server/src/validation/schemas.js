@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { fixtures } from '../data/fixtures.js';
+import { authorizedAudioTracks } from '../data/authorizedAudio.js';
 export const id = z.string().regex(/^[a-fA-F0-9]{24}$/);
 const shortText = (length) => z.string().trim().min(1).max(length);
 export const password = z.string().min(12).max(128);
@@ -102,14 +103,21 @@ export const musicTrackParams = z.strictObject({
   provider: z.enum(['youtube']),
   externalId: youtubeVideoId,
 });
-export const resolveTrackBody = z.strictObject({
-  sourceProvider: z.enum(['youtube']),
-  externalId: youtubeVideoId,
-});
+export const resolveTrackBody = z.discriminatedUnion('sourceProvider', [
+  z.strictObject({
+    sourceProvider: z.literal('youtube'),
+    externalId: youtubeVideoId,
+  }),
+  z.strictObject({
+    sourceProvider: z.literal('local-audio'),
+    externalId: z.enum(authorizedAudioTracks.map((track) => track.externalId)),
+  }),
+]);
 export const listeningEventBody = z.strictObject({
   trackId: id,
   sessionId: id.optional(),
   playbackInstanceId: shortText(100),
+  playbackEngine: z.enum(['audio', 'video']).optional(),
   eventType: z.enum(['play', 'pause', 'resume', 'skip', 'complete']),
   playbackPositionSeconds: z.number().min(0).max(86400).default(0),
   listenedDurationSeconds: z.number().min(0).max(86400).default(0),

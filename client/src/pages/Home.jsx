@@ -9,10 +9,29 @@ import {
 } from '../components/music/MusicCards.jsx';
 import { MoodCard } from '../components/vibe/MoodCard.jsx';
 import { tracks, moods, recentTracks } from '../data/mockMusic.js';
+import { authorizedAudioTracks } from '../data/authorizedAudio.js';
 import { useStartSession } from '../hooks/useStartSession.js';
+import { useTrackActions } from '../features/music/useTrackActions.js';
+import { TrackContextMenu } from '../features/music/TrackContextMenu.jsx';
+import { AddToPlaylistModal } from '../features/music/AddToPlaylistModal.jsx';
+import { canSwitchToVideo, normalizeClientTrack } from '../utils/track.js';
+import { formatTime } from '../utils/time.js';
 export function Home() {
   const [mood, setMood] = useState('Late Night');
   const start = useStartSession();
+  const {
+    playTrack,
+    playNext,
+    addToQueue,
+    saveTrack,
+    openAddToPlaylist,
+    startVibeSession,
+    savedIds,
+    playlistModalTrack,
+    closePlaylistModal,
+    ensureResolvedTrackId,
+  } = useTrackActions();
+  const audioTracks = authorizedAudioTracks.map(normalizeClientTrack);
   return (
     <div className="home-page">
       <section className="hero">
@@ -89,10 +108,80 @@ export function Home() {
           ))}
         </div>
       </section>
+      <section aria-label="Audio-first listening">
+        <SectionHeader
+          title="Audio-first listening"
+          description="Authorized local CC0 development audio · Plays in background across routes"
+          action={
+            <Link className="text-link" to="/search">
+              Search YouTube <ArrowUpRight size={16} />
+            </Link>
+          }
+        />
+        <ul className="search-track-list">
+          {audioTracks.map((track) => (
+            <li key={track.id} className="search-track-row">
+              <button
+                type="button"
+                className="search-row-main"
+                aria-label={`Play ${track.title}`}
+                onClick={() =>
+                  playTrack(track, {
+                    queue: audioTracks,
+                    source: {
+                      type: 'audio',
+                      label: 'Audio-first listening',
+                    },
+                  })
+                }
+              >
+                <img src={track.artwork} alt="" loading="lazy" />
+                <div className="search-row-text">
+                  <strong>{track.title}</strong>
+                  <span>
+                    {track.artist} · Authorized CC0 Audio
+                    {canSwitchToVideo(track) ? ' · Video available' : ''}
+                  </span>
+                </div>
+              </button>
+              <span className="search-row-duration caption">
+                {formatTime(track.durationSeconds)}
+              </span>
+              <div className="search-row-actions">
+                <TrackContextMenu
+                  track={track}
+                  isSaved={savedIds.has(track.id)}
+                  onPlayNow={() =>
+                    playTrack(track, {
+                      queue: audioTracks,
+                      source: {
+                        type: 'audio',
+                        label: 'Audio-first listening',
+                      },
+                    })
+                  }
+                  onPlayNext={playNext}
+                  onAddToQueue={addToQueue}
+                  onSaveTrack={saveTrack}
+                  onAddToPlaylist={openAddToPlaylist}
+                  onStartSession={startVibeSession}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
       <p className="page-note">
-        A research listening space. Recommendations and playback are
-        illustrative in this prototype.
+        A research listening space. Recommendations are illustrative; local CC0
+        audio and official YouTube video playback are active.
       </p>
+      {playlistModalTrack && (
+        <AddToPlaylistModal
+          track={playlistModalTrack}
+          resolveTrackId={ensureResolvedTrackId}
+          onClose={closePlaylistModal}
+        />
+      )}
     </div>
   );
 }

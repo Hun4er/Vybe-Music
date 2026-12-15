@@ -267,6 +267,51 @@
   border: 1px solid var(--color-line);
 }
 
+.yt-player-frame-dormant {
+  display: none;
+}
+
+.yt-player-host {
+  width: 100%;
+  height: 100%;
+}
+
+.now-playing-artwork-wrap {
+  width: 100%;
+  max-width: 348px;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  background: #14111d;
+  box-shadow: 0 18px 40px #0008;
+  margin: 0 auto;
+}
+
+.mode-immersive .now-playing-artwork-wrap {
+  max-width: 420px;
+}
+
+.now-playing-artwork {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mode-switch-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.switch-mode-pill {
+  border-radius: 999px;
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 12px;
+}
+
 .mode-expanded .yt-player-frame,
 .mode-immersive .yt-player-frame {
   max-width: 960px;

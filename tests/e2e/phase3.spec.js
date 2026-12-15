@@ -93,6 +93,98 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(installMockYouTubeIFrame);
 });
 
+test('Audio-first listening, background route continuity, and Audio <-> Video switching', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Play Midnight Pulse' }).click();
+
+  // Audio-first: zero YouTube iframes created, playback bar active in Audio mode.
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => window.__ytCreateCount)).toBe(0);
+  await expect(page.getByTestId('mock-yt-iframe')).toHaveCount(0);
+
+  // Open Now Playing -> shows large album artwork, no video player, no Switch to video.
+  await page.getByRole('button', { name: 'Toggle Now Playing panel' }).click();
+  await expect(page.getByAltText('Midnight Pulse artwork')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Switch to video' }),
+  ).toHaveCount(0);
+
+  await fs.mkdir('docs/design/screenshots/phase3', { recursive: true });
+  await page.screenshot({
+    path: 'docs/design/screenshots/phase3/audio-now-playing-1440x900.png',
+    fullPage: false,
+  });
+
+  // Closing Now Playing must NOT pause audio and must NOT show YouTube compliance warning.
+  await page.getByRole('button', { name: 'Close Now Playing panel' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/Audio-only mode is unavailable/i)).toHaveCount(
+    0,
+  );
+
+  // Navigate to Search while audio continues uninterrupted.
+  await page.getByRole('link', { name: 'Search', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true }),
+  ).toBeVisible();
+
+  // Play Hybrid Switch Demo track -> defaults to Audio, supports Switch to video & Switch to audio.
+  await page
+    .getByRole('button', { name: 'Play Evening Horizon (Hybrid Switch Demo)' })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => window.__ytCreateCount)).toBe(0);
+
+  await page.getByRole('button', { name: 'Toggle Now Playing panel' }).click();
+  await page.getByRole('button', { name: 'Switch to video' }).click();
+
+  await expect(page.getByTestId('mock-yt-iframe')).toBeVisible();
+  expect(await page.evaluate(() => window.__ytCreateCount)).toBe(1);
+
+  // Switch back to audio -> pauses video, shows album artwork again.
+  await page.getByRole('button', { name: 'Switch to audio' }).click();
+  await expect(
+    page.getByAltText('Evening Horizon (Hybrid Switch Demo) artwork'),
+  ).toBeVisible();
+  await expect(page.getByTestId('mock-yt-iframe')).not.toBeVisible();
+
+  // Mobile audio-first mini-player & expandable Now Playing check (390x844).
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Close Now Playing panel' }).click();
+  await expect(
+    page.getByRole('navigation', { name: 'Mobile navigation' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Open Now Playing view' }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: 'docs/design/screenshots/phase3/mobile-audio-mini-390x844.png',
+    fullPage: false,
+  });
+  await page.getByRole('button', { name: 'Open Now Playing view' }).click();
+  await expect(
+    page.getByAltText('Evening Horizon (Hybrid Switch Demo) artwork'),
+  ).toBeVisible();
+  await page.screenshot({
+    path: 'docs/design/screenshots/phase3/mobile-audio-now-playing-390x844.png',
+    fullPage: false,
+  });
+
+  expect(errors).toEqual([]);
+});
+
 async function login(page) {
   await page.goto('/login');
   await page
@@ -188,10 +280,10 @@ test('Workflow 1, 2 & 5: Guest search, playback continuity, queue management, an
   );
   expect(await page.evaluate(() => window.__ytCreateCount)).toBe(1);
 
-  // Hiding Now Playing pauses active YouTube playback per compliance rules.
+  // Hiding Now Playing pauses active YouTube-only playback per compliance rules.
   await page.getByRole('button', { name: 'Close Now Playing panel' }).click();
   await expect(
-    page.getByText(/official YouTube video player must remain visible/i),
+    page.getByText(/Audio-only mode is unavailable for YouTube-only tracks/i),
   ).toBeVisible();
 
   expect(errors).toEqual([]);

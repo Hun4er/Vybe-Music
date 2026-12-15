@@ -18,7 +18,7 @@ import { tracks } from '../data/mockMusic.js';
 import { useSessionStore } from '../store/sessionStore.js';
 import { usePlayerStore } from '../store/playerStore.js';
 import { useStartSession } from '../hooks/useStartSession.js';
-import { isTrackPlayable, isYouTubeTrack } from '../utils/track.js';
+import { isRealPlayableTrack, isTrackPlayable } from '../utils/track.js';
 
 export function LibraryPage() {
   const [tab, setTab] = useState('tracks');
@@ -124,7 +124,7 @@ export function LibraryPage() {
               actions={(item, normalized) => (
                 <>
                   {normalized &&
-                    isYouTubeTrack(normalized) &&
+                    isRealPlayableTrack(normalized) &&
                     isTrackPlayable(normalized) && (
                       <>
                         <button
