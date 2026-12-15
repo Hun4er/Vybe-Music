@@ -1,41 +1,102 @@
-import { Pause, Play, SkipBack, SkipForward } from 'lucide-react';
+import {
+  LoaderCircle,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+} from 'lucide-react';
 import { IconButton } from '../common/Button.jsx';
 import { usePlayerStore } from '../../store/playerStore.js';
 import { useSessionStore } from '../../store/sessionStore.js';
-export function PlaybackControls() {
-  const { status, toggle, previous, next, queueIndex, queue, currentTrack } =
-    usePlayerStore();
+import { isYouTubeTrack } from '../../utils/track.js';
+
+export function PlaybackControls({ showModeControls = true }) {
+  const {
+    status,
+    toggle,
+    previous,
+    next,
+    queueIndex,
+    queue,
+    currentTrack,
+    shuffle,
+    repeatMode,
+    toggleShuffle,
+    cycleRepeat,
+  } = usePlayerStore();
   const ended = useSessionStore((state) => state.status === 'ended');
+  const yt = isYouTubeTrack(currentTrack);
+  const fixtureEnded = !yt && ended;
+  const isBusy = yt && (status === 'loading' || status === 'buffering');
+  const isPlaying = status === 'playing';
+  const prevDisabled =
+    fixtureEnded || (queueIndex <= 0 && repeatMode !== 'queue');
+  const nextDisabled =
+    fixtureEnded || (queueIndex >= queue.length - 1 && repeatMode !== 'queue');
+
   return (
     <div className="transport">
+      {showModeControls && (
+        <IconButton
+          label={shuffle ? 'Disable shuffle' : 'Enable shuffle'}
+          className={`transport-secondary ${shuffle ? 'active-toggle' : ''}`}
+          aria-pressed={shuffle}
+          disabled={!queue.length}
+          onClick={toggleShuffle}
+        >
+          <Shuffle size={16} />
+        </IconButton>
+      )}
       <IconButton
-        label="Previous demo track"
+        label={yt ? 'Previous track' : 'Previous demo track'}
         onClick={previous}
-        disabled={ended || queueIndex <= 0}
+        disabled={prevDisabled}
       >
         <SkipBack size={19} />
       </IconButton>
       <IconButton
         label={
-          status === 'playing' ? 'Pause demo playback' : 'Simulate playback'
+          yt
+            ? isPlaying
+              ? 'Pause'
+              : 'Play'
+            : isPlaying
+              ? 'Pause demo playback'
+              : 'Simulate playback'
         }
         className="play-button"
         onClick={toggle}
-        disabled={ended || !currentTrack}
+        disabled={fixtureEnded || !currentTrack}
       >
-        {status === 'playing' ? (
+        {isBusy ? (
+          <LoaderCircle size={20} className="spin" />
+        ) : isPlaying ? (
           <Pause size={21} fill="currentColor" />
         ) : (
           <Play size={21} fill="currentColor" />
         )}
       </IconButton>
       <IconButton
-        label="Next demo track"
-        onClick={next}
-        disabled={ended || queueIndex >= queue.length - 1}
+        label={yt ? 'Next track' : 'Next demo track'}
+        onClick={() => next()}
+        disabled={nextDisabled}
       >
         <SkipForward size={19} />
       </IconButton>
+      {showModeControls && (
+        <IconButton
+          label={`Repeat mode: ${repeatMode}`}
+          className={`transport-secondary ${repeatMode !== 'off' ? 'active-toggle' : ''}`}
+          aria-pressed={repeatMode !== 'off'}
+          disabled={!queue.length}
+          onClick={cycleRepeat}
+        >
+          {repeatMode === 'one' ? <Repeat1 size={16} /> : <Repeat size={16} />}
+        </IconButton>
+      )}
     </div>
   );
 }

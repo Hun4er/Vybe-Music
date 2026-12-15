@@ -2,6 +2,13 @@
 
 Base URL: http://localhost:5000/api/v1. REST JSON responses.
 
+## Phase 3 endpoints
+
+- `GET /api/v1/music/search?q=...&pageToken=...&maxResults=...` — Public (rate-limited `20/min/IP`). Normalizes query (`1–120` chars), deduplicates/caches results, enriches via batched `videos.list`, returns `{ items, nextPageToken, prevPageToken, totalResults, query, provider, cached }`. Returns `503 PROVIDER_NOT_CONFIGURED` if `YOUTUBE_API_KEY` is missing, `429 PROVIDER_QUOTA_EXCEEDED` on quota exhaustion.
+- `GET /api/v1/music/tracks/:provider/:externalId` — Public (rate-limited `60/min/IP`). Validates `provider=youtube` and 11-char YouTube video ID. Returns normalized track metadata (`artists: []`, `channelTitle`, `durationSeconds`, `embeddable`, `availabilityStatus`, `metadataSource: 'official-provider'`).
+- `POST /api/v1/music/tracks/resolve` — Authenticated (`Bearer`, `60/min/IP`). Body `{ sourceProvider: 'youtube', externalId }`. Materializes or refreshes (30-day policy) a YouTube track in MongoDB `tracks` using the unique compound index `(sourceProvider, externalId)`.
+- `POST /api/v1/history/events` — Authenticated (`Bearer`, `60/min/IP`). Body `{ trackId, sessionId?, playbackInstanceId, eventType, playbackPositionSeconds, listenedDurationSeconds, clientEventId, occurredAt }`. Validates real YouTube `trackId`, optional owned `sessionId`, and duration bounds; idempotent on `(userId, clientEventId)`; persists with `source: 'youtube-iframe-player'`.
+
 ## Implemented: GET /health
 
 Process liveness only. No request body. 200:
@@ -92,4 +99,4 @@ Errors: VALIDATION_ERROR 400, UNAUTHENTICATED/INVALID_CREDENTIALS 401, CSRF_FAIL
 
 GET /auth/csrf also returns data.hasRefreshCookie (presence only, not authenticated status). GET /sessions/:id populates the optional seed track so the illustrative player can restore the seed after reload. Missing saved-track references retain their ObjectId with an unavailable placeholder so removal remains possible.
 
-There is no public listening-event ingestion endpoint. No real provider data is seeded automatically. The authenticated fixture endpoint accepts only nine known design-example IDs and marks their metadataSource as development-fixture; it does not accept arbitrary client metadata. YouTube search, playback metadata and recommendation endpoints remain unimplemented; the research contract is a proposal only.
+No audio files are stored or proxied. YouTube metadata is materialized on explicit user save/playlist/session/playback actions and refreshed after 30 days. Recommendations remain a future Phase 4+ contract (`../research/RECOMMENDATION_INTEGRATION_CONTRACT.md`).

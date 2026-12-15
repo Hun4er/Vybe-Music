@@ -85,3 +85,34 @@ export const eventBody = z.strictObject({
   clientEventId: shortText(100),
   occurredAt: z.coerce.date().max(new Date('2100-01-01')),
 });
+export const youtubeVideoId = z
+  .string()
+  .trim()
+  .regex(/^[a-zA-Z0-9_-]{11}$/);
+export const musicSearchQuery = z.strictObject({
+  q: z.string().trim().min(1).max(120),
+  pageToken: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9_-]{1,64}$/)
+    .optional(),
+  maxResults: z.coerce.number().int().min(1).max(20).optional(),
+});
+export const musicTrackParams = z.strictObject({
+  provider: z.enum(['youtube']),
+  externalId: youtubeVideoId,
+});
+export const resolveTrackBody = z.strictObject({
+  sourceProvider: z.enum(['youtube']),
+  externalId: youtubeVideoId,
+});
+export const listeningEventBody = z.strictObject({
+  trackId: id,
+  sessionId: id.optional(),
+  playbackInstanceId: shortText(100),
+  eventType: z.enum(['play', 'pause', 'resume', 'skip', 'complete']),
+  playbackPositionSeconds: z.number().min(0).max(86400).default(0),
+  listenedDurationSeconds: z.number().min(0).max(86400).default(0),
+  clientEventId: shortText(100),
+  occurredAt: z.coerce.date().max(new Date('2100-01-01')),
+});

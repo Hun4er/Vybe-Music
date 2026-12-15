@@ -136,19 +136,21 @@ describe('Phase 1 application', () => {
       screen.getByRole('button', { name: 'Simulate playback' }),
     ).toBeDisabled();
   });
-  it('routes a search to a clearly labeled placeholder', async () => {
+  it('routes a search to the real Search page', async () => {
     mount();
     const input = screen.getByRole('textbox', {
       name: 'Search songs, artists, or moods',
     });
     await userEvent.type(input, 'Tycho{Enter}');
     expect(screen.getByRole('heading', { name: 'Search' })).toBeVisible();
-    expect(screen.getByText(/Search for “Tycho”/)).toBeVisible();
-  });
-  it.each(['/queue'])('renders placeholder route %s', (route) => {
-    mount(route);
     expect(
-      screen.getByText(/This page is a Phase 1 placeholder/),
+      screen.getByRole('textbox', { name: 'Search YouTube music' }),
+    ).toHaveValue('Tycho');
+  });
+  it('renders the Queue page with active queue controls', () => {
+    mount('/queue');
+    expect(
+      screen.getByRole('heading', { name: 'Playback queue' }),
     ).toBeVisible();
   });
   it('does not fabricate an unknown session', () => {

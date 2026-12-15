@@ -6,6 +6,15 @@ Rate limits are per IP: API 120/minute, registration 10/15min, login 20/15min, r
 
 Controllers handle HTTP; services contain business rules; models own constraints. Unknown fields and MongoDB operator objects fail validation. Raw request objects never become database query filters. Account resources derive userId from JWTs. Error responses omit database internals and stacks. Request logs omit URLs, request bodies, credentials and headers. Expected API errors are deliberately not logged with their payloads.
 
+## Phase 3 security controls
+
+- **Server-only API credentials**: `YOUTUBE_API_KEY` stays strictly on the Express server, is never passed to `VITE_*`, and is never logged on errors or requests.
+- **SSRF & endpoint allowlisting**: `YOUTUBE_API_BASE_URL` is validated at startup to require `https:` and host `www.googleapis.com`; `youtube.client.js` allows only `search` and `videos`.
+- **Input & identifier validation**: Search queries (`1–120` chars), `pageToken`, `maxResults` (`1–20`), `provider` (`youtube`), 11-character YouTube `externalId`, and listening event payloads (including bounded `listenedDurationSeconds`) are strictly validated with Zod.
+- **Rate limiting**: `/api/v1/music/search` is limited to 20 requests/minute/IP; `/api/v1/music/tracks/*` and `/api/v1/history/events` are limited to 60 requests/minute/IP.
+- **XSS & iframe isolation**: External titles and channel names render as escaped React text; no provider HTML or descriptions are injected via `dangerouslySetInnerHTML`. Official playback uses `enablejsapi=1` with explicit `origin: window.location.origin`.
+- **Privacy**: Listening history, saved tracks, playlists, and Vibe Sessions remain private (`userId`-scoped); no data is silently collected for ML model training.
+
 ## Known limits and pending work
 
 - Stateless access tokens survive refresh logout/revocation until expiry (up to 15 minutes).

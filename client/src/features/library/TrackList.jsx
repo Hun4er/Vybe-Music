@@ -1,17 +1,34 @@
+import {
+  getTrackCreator,
+  isTrackPlayable,
+  isYouTubeTrack,
+  normalizeClientTrack,
+} from '../../utils/track.js';
+
 export function TrackList({ items, actions }) {
   return (
     <ul className="library-tracks">
       {items.map((item) => {
-        const track = item.trackId;
+        const raw = item.trackId;
+        const normalized = raw ? normalizeClientTrack(raw) : null;
+        const yt = isYouTubeTrack(normalized);
+        const playable = isTrackPlayable(normalized);
+        const label = yt
+          ? playable
+            ? 'YouTube · Official metadata'
+            : 'YouTube · Unavailable for embedded playback'
+          : 'Development fixture · No audio';
         return (
           <li key={item._id}>
-            <img src={track?.artworkUrl || '/artwork/home-6.jpg'} alt="" />
+            <img src={normalized?.artworkUrl || '/artwork/home-6.jpg'} alt="" />
             <div className="track-description">
-              <h3>{track?.title || 'Track unavailable'}</h3>
-              <p>{track?.artists?.join(', ') || 'Unknown artist'}</p>
-              <small>Development fixture · No audio</small>
+              <h3>{normalized?.title || 'Track unavailable'}</h3>
+              <p>
+                {normalized ? getTrackCreator(normalized) : 'Unknown creator'}
+              </p>
+              <small>{label}</small>
             </div>
-            <div className="track-actions">{actions?.(item)}</div>
+            <div className="track-actions">{actions?.(item, normalized)}</div>
           </li>
         );
       })}

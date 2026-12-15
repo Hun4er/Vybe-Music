@@ -246,7 +246,7 @@ for (const [width, height] of [
       await fs.mkdir('docs/design/screenshots/phase2', { recursive: true });
       await page.screenshot({
         path: `docs/design/screenshots/phase2/${name}-${width}x${height}.png`,
-          fullPage: false,
+        fullPage: false,
       });
     }
     await capture('/login', 'login', 'Welcome back');

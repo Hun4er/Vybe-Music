@@ -16,6 +16,9 @@ import { TrackList } from '../features/library/TrackList.jsx';
 import { PlaylistForm } from '../features/playlists/PlaylistForm.jsx';
 import { tracks } from '../data/mockMusic.js';
 import { useSessionStore } from '../store/sessionStore.js';
+import { usePlayerStore } from '../store/playerStore.js';
+import { useStartSession } from '../hooks/useStartSession.js';
+import { isTrackPlayable, isYouTubeTrack } from '../utils/track.js';
 
 export function LibraryPage() {
   const [tab, setTab] = useState('tracks');
@@ -25,6 +28,7 @@ export function LibraryPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const startSession = useStartSession();
   const loader = useCallback(
     () =>
       tab === 'tracks'
@@ -97,11 +101,16 @@ export function LibraryPage() {
               </h2>
               <p>
                 {tab === 'tracks'
-                  ? 'Save one of the illustrative tracks below to begin.'
+                  ? 'Search YouTube music or save one of the illustrative tracks below to begin.'
                   : tab === 'playlists'
                     ? 'Create a private playlist for your next listening session.'
                     : 'Save a vibe session to revisit it here.'}
               </p>
+              {tab === 'tracks' && (
+                <Link className="btn btn-secondary" to="/search">
+                  Search YouTube music
+                </Link>
+              )}
               {tab === 'sessions' && (
                 <Link className="btn btn-secondary" to="/session">
                   Explore a vibe session
@@ -112,18 +121,58 @@ export function LibraryPage() {
           {tab === 'tracks' && (
             <TrackList
               items={resource.data.items}
-              actions={(item) => (
-                <button
-                  className="btn btn-secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    action(() =>
-                      libraryService.remove(item.trackId?._id || item.trackId),
-                    )
-                  }
-                >
-                  Remove saved track
-                </button>
+              actions={(item, normalized) => (
+                <>
+                  {normalized &&
+                    isYouTubeTrack(normalized) &&
+                    isTrackPlayable(normalized) && (
+                      <>
+                        <button
+                          className="btn btn-primary"
+                          disabled={busy}
+                          onClick={() =>
+                            usePlayerStore.getState().playNow(normalized, {
+                              source: {
+                                type: 'library',
+                                label: 'Saved tracks',
+                              },
+                            })
+                          }
+                        >
+                          Play
+                        </button>
+                        <button
+                          className="btn btn-secondary"
+                          disabled={busy}
+                          onClick={() =>
+                            usePlayerStore.getState().addToQueue(normalized)
+                          }
+                        >
+                          Add to queue
+                        </button>
+                        <button
+                          className="btn btn-secondary"
+                          disabled={busy}
+                          onClick={() => startSession(normalized)}
+                        >
+                          Start Vibe Session
+                        </button>
+                      </>
+                    )}
+                  <button
+                    className="btn btn-secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      action(() =>
+                        libraryService.remove(
+                          item.trackId?._id || item.trackId,
+                        ),
+                      )
+                    }
+                  >
+                    Remove saved track
+                  </button>
+                </>
               )}
             />
           )}

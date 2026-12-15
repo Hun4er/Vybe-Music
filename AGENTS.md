@@ -8,7 +8,12 @@
 - npm workspaces: client and server. Do not create nested repositories.
 - Keep UI, state, data and API concerns separate; add modules only with defined responsibilities.
 - Mock recommendations and simulated playback must be explicitly labeled. Never fabricate AI scores or API connectivity.
-- YouTube secrets belong on the server; never expose credentials, extract audio or hide a playing video.
+- YouTube secrets belong on the server; never expose credentials, extract audio, download media, bypass ads, scrape YouTube, or hide a playing video.
+- Embedded YouTube playback must use the official IFrame Player API with a visible, unobstructed player at least 200x200 pixels during active playback, and respect 30-day metadata refresh/retention limits.
+- Use Spotify as the primary UX/usability reference for navigation, responsive behavior, discovery, search, playback, Now Playing, queue, library, playlists, settings, context menus, loading/empty/error states, touch interactions, and accessibility — never copy Spotify branding, logos, or green-and-black visual identity.
+- Preserve VYBE's Cinematic Immersive theme, color palette (#0B0912, #12101B, #1A1724, #C084FC, #A855F7), Plus Jakarta Sans typography, spacing tokens, branding, Vibe Session experience, and Stay in the Vibe / Go Deeper modes.
+- Implement responsive behavior alongside every feature across desktop, laptop, tablet, and mobile screens; adapt navigation, player placement, and density rather than shrinking desktop layouts.
+- Phase completion requires functional implementation, responsive verification, accessibility verification, automated testing, security review, documentation updates, known limitations, unresolved blockers, and a recommended Git commit message.
 - Environment examples contain placeholders only. No real .env files in Git.
 - Run npm run lint, npm run test, npm run build; use npm.cmd in Windows PowerShell if needed.
 - Run npm run test:visual and npm run test:e2e for UI/persistence changes. The latter starts an isolated temporary replica set and API; never point it at server/.env. Development uses localhost consistently for cookies and CORS.

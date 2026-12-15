@@ -27,7 +27,8 @@ export function HistoryPage() {
           </button>
         }
       >
-        Development fixture activity only. Simulated playback is not recorded.
+        Private playback activity observed from the YouTube player and
+        development fixtures. Simulated demo controls are not recorded.
       </PageHeading>
       <Feedback error={resource.error} />
       {resource.error && (
@@ -40,39 +41,50 @@ export function HistoryPage() {
         <section className="account-panel empty-library">
           <h2>No listening history yet</h2>
           <p>
-            Real playback tracking will arrive with the official player. Your
-            demo controls do not create listening records.
+            Play tracks from YouTube Search or your library to record private
+            listening activity.
           </p>
-          <Link className="btn btn-secondary" to="/">
+          <Link className="btn btn-secondary" to="/search">
             Explore music
           </Link>
         </section>
       )}
       <ol className="history-list">
-        {resource.data?.items.map((event) => (
-          <li className="account-panel" key={event._id}>
-            <img
-              src={event.trackId?.artworkUrl || '/artwork/home-6.jpg'}
-              alt=""
-            />
-            <div>
-              <h2>{event.trackId?.title || 'Track unavailable'}</h2>
-              <p>{event.trackId?.artists?.join(', ')}</p>
-              <p className="caption">
-                Development fixture · {event.eventType} ·{' '}
-                {new Date(event.occurredAt).toLocaleString()}
-              </p>
-              {event.sessionId && (
-                <Link
-                  className="text-link"
-                  to={'/session/' + event.sessionId._id}
-                >
-                  {event.sessionId.name}
-                </Link>
-              )}
-            </div>
-          </li>
-        ))}
+        {resource.data?.items.map((event) => {
+          const isReal = event.source === 'youtube-iframe-player';
+          const creator =
+            event.trackId?.artists?.join(', ') ||
+            event.trackId?.channelTitle ||
+            'Unknown creator';
+          return (
+            <li className="account-panel" key={event._id}>
+              <img
+                src={event.trackId?.artworkUrl || '/artwork/home-6.jpg'}
+                alt=""
+              />
+              <div>
+                <h2>{event.trackId?.title || 'Track unavailable'}</h2>
+                <p>{creator}</p>
+                <p className="caption">
+                  {isReal ? 'YouTube player' : 'Development fixture'} ·{' '}
+                  {event.eventType}
+                  {isReal && event.listenedDurationSeconds > 0
+                    ? ` · ${event.listenedDurationSeconds}s listened`
+                    : ''}{' '}
+                  · {new Date(event.occurredAt).toLocaleString()}
+                </p>
+                {event.sessionId && (
+                  <Link
+                    className="text-link"
+                    to={'/session/' + event.sessionId._id}
+                  >
+                    {event.sessionId.name}
+                  </Link>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ol>
       <Pagination data={resource.data} setPage={setPage} />
       {confirm && (

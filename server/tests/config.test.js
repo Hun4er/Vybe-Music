@@ -15,8 +15,21 @@ describe('environment validation', () => {
     { CLIENT_URL: 'file:///secret' },
     { NODE_ENV: 'invalid' },
     { MONGODB_URI: 'https://wrong.example' },
+    { YOUTUBE_API_BASE_URL: 'http://127.0.0.1:8080/youtube' },
+    { YOUTUBE_API_BASE_URL: 'https://evil.example/youtube/v3' },
+    { YOUTUBE_SEARCH_CACHE_TTL_SECONDS: '5' },
+    { YOUTUBE_SEARCH_MAX_RESULTS: '100' },
   ])('rejects invalid environment %j', (source) => {
     expect(() => parseEnv(source)).toThrow('Invalid environment fields:');
+  });
+  it('applies safe YouTube defaults when optional config is omitted', () => {
+    expect(parseEnv({})).toMatchObject({
+      YOUTUBE_API_KEY: '',
+      YOUTUBE_API_BASE_URL: 'https://www.googleapis.com/youtube/v3',
+      YOUTUBE_SEARCH_CACHE_TTL_SECONDS: 600,
+      YOUTUBE_REQUEST_TIMEOUT_MS: 10000,
+      YOUTUBE_SEARCH_MAX_RESULTS: 20,
+    });
   });
   it('redacts bad configuration values', () => {
     expect(() => parseEnv({ PORT: 'secret-port-value' })).toThrow(

@@ -1,10 +1,24 @@
 import { useCallback, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowUp, ArrowDown, Trash2 } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowUp,
+  ArrowDown,
+  Trash2,
+  Play,
+  ListPlus,
+  AudioLines,
+} from 'lucide-react';
 import { playlistService } from '../services/playlist.service.js';
 import { trackService } from '../services/track.service.js';
 import { apiMessage } from '../services/api.js';
 import { tracks } from '../data/mockMusic.js';
+import { usePlayerStore } from '../store/playerStore.js';
+import { useStartSession } from '../hooks/useStartSession.js';
+import {
+  isTrackPlayable,
+  isYouTubeTrack,
+  normalizeClientTrack,
+} from '../utils/track.js';
 import { useResource } from '../features/common/useResource.js';
 import { TrackList } from '../features/library/TrackList.jsx';
 import { PlaylistForm } from '../features/playlists/PlaylistForm.jsx';
@@ -16,6 +30,7 @@ import {
 export function PlaylistPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const startSession = useStartSession();
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -27,6 +42,11 @@ export function PlaylistPage() {
   );
   const resource = useResource(loader);
   const playlist = resource.data;
+  const normalizedTracks = (playlist?.tracks?.items || [])
+    .map((item) => normalizeClientTrack(item.trackId))
+    .filter(Boolean);
+  const playablePlaylistTracks = normalizedTracks.filter(isTrackPlayable);
+  const hasRealTracks = normalizedTracks.some(isYouTubeTrack);
   async function action(task) {
     setBusy(true);
     setError('');
@@ -61,9 +81,41 @@ export function PlaylistPage() {
             {playlist.description || 'Your own collection of musical moments.'}
           </p>
           <p className="caption">
-            {playlist.tracks.total} tracks · Development fixtures · No audio
+            {playlist.tracks.total} tracks ·{' '}
+            {hasRealTracks
+              ? 'Official YouTube metadata'
+              : 'Development fixtures · No audio'}
           </p>
           <div className="account-actions">
+            {playablePlaylistTracks.length > 0 && (
+              <>
+                <button
+                  className="btn btn-primary"
+                  onClick={() =>
+                    usePlayerStore
+                      .getState()
+                      .loadQueue(playablePlaylistTracks, 0, {
+                        autoplay: hasRealTracks,
+                        source: { type: 'playlist', label: playlist.name },
+                      })
+                  }
+                >
+                  <Play size={15} fill="currentColor" />
+                  Play playlist
+                </button>
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    for (const t of playablePlaylistTracks) {
+                      usePlayerStore.getState().addToQueue(t);
+                    }
+                  }}
+                >
+                  <ListPlus size={15} />
+                  Add to queue
+                </button>
+              </>
+            )}
             <button className="btn btn-secondary" onClick={() => setEdit(true)}>
               Edit playlist
             </button>
@@ -80,13 +132,41 @@ export function PlaylistPage() {
       {!playlist.tracks.total && (
         <section className="account-panel empty-library">
           <h2>Your playlist starts here</h2>
-          <p>Add an illustrative track below.</p>
+          <p>Search YouTube music or add an illustrative track below.</p>
+          <Link className="btn btn-secondary" to="/search">
+            Search YouTube music
+          </Link>
         </section>
       )}
       <TrackList
         items={playlist.tracks.items}
-        actions={(item) => (
+        actions={(item, normalized) => (
           <>
+            {normalized &&
+              isYouTubeTrack(normalized) &&
+              isTrackPlayable(normalized) && (
+                <>
+                  <button
+                    className="icon-button"
+                    aria-label={'Play ' + normalized.title}
+                    onClick={() =>
+                      usePlayerStore.getState().playNow(normalized, {
+                        queue: playablePlaylistTracks,
+                        source: { type: 'playlist', label: playlist.name },
+                      })
+                    }
+                  >
+                    <Play size={16} />
+                  </button>
+                  <button
+                    className="icon-button"
+                    aria-label={'Start Vibe Session from ' + normalized.title}
+                    onClick={() => startSession(normalized)}
+                  >
+                    <AudioLines size={16} />
+                  </button>
+                </>
+              )}
             <button
               className="icon-button"
               aria-label={'Move up ' + (item.trackId?.title || 'track')}

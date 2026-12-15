@@ -20,7 +20,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:visual": "playwright test",
-    "test:e2e": "playwright test --config playwright.phase2.config.js"
+    "test:e2e": "playwright test --config playwright.phase2.config.js",
+    "test:phase3": "playwright test --config playwright.phase3.config.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

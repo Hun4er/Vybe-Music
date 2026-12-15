@@ -15,7 +15,39 @@ const schema = z.object({
     .url()
     .default('http://localhost:5173')
     .refine((value) => /^https?:\/\//.test(value), 'Use an HTTP origin'),
-  YOUTUBE_API_KEY: z.string().default(''),
+  YOUTUBE_API_KEY: z.string().trim().default(''),
+  YOUTUBE_API_BASE_URL: z
+    .url()
+    .default('https://www.googleapis.com/youtube/v3')
+    .refine((value) => {
+      try {
+        const parsed = new URL(value);
+        return (
+          parsed.protocol === 'https:' &&
+          parsed.hostname === 'www.googleapis.com'
+        );
+      } catch {
+        return false;
+      }
+    }, 'Use the official YouTube Data API v3 HTTPS URL'),
+  YOUTUBE_SEARCH_CACHE_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(30)
+    .max(3600)
+    .default(600),
+  YOUTUBE_REQUEST_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .min(1000)
+    .max(30000)
+    .default(10000),
+  YOUTUBE_SEARCH_MAX_RESULTS: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(20)
+    .default(20),
   JWT_ACCESS_SECRET: z.preprocess(
     (value) => (value === '' ? undefined : value),
     z

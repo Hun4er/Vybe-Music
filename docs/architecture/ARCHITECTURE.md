@@ -1,5 +1,13 @@
 # Architecture
 
+## Phase 3 architecture
+
+Phase 3 integrates real music discovery and embedded playback while keeping discovery, playback orchestration, persistence, and future ML recommendations decoupled:
+
+- **Music discovery**: `SearchPage` → `GET /api/v1/music/search` → `musicService` → `YouTubeProvider` (`server/src/providers/youtube/`) with query normalization, TTL caching, in-flight deduplication, batched `videos.list` enrichment, and quota tracking. See [YouTube Integration](YOUTUBE_INTEGRATION.md).
+- **Global playback**: `GlobalPlayerShell` mounts one persistent `#vybe-youtube-player-host` inside `AppLayout`, driven by singleton `playerManager.js` and centralized `playerStore.js`, switching between Standard, Expanded, and Immersive presentation modes via CSS classes without remounting the iframe. See [Playback Architecture](PLAYBACK_ARCHITECTURE.md) and [Queue Management](QUEUE_MANAGEMENT.md).
+- **Persistence & events**: Authenticated users materialize YouTube tracks via `POST /api/v1/music/tracks/resolve` on save/playlist/session/playback actions (respecting 30-day metadata refresh) and emit bounded observed playback events (`play`, `pause`, `resume`, `skip`, `complete`) to `POST /api/v1/history/events`.
+
 ## Phase 2 architecture
 
 Routes now call strict Zod validation, bearer authentication, controllers, services and Mongoose models. `server/src/models/index.js` defines the eight related collections; `auth.service.js` owns identity/token lifecycle, and `resources.service.js` owns private music resources. See [database schemas](DATABASE_SCHEMA.md), [authentication](AUTHENTICATION.md) and [security](../security/SECURITY.md).

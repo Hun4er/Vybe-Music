@@ -1,13 +1,18 @@
 import { test, expect } from '@playwright/test';
 
-test('signup remains open while typing, editing and submitting incomplete names', async ({ page }) => {
+test('signup remains open while typing, editing and submitting incomplete names', async ({
+  page,
+}) => {
   const errors = [];
   const crashes = [];
   const submissions = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('crash', () => crashes.push('renderer crashed'));
   page.on('request', (request) => {
-    if (request.method() === 'POST' && request.url().includes('/auth/register')) {
+    if (
+      request.method() === 'POST' &&
+      request.url().includes('/auth/register')
+    ) {
       submissions.push(request.url());
     }
   });

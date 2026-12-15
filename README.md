@@ -4,13 +4,13 @@
 
 An AI-powered, vibe-first music discovery and recommendation platform focused on emotional continuity, acoustic similarity and immersive listening experiences.
 
-VYBE is a non-commercial research project. Phase 2 adds real accounts, private libraries, playlists, preferences and persistent vibe sessions to the approved Cinematic Immersive interface. **Recommendations and playback remain illustrative. History infrastructure accepts only internal development fixtures. There is no live music search, audio playback or AI inference.**
+VYBE is a non-commercial research project. Phase 3 integrates official YouTube Data API v3 search, persistent embedded YouTube IFrame Player playback, user-controlled queue management, three responsive presentation modes, real-track library/playlist/session persistence, and observed listening activity on top of the Phase 1/2 foundation. **No trained recommendation engine or AI scoring model exists yet; Stay in the Vibe and Go Deeper update session state only.**
 
 ## Quick start
 
 The seven approved screens are implemented as reusable React components. See [Phase 2 verification](docs/testing/PHASE_2_TEST_REPORT.md), [database design](docs/architecture/DATABASE_SCHEMA.md), [authentication](docs/architecture/AUTHENTICATION.md) and the [screen gallery](docs/design/screenshots/phase2/index.html).
 
-For local account API setup, configure MongoDB in `server/.env`, then run `node scripts/configure-auth.js` to generate a private signing secret without displaying it. MongoDB must support transactions (replica set or sharded deployment). Never paste secrets into client configuration.
+For local account and YouTube discovery setup, configure MongoDB and `YOUTUBE_API_KEY` in `server/.env`, then run `node scripts/configure-auth.js` to generate a private signing secret without displaying it. MongoDB must support transactions (replica set or sharded deployment). Never paste secrets into client configuration.
 
 Use Node.js 24 LTS and npm. On Windows PowerShell, use `npm.cmd` if execution policy blocks `npm.ps1`.
 
@@ -26,24 +26,28 @@ Copy `server/.env.example` to `server/.env` and `client/.env.example` to `client
 
 ## Commands
 
-| Command                  | Purpose                                                                          |
-| ------------------------ | -------------------------------------------------------------------------------- |
-| `npm install` / `npm ci` | Install both workspaces                                                          |
-| `npm run dev`            | Run frontend and backend                                                         |
-| `npm run dev:client`     | Run Vite independently                                                           |
-| `npm run dev:server`     | Run Express with Node watch mode                                                 |
-| `npm run lint`           | Check application and tooling JavaScript                                         |
-| `npm run test`           | Run frontend and API behavior tests                                              |
-| `npm run build`          | Build client into client/dist                                                    |
-| `npm run format:check`   | Check formatting                                                                 |
-| `npm run test:visual`    | Chromium responsive checks and screenshots                                       |
-| `npm run test:e2e`       | Real account/persistence flows and seven responsive pages using isolated MongoDB |
+| Command                  | Purpose                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `npm install` / `npm ci` | Install both workspaces                                                              |
+| `npm run dev`            | Run frontend and backend                                                             |
+| `npm run dev:client`     | Run Vite independently                                                               |
+| `npm run dev:server`     | Run Express with Node watch mode                                                     |
+| `npm run lint`           | Check application and tooling JavaScript                                             |
+| `npm run test`           | Run frontend and API behavior tests                                                  |
+| `npm run build`          | Build client into client/dist                                                        |
+| `npm run format:check`   | Check formatting                                                                     |
+| `npm run test:visual`    | Chromium responsive checks and screenshots                                           |
+| `npm run test:e2e`       | Real account/persistence flows and seven responsive pages using isolated MongoDB     |
+| `npm run test:phase3`    | Phase 3 YouTube discovery/playback/queue workflows and 10-viewport responsive checks |
 
 Before browser checks: `npx playwright install chromium`.
 
 ## Implemented
 
-- Responsive Home/Vibe Session plus Login, Registration, Profile, Library, Playlist, History and Settings. Only Search and Queue remain future-integration placeholders.
+- Responsive Home/Vibe Session, Search, Queue, Now Playing, Login, Registration, Profile, Library, Playlist, History, and Settings.
+- Official server-side YouTube Data API v3 search (`GET /api/v1/music/search`, `GET /api/v1/music/tracks/:provider/:externalId`) with query normalization, TTL caching, in-flight deduplication, batched `videos.list` enrichment, and quota tracking.
+- Single persistent YouTube IFrame Player (`GlobalPlayerShell` + `playerManager.js`) mounted across routes with Standard, Expanded, and Immersive presentation modes and enforced `>= 200×200px` visible unobstructed video compliance.
+- User-controlled playback queue (Play now, Play next, Add to queue, Remove, Reorder, Shuffle, Repeat off/queue/one) and authenticated real-track persistence across Saved Tracks, Playlists, Vibe Sessions, and observed Listening History.
 - Locally bundled Plus Jakarta Sans and artwork reused from the selected A1/A2 exports.
 - Separate Zustand authentication, player, session and UI stores; access token stays in memory, HTTP-only refresh cookie restores sign-in after reload.
 - Argon2id accounts, rotating refresh sessions, strict validation and private ownership; saved tracks, playlists, session lifecycle, profile/preferences and password changes persist in MongoDB.
@@ -77,7 +81,9 @@ Future recommendation work will evaluate emotional compatibility, acoustic simil
 
 ## Limitations
 
-- No real YouTube playback, API search, personalization, recommendation engine or production deployment.
+- No trained recommendation engine, acoustic feature extraction, Python ML service, or production deployment yet.
+- Live YouTube Data API v3 search requires configuring `YOUTUBE_API_KEY` in untracked `server/.env`; without it, search explicitly returns `503 PROVIDER_NOT_CONFIGURED`.
+- YouTube-controlled loading, ads, and browser autoplay policies apply; gapless playback, crossfade, and background audio-only playback are intentionally not implemented.
 - Guest exploration stays in memory; saving private resources requires sign-in. Persisted sessions restore their seed, name, mood and mode; simulated playback position/queue progress is not recorded.
 - Stateless access tokens can remain valid for up to 15 minutes after refresh-session revocation. Multi-tab concurrent refresh fails closed and may require sign-in again.
 - The approved image shows the top portion of A1/A2. Lower sections follow the original A exports; responsive layouts are checked at five viewport sizes.

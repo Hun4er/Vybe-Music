@@ -13,12 +13,19 @@ import { Feedback } from '../features/common/AccountUI.jsx';
 import { useAuthStore } from '../store/auth.store.js';
 import { libraryService } from '../services/library.service.js';
 import { trackService } from '../services/track.service.js';
+import { musicService } from '../services/music.service.js';
 import { apiMessage } from '../services/api.js';
+import { getTrackCreator, isYouTubeTrack } from '../utils/track.js';
 import { useNavigate } from 'react-router-dom';
 export function Session() {
   const { id } = useParams();
   const session = useSessionStore();
   const track = usePlayerStore((state) => state.currentTrack);
+  const setPresentationMode = usePlayerStore(
+    (state) => state.setPresentationMode,
+  );
+  const setNowPlayingOpen = usePlayerStore((state) => state.setNowPlayingOpen);
+  const yt = isYouTubeTrack(track);
   const start = useStartSession();
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
@@ -73,10 +80,55 @@ export function Session() {
         <>
           <div className="session-grid">
             <div className="listening-column">
-              <PlayerContainer />
+              {yt ? (
+                <section
+                  className="youtube-session-card account-panel"
+                  aria-label="Active YouTube Vibe Session track"
+                >
+                  <img src={track.artwork} alt="" />
+                  <div>
+                    <span className="eyebrow">YouTube · Active seed track</span>
+                    <h2>{track.title}</h2>
+                    <p className="secondary">{getTrackCreator(track)}</p>
+                    <p className="caption">
+                      Playback runs in the persistent YouTube player to keep
+                      audio and video synchronized across routes.
+                    </p>
+                    <div className="account-actions">
+                      <Button
+                        variant="primary"
+                        onClick={() => {
+                          setNowPlayingOpen(true);
+                          setPresentationMode('immersive');
+                        }}
+                      >
+                        Open Immersive Vibe
+                      </Button>
+                      <Button
+                        onClick={() => {
+                          setNowPlayingOpen(true);
+                          setPresentationMode('expanded');
+                        }}
+                      >
+                        Expanded video
+                      </Button>
+                      <Button
+                        onClick={() => {
+                          setPresentationMode('standard');
+                          setNowPlayingOpen(true);
+                        }}
+                      >
+                        Show Now Playing
+                      </Button>
+                    </div>
+                  </div>
+                </section>
+              ) : (
+                <PlayerContainer />
+              )}
               <div className="current-song">
                 <h2>{track?.title || 'Choose a track'}</h2>
-                <p>{track?.artist}</p>
+                <p>{getTrackCreator(track)}</p>
                 <button
                   className="btn btn-secondary save-track-button"
                   disabled={!track || savingTrack || savedTrack === track.id}
@@ -90,7 +142,9 @@ export function Session() {
                     setSavingTrack(true);
                     setTrackError('');
                     try {
-                      const record = await trackService.fixture(track.id);
+                      const record = yt
+                        ? await musicService.resolveTrack(track.externalId)
+                        : await trackService.fixture(track.id);
                       await libraryService.save(record._id);
                       setSavedTrack(track.id);
                     } catch (error) {
@@ -108,7 +162,7 @@ export function Session() {
                 Go Deeper means greater immersion, not necessarily a sadder
                 mood.{' '}
                 {session.persisted
-                  ? 'Your mode is saved; recommendations remain illustrative.'
+                  ? 'Your mode is saved; trained recommendations arrive in future phases.'
                   : 'These controls update demo state only.'}
               </p>
               <label className="session-mood">
@@ -132,8 +186,9 @@ export function Session() {
             <RecommendationQueue />
           </div>
           <p className="page-note">
-            YouTube embedded playback is planned. No audio is streamed or hosted
-            by this prototype.
+            {yt
+              ? 'Official YouTube embedded playback is active. VYBE does not host audio or compute live AI similarity scores yet.'
+              : 'YouTube embedded playback is available from Search. Fixture sessions remain illustrative.'}
           </p>
         </>
       )}

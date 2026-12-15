@@ -63,3 +63,23 @@ Mock recommendations, internal fixture history and simulated playback are labele
 ## Artwork
 
 23 image references were copied from the selected original exports into client/public/artwork. Provenance is recorded in client/src/data/artwork.json. The approved reference depicts warmer, more saturated art in places than the original export. Existing imagery was retained as requested; these are illustrative design assets, not verified official album covers. No image-generation or rejected-concept regeneration was performed.
+
+## Phase 3 UX reference & responsive player standards
+
+Spotify serves as the primary usability benchmark for search, playback controls, bottom playback bar, right-side Now Playing panel, queue management, context menus, mobile bottom navigation, and mobile mini-player expansion. VYBE retains its own Cinematic Immersive identity: `#0B0912` canvas, `#12101B` surfaces, `#1A1724` elevated containers, `#C084FC` / `#A855F7` purple accents, and Plus Jakarta Sans typography.
+
+### Presentation modes and YouTube compliance
+
+A single persistent YouTube IFrame player renders inside `GlobalPlayerShell` across three CSS-driven presentation modes without remounting or reparenting the iframe:
+
+1. **Standard listening (`standard`)**: On wide desktop (`>= 1200px`), a 380px right-side Now Playing panel holds an unobstructed `16:9` embedded player (`>= 348×196px` or `>= 356×200px` with `min-height: 200px`) above track details, Vibe Session mode controls, and the upcoming queue. On smaller screens (`< 1200px`), opening Now Playing presents a docked/full-sheet compliant visible player.
+2. **Expanded video (`expanded`)**: Theater-sized `16:9` visible player (`max-width: 960px`) paired with track metadata, playback controls, and queue access.
+3. **Immersive Vibe (`immersive`)**: Atmospheric VYBE backdrop using existing purple/dark tokens, prominent `16:9` visible player, Vibe Session metadata, Stay in the Vibe / Go Deeper controls, and upcoming queue.
+
+No UI overlays, badges, or controls may cover the YouTube iframe. If the user collapses or closes the Now Playing surface in a viewport where no compliant visible `>= 200×200px` player remains displayed, playback pauses immediately with a clear policy notice.
+
+### Responsive navigation and playback bar
+
+- **Desktop (`>= 900px`)**: Left 88px rail, sticky topbar, optional right Now Playing panel (`>= 1200px`), and three-zone bottom playback bar (`now-track`, `transport + ProgressSlider`, `extras` with Queue, Volume/Mute, Now Playing, Expanded, Immersive).
+- **Tablet (`768px–899px`)**: Compact left rail, responsive grids, balanced bottom playback bar with Now Playing and Queue triggers, and full-sheet/docked Now Playing view.
+- **Mobile (`< 768px`)**: Fixed bottom navigation (`Discover`, `Search`, `Library`, `Profile`) paired with a compact mini-player anchored above it, safe-area inset padding, bottom-sheet context menus, and expandable Now Playing view preserving a visible `>= 200×200px` video player. Existing mobile drawer navigation remains accessible from the topbar menu button.

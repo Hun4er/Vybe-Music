@@ -3,6 +3,9 @@ import { AppLayout } from '../components/layout/AppLayout.jsx';
 import { Home } from '../pages/Home.jsx';
 import { Session } from '../pages/Session.jsx';
 import { Placeholder } from '../pages/Placeholder.jsx';
+import { SearchPage } from '../pages/SearchPage.jsx';
+import { QueuePage } from '../pages/QueuePage.jsx';
+import { NowPlayingPage } from '../pages/NowPlayingPage.jsx';
 import { LoginPage } from '../pages/LoginPage.jsx';
 import { RegisterPage } from '../pages/RegisterPage.jsx';
 import { ProfilePage } from '../pages/ProfilePage.jsx';
@@ -21,6 +24,9 @@ export function AppRoutes() {
       </Route>
       <Route element={<AppLayout />}>
         <Route index element={<Home />} />
+        <Route path="search" element={<SearchPage />} />
+        <Route path="queue" element={<QueuePage />} />
+        <Route path="now-playing" element={<NowPlayingPage />} />
         <Route path="session" element={<Session />} />
         <Route element={<ProtectedRoute />}>
           <Route path="session/:id" element={<Session />} />
@@ -30,9 +36,7 @@ export function AppRoutes() {
           <Route path="profile" element={<ProfilePage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
-        {['search', 'queue', '*'].map((path) => (
-          <Route key={path} path={path} element={<Placeholder />} />
-        ))}
+        <Route path="*" element={<Placeholder />} />
       </Route>
     </Routes>
   );

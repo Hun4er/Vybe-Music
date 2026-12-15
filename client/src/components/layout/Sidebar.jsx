@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom';
 import {
   AudioLines,
   Home,
+  Search,
   Bookmark,
   X,
   Settings,
@@ -33,6 +34,7 @@ export function Sidebar() {
         <nav aria-label="Primary navigation">
           {[
             ['/', Home, 'Discover'],
+            ['/search', Search, 'Search'],
             ['/session', AudioLines, 'Your Sessions'],
             ['/library', Bookmark, 'Saved'],
             ['/history', History, 'History'],

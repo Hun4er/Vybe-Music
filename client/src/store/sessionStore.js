@@ -4,13 +4,16 @@ import { apiMessage } from '../services/api.js';
 import { useAuthStore } from './auth.store.js';
 import { trackService } from '../services/track.service.js';
 import { tracks, recentTracks } from '../data/mockMusic.js';
-import { usePlayerStore } from './playerStore.js';
+import { usePlayerStore, registerSessionContextGetter } from './playerStore.js';
+import { musicService } from '../services/music.service.js';
+import { isYouTubeTrack, normalizeClientTrack } from '../utils/track.js';
 let operation = 0;
 const fixtureTracks = [...tracks, ...recentTracks];
 export const initialSession = {
   id: 'demo-evening-drift',
   name: 'Evening Drift',
   seedTrackId: 'sunset-lover',
+  seedTrack: null,
   mode: 'stay',
   status: 'active',
   progression: 'Warm flow',
@@ -36,9 +39,9 @@ export const useSessionStore = create((set, get) => ({
     operation++;
     set(initialSession);
   },
-  start: (seedTrackId = 'sunset-lover') => {
+  start: (seedTrackId = 'sunset-lover', seedTrack = null) => {
     operation++;
-    set({ ...initialSession, seedTrackId });
+    set({ ...initialSession, seedTrackId, seedTrack });
   },
   rename: (name) => {
     if (name.trim()) {
@@ -96,13 +99,23 @@ export const useSessionStore = create((set, get) => ({
       if (version !== operation || useAuthStore.getState().user?.id !== userId)
         return;
       set({ ...fromRecord(record), busy: false });
-      const seed =
-        fixtureTracks.find(
-          (track) => track.id === record.seedTrackId?.externalId,
-        ) || tracks[0];
-      usePlayerStore
-        .getState()
-        .loadQueue([seed, ...tracks.filter((track) => track.id !== seed.id)]);
+      const rawSeed = record.seedTrackId;
+      let seed = null;
+      if (rawSeed && rawSeed.sourceProvider === 'youtube') {
+        seed = normalizeClientTrack(rawSeed);
+        usePlayerStore.getState().loadQueue([seed], 0, {
+          autoplay: false,
+          source: { type: 'session', label: record.name },
+        });
+      } else {
+        seed =
+          fixtureTracks.find((track) => track.id === rawSeed?.externalId) ||
+          tracks[0];
+        usePlayerStore
+          .getState()
+          .loadQueue([seed, ...tracks.filter((track) => track.id !== seed.id)]);
+      }
+      set({ seedTrack: seed });
     } catch (error) {
       if (version === operation && useAuthStore.getState().user?.id === userId)
         set({ busy: false, error: apiMessage(error) });
@@ -111,9 +124,16 @@ export const useSessionStore = create((set, get) => ({
   createPersistent: () => {
     const state = get();
     return state.mutate(async () => {
-      const seed = fixtureTracks.some((track) => track.id === state.seedTrackId)
-        ? await trackService.fixture(state.seedTrackId)
-        : null;
+      let seed = null;
+      if (isYouTubeTrack(state.seedTrack)) {
+        seed = state.seedTrack.dbId
+          ? { _id: state.seedTrack.dbId }
+          : await musicService.resolveTrack(state.seedTrack.externalId);
+      } else if (
+        fixtureTracks.some((track) => track.id === state.seedTrackId)
+      ) {
+        seed = await trackService.fixture(state.seedTrackId);
+      }
       return sessionService.create({
         name: state.name,
         recommendationMode: state.mode,
@@ -124,6 +144,10 @@ export const useSessionStore = create((set, get) => ({
   },
   resume: () => get().mutate(() => sessionService.resume(get().id)),
 }));
+registerSessionContextGetter(() => {
+  const s = useSessionStore.getState();
+  return s.persisted && s.status === 'active' ? s.id : null;
+});
 // The music state owns cleanup; authentication transport stays domain-independent.
 useAuthStore.subscribe((current, previous) => {
   if (previous.user?.id && current.user?.id !== previous.user.id) {
