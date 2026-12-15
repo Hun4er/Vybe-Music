@@ -577,4 +577,180 @@ describe('Audio-first hybrid playback architecture', () => {
       vi.useRealTimers();
     }
   });
+
+  it('continues independent HTML5 audio across visibilitychange, window blur, and GlobalPlayerShell unmount', async () => {
+    const audioDriver = createFakeAudioDriver();
+    audioEngine.setTestAudioFactory(audioDriver.factory);
+
+    const originalHidden = Object.getOwnPropertyDescriptor(document, 'hidden');
+    try {
+      const view = render(
+        <MemoryRouter>
+          <GlobalPlayerShell />
+        </MemoryRouter>,
+      );
+
+      await act(async () => {
+        usePlayerStore.getState().playNow(audioOnlyTrack);
+      });
+      expect(usePlayerStore.getState().status).toBe('playing');
+
+      Object.defineProperty(document, 'hidden', {
+        configurable: true,
+        value: true,
+      });
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.dispatchEvent(new Event('blur'));
+      });
+      // Unmount shell (e.g., navigating to /login outside AppLayout).
+      view.unmount();
+
+      expect(audioDriver.instances[0].pause).not.toHaveBeenCalled();
+      expect(usePlayerStore.getState().status).toBe('playing');
+
+      // Advance audio time while hidden, then return to tab with fresh shell.
+      audioDriver.instances[0].currentTime = 6;
+      Object.defineProperty(document, 'hidden', {
+        configurable: true,
+        value: false,
+      });
+      render(
+        <MemoryRouter>
+          <GlobalPlayerShell />
+        </MemoryRouter>,
+      );
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+
+      expect(usePlayerStore.getState().status).toBe('playing');
+      expect(usePlayerStore.getState().position).toBe(6);
+    } finally {
+      if (originalHidden) {
+        Object.defineProperty(document, 'hidden', originalHidden);
+      } else {
+        delete document.hidden;
+      }
+    }
+  });
+
+  it('synchronizes full Media Session API metadata, playbackState, position state, and transport handlers', async () => {
+    const audioDriver = createFakeAudioDriver();
+    audioEngine.setTestAudioFactory(audioDriver.factory);
+
+    const handlers = new Map();
+    const setPositionState = vi.fn();
+    const mockMediaSession = {
+      metadata: null,
+      playbackState: 'none',
+      setPositionState,
+      setActionHandler: vi.fn((action, fn) => {
+        handlers.set(action, fn);
+      }),
+    };
+    const originalMediaSession = Object.getOwnPropertyDescriptor(
+      navigator,
+      'mediaSession',
+    );
+    const originalMediaMetadata = window.MediaMetadata;
+
+    class MockMediaMetadata {
+      constructor(init) {
+        Object.assign(this, init);
+      }
+    }
+
+    try {
+      Object.defineProperty(navigator, 'mediaSession', {
+        configurable: true,
+        value: mockMediaSession,
+      });
+      window.MediaMetadata = MockMediaMetadata;
+
+      await act(async () => {
+        usePlayerStore.getState().playNow(audioOnlyTrack);
+      });
+
+      expect(mockMediaSession.metadata).toMatchObject({
+        title: 'Midnight Pulse',
+        artist: 'VYBE Research Synth',
+        album: 'VYBE Music',
+      });
+      expect(mockMediaSession.metadata.artwork[0].src).toMatch(/^https?:\/\//);
+      expect(mockMediaSession.playbackState).toBe('playing');
+      expect(setPositionState).toHaveBeenCalledWith({
+        duration: 16,
+        playbackRate: 1,
+        position: 0,
+      });
+
+      act(() => {
+        handlers.get('seekto')({ seekTime: 8 });
+      });
+      expect(usePlayerStore.getState().position).toBe(8);
+      expect(setPositionState).toHaveBeenLastCalledWith({
+        duration: 16,
+        playbackRate: 1,
+        position: 8,
+      });
+
+      act(() => {
+        handlers.get('seekforward')({ seekOffset: 3 });
+      });
+      expect(usePlayerStore.getState().position).toBe(11);
+
+      act(() => {
+        handlers.get('seekbackward')({ seekOffset: 3 });
+      });
+      expect(usePlayerStore.getState().position).toBe(8);
+
+      act(() => {
+        handlers.get('pause')();
+      });
+      expect(usePlayerStore.getState().status).toBe('paused');
+      expect(mockMediaSession.playbackState).toBe('paused');
+
+      await act(async () => {
+        handlers.get('play')();
+      });
+      expect(usePlayerStore.getState().status).toBe('playing');
+
+      act(() => {
+        usePlayerStore.getState().reset();
+      });
+      expect(mockMediaSession.metadata).toBeNull();
+      expect(mockMediaSession.playbackState).toBe('none');
+    } finally {
+      if (originalMediaSession) {
+        Object.defineProperty(navigator, 'mediaSession', originalMediaSession);
+      } else {
+        delete navigator.mediaSession;
+      }
+      if (originalMediaMetadata) {
+        window.MediaMetadata = originalMediaMetadata;
+      } else {
+        delete window.MediaMetadata;
+      }
+    }
+  });
+
+  it('pauses YouTube video on GlobalPlayerShell unmount to enforce visibility compliance', async () => {
+    const ytDriver = createFakeYtDriver();
+    playerManager.setTestDriver(ytDriver.FakePlayer);
+
+    const view = render(
+      <MemoryRouter>
+        <GlobalPlayerShell />
+      </MemoryRouter>,
+    );
+
+    await act(async () => {
+      usePlayerStore.getState().playNow(ytTrackA);
+      await new Promise((r) => setTimeout(r, 20));
+    });
+
+    view.unmount();
+    expect(ytDriver.instances[0].pauseVideo).toHaveBeenCalled();
+  });
 });

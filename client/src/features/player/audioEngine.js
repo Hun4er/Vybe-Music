@@ -42,7 +42,7 @@ function createAudioEngine() {
       audio = testAudioFactory();
     } else if (typeof Audio !== 'undefined') {
       audio = new Audio();
-      audio.preload = 'metadata';
+      audio.preload = 'auto';
     } else {
       return null;
     }
@@ -244,44 +244,103 @@ function createAudioEngine() {
     return Number.isFinite(d) && d > 0 ? d : 0;
   }
 
-  function updateMediaSession(track, handlers = {}) {
+  function resolveArtworkUrl(artwork) {
+    if (!artwork) return null;
+    if (typeof window === 'undefined' || !window.location?.origin) {
+      return artwork;
+    }
+    try {
+      return new URL(artwork, window.location.origin).href;
+    } catch {
+      return artwork;
+    }
+  }
+
+  function safeSetActionHandler(action, handler) {
+    try {
+      navigator.mediaSession.setActionHandler?.(action, handler || null);
+    } catch {
+      /* Browser may not support every Media Session action type */
+    }
+  }
+
+  function setMediaSessionPlaybackState(playbackState) {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) {
       return;
     }
     try {
+      navigator.mediaSession.playbackState = playbackState;
+    } catch {
+      /* Media Session playbackState unsupported */
+    }
+  }
+
+  function updateMediaSessionPosition({
+    duration,
+    position,
+    playbackRate = 1,
+  } = {}) {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) {
+      return;
+    }
+    if (
+      typeof navigator.mediaSession.setPositionState !== 'function' ||
+      !Number.isFinite(duration) ||
+      duration <= 0 ||
+      !Number.isFinite(position)
+    ) {
+      return;
+    }
+    try {
+      navigator.mediaSession.setPositionState({
+        duration,
+        playbackRate:
+          Number.isFinite(playbackRate) && playbackRate > 0 ? playbackRate : 1,
+        position: Math.max(0, Math.min(duration, position)),
+      });
+    } catch {
+      /* Ignore position state errors on restricted platforms */
+    }
+  }
+
+  function updateMediaSession(track, handlers = {}) {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) {
+      return;
+    }
+    const actions = [
+      ['play', handlers.onPlay],
+      ['pause', handlers.onPause],
+      ['previoustrack', handlers.onPrevious],
+      ['nexttrack', handlers.onNext],
+      ['seekto', handlers.onSeekTo],
+      ['seekbackward', handlers.onSeekBackward],
+      ['seekforward', handlers.onSeekForward],
+      ['stop', handlers.onStop],
+    ];
+    try {
       if (!track) {
         navigator.mediaSession.metadata = null;
+        setMediaSessionPlaybackState('none');
+        for (const [action] of actions) safeSetActionHandler(action, null);
         return;
       }
       if (
         typeof window !== 'undefined' &&
         typeof window.MediaMetadata === 'function'
       ) {
+        const resolvedArt = resolveArtworkUrl(track.artwork);
         navigator.mediaSession.metadata = new window.MediaMetadata({
           title: track.title || '',
           artist: track.artist || track.channelTitle || '',
           album: track.album || 'VYBE Music',
-          artwork: track.artwork
-            ? [{ src: track.artwork, sizes: '512x512', type: 'image/jpeg' }]
+          artwork: resolvedArt
+            ? [{ src: resolvedArt, sizes: '512x512', type: 'image/jpeg' }]
             : [],
         });
       }
-      navigator.mediaSession.setActionHandler?.(
-        'play',
-        handlers.onPlay || null,
-      );
-      navigator.mediaSession.setActionHandler?.(
-        'pause',
-        handlers.onPause || null,
-      );
-      navigator.mediaSession.setActionHandler?.(
-        'previoustrack',
-        handlers.onPrevious || null,
-      );
-      navigator.mediaSession.setActionHandler?.(
-        'nexttrack',
-        handlers.onNext || null,
-      );
+      for (const [action, fn] of actions) {
+        safeSetActionHandler(action, fn);
+      }
     } catch {
       /* Media Session unsupported in restricted contexts */
     }
@@ -315,6 +374,8 @@ function createAudioEngine() {
     getObservedListeningSeconds,
     resetListeningDuration,
     updateMediaSession,
+    setMediaSessionPlaybackState,
+    updateMediaSessionPosition,
     destroy,
     setTestAudioFactory: (factory) => {
       testAudioFactory = factory;

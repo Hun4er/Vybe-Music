@@ -128,6 +128,10 @@ function createPlaybackManager() {
     videoEngine.pause();
   }
 
+  function pauseVideo() {
+    videoEngine.pause();
+  }
+
   function seekTo(seconds) {
     if (activeEngine === 'audio') audioEngine.seekTo(seconds);
     else if (activeEngine === 'video') videoEngine.seekTo(seconds, true);
@@ -197,6 +201,7 @@ function createPlaybackManager() {
     switchMode,
     play,
     pause,
+    pauseVideo,
     seekTo,
     setVolume,
     setMuted,
@@ -205,6 +210,8 @@ function createPlaybackManager() {
     getObservedListeningSeconds,
     resetListeningDuration,
     updateMediaSession: audioEngine.updateMediaSession,
+    setMediaSessionPlaybackState: audioEngine.setMediaSessionPlaybackState,
+    updateMediaSessionPosition: audioEngine.updateMediaSessionPosition,
     getActiveEngine: () => activeEngine,
     clearActiveEngine: () => {
       pause();

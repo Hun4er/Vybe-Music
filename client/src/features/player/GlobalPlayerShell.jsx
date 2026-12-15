@@ -92,7 +92,30 @@ export function GlobalPlayerShell() {
     }
   }, [isVideoMode, currentTrack?.id]);
 
-  useEffect(() => () => playbackManager.pause(), []);
+  // Unmounting the shell only pauses YouTube video (visibility compliance);
+  // independent HTML5 audio continues playing uninterrupted across routes.
+  useEffect(() => () => playbackManager.pauseVideo(), []);
+
+  // Never pause playback when the tab hides; resync slider immediately on return.
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const handleVisibilityChange = () => {
+      if (document.hidden) return;
+      const store = usePlayerStore.getState();
+      if (
+        isRealPlayableTrack(store.currentTrack) &&
+        store.status === 'playing'
+      ) {
+        store.onPositionTick(
+          playbackManager.getCurrentTime(),
+          playbackManager.getDuration(),
+        );
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () =>
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
 
   // Single centralized playback position ticker.
   useEffect(() => {

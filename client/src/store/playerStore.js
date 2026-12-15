@@ -117,6 +117,42 @@ async function emitListeningEvent(
   }
 }
 
+function syncMediaSessionForTrack(track, get) {
+  if (!track || !isRealPlayableTrack(track)) {
+    playbackManager.updateMediaSession(null);
+    return;
+  }
+  playbackManager.updateMediaSession(track, {
+    onPlay: () => {
+      const state = get();
+      if (state.status !== 'playing' && state.status !== 'buffering') {
+        state.toggle();
+      }
+    },
+    onPause: () => get().pause(),
+    onPrevious: () => get().previous(),
+    onNext: () => get().next(),
+    onSeekTo: (details) => {
+      if (Number.isFinite(details?.seekTime)) {
+        get().seek(details.seekTime);
+      }
+    },
+    onSeekBackward: (details) => {
+      const offset = Number.isFinite(details?.seekOffset)
+        ? details.seekOffset
+        : 10;
+      get().seek(Math.max(0, get().position - offset));
+    },
+    onSeekForward: (details) => {
+      const offset = Number.isFinite(details?.seekOffset)
+        ? details.seekOffset
+        : 10;
+      get().seek(get().position + offset);
+    },
+    onStop: () => get().pause(),
+  });
+}
+
 const initialQueue = tracks.map(withQueueId);
 const initial = {
   currentTrack: initialQueue[0],
@@ -154,6 +190,7 @@ export const usePlayerStore = create((set, get) => ({
     playbackManager.clearActiveEngine();
     playbackManager.resetListeningDuration();
     playbackManager.updateMediaSession(null);
+    playbackManager.setMediaSessionPlaybackState('none');
     const freshQueue = tracks.map(withQueueId);
     set({
       ...initial,
@@ -295,6 +332,7 @@ export const usePlayerStore = create((set, get) => ({
         ? ''
         : 'Switched back to authorized audio playback.',
     });
+    syncMediaSessionForTrack(track, get);
     return true;
   },
 
@@ -410,12 +448,7 @@ export const usePlayerStore = create((set, get) => ({
     playbackManager.setVolume(state.volume);
     playbackManager.setMuted(state.muted);
     playbackManager.loadTrack(track, { mode, autoplay });
-    playbackManager.updateMediaSession(track, {
-      onPlay: () => get().toggle(),
-      onPause: () => get().pause(),
-      onPrevious: () => get().previous(),
-      onNext: () => get().next(),
-    });
+    syncMediaSessionForTrack(track, get);
   },
 
   loadQueue: (rawQueue, index = 0, options = {}) => {
@@ -425,6 +458,7 @@ export const usePlayerStore = create((set, get) => ({
       playbackManager.clearActiveEngine();
       playbackManager.resetListeningDuration();
       playbackManager.updateMediaSession(null);
+      playbackManager.setMediaSessionPlaybackState('none');
       return set({
         queue: [],
         originalQueue: [],
@@ -513,12 +547,7 @@ export const usePlayerStore = create((set, get) => ({
     playbackManager.setVolume(get().volume);
     playbackManager.setMuted(get().muted);
     playbackManager.loadTrack(active, { mode, autoplay });
-    playbackManager.updateMediaSession(active, {
-      onPlay: () => get().toggle(),
-      onPause: () => get().pause(),
-      onPrevious: () => get().previous(),
-      onNext: () => get().next(),
-    });
+    syncMediaSessionForTrack(active, get);
   },
 
   playNow: (rawTrack, options = {}) => {
@@ -764,6 +793,7 @@ export const usePlayerStore = create((set, get) => ({
     const state = get();
     if (isRealPlayableTrack(state.currentTrack)) {
       playbackManager.pause();
+      playbackManager.setMediaSessionPlaybackState('paused');
     }
     set({ status: 'paused' });
   },
@@ -807,6 +837,10 @@ export const usePlayerStore = create((set, get) => ({
     const clamped = Math.max(0, Math.min(state.duration || 0, position));
     if (isRealPlayableTrack(state.currentTrack)) {
       playbackManager.seekTo(clamped);
+      playbackManager.updateMediaSessionPosition({
+        duration: state.duration,
+        position: clamped,
+      });
     }
     set({ position: clamped });
   },
@@ -877,6 +911,8 @@ export const usePlayerStore = create((set, get) => ({
         consecutiveFailures: 0,
         hasStartedCurrentInstance: true,
       });
+      playbackManager.setMediaSessionPlaybackState('playing');
+      playbackManager.updateMediaSessionPosition({ duration, position });
       if (shouldEmit) {
         void emitListeningEvent(
           isFirstPlay ? 'play' : 'resume',
@@ -893,6 +929,8 @@ export const usePlayerStore = create((set, get) => ({
       const shouldEmit =
         state.status === 'playing' && state.hasStartedCurrentInstance;
       set({ status: 'paused', position, duration });
+      playbackManager.setMediaSessionPlaybackState('paused');
+      playbackManager.updateMediaSessionPosition({ duration, position });
       if (shouldEmit) {
         void emitListeningEvent(
           'pause',
@@ -912,6 +950,7 @@ export const usePlayerStore = create((set, get) => ({
 
     if (nextStatus === 'ended') {
       if (state.completedInstanceId === state.playbackInstanceId) return;
+      playbackManager.setMediaSessionPlaybackState('paused');
       set({
         status: 'ended',
         position: duration,
@@ -998,3 +1037,13 @@ export const usePlayerStore = create((set, get) => ({
     }
   },
 }));
+
+playbackManager.setCallbacks({
+  onReady: (engine) => usePlayerStore.getState().onPlayerReady(engine),
+  onStateChange: (nextStatus, meta, sourceEngine) =>
+    usePlayerStore
+      .getState()
+      .onPlayerStateChange(nextStatus, meta, sourceEngine),
+  onError: (err, sourceEngine) =>
+    usePlayerStore.getState().onPlayerError(err, sourceEngine),
+});

@@ -138,6 +138,44 @@ test('Audio-first listening, background route continuity, and Audio <-> Video sw
     page.getByRole('button', { name: 'Pause', exact: true }),
   ).toBeVisible();
 
+  // Navigate to Queue, resize across desktop/tablet/mobile, simulate tab visibilitychange,
+  // and navigate to /login (outside AppLayout) and back without stopping independent audio.
+  await page.getByRole('link', { name: 'View upcoming music' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Playback queue' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true }),
+  ).toBeVisible();
+
+  for (const [width, height] of [
+    [768, 1024],
+    [390, 844],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(
+      page.getByRole('button', { name: 'Pause', exact: true }),
+    ).toBeVisible();
+  }
+
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Welcome back' }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'VYBE', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Search', exact: true }).click();
+
   // Play Hybrid Switch Demo track -> defaults to Audio, supports Switch to video & Switch to audio.
   await page
     .getByRole('button', { name: 'Play Evening Horizon (Hybrid Switch Demo)' })

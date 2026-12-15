@@ -13,10 +13,12 @@ playerStore.js (playbackMode: 'audio' | 'video', activeEngine: 'audio' | 'video'
 
 ## Audio Engine (`client/src/features/player/audioEngine.js`)
 
-- Uses `new Audio()` (`preload="metadata"`) for independently authorized audio streams (`client/public/audio/*.wav` CC0 local development tracks; ready for approved Jamendo/Audius streams).
-- Integrates `navigator.mediaSession` metadata and transport handlers (`play`, `pause`, `previoustrack`, `nexttrack`) where supported.
-- Closing the Now Playing panel during independent audio playback collapses the panel to expand browsing area **without** pausing audio and **without** any YouTube visibility notice.
+- Uses a persistent singleton `new Audio()` (`preload="auto"`) decoupled from React route and UI shell lifecycles.
+- Delivers uninterrupted playback across browser tab switches, window minimizes, SPA route navigation (including auth routes outside `AppLayout`), closing the Now Playing panel, search, library/playlist browsing, browser resizing, responsive layout transitions, and mobile lock screens where supported by the browser/OS.
+- Never pauses independent audio on `visibilitychange`, `document.hidden`, window blur, or `GlobalPlayerShell` unmount (`GlobalPlayerShell` calls `playbackManager.pauseVideo()` on unmount so only visible-required YouTube playback pauses when hidden). On tab return (`!document.hidden`), `GlobalPlayerShell` immediately resynchronizes slider position from `playbackManager.getCurrentTime()`.
+- Full `navigator.mediaSession` integration (`MediaMetadata` with resolved absolute artwork URLs, `playbackState` synced to `'playing' | 'paused' | 'none'`, `setPositionState`, and handlers for `play`, `pause`, `previoustrack`, `nexttrack`, `seekto`, `seekbackward`, `seekforward`, and `stop`) enables OS/browser media keys and lock-screen transport controls.
 - Browser autoplay restrictions (`NotAllowedError`) are surfaced cleanly without fabricating playing states.
+- **Limitation on YouTube-only tracks:** Official embedded YouTube video playback cannot operate audio-only or remain hidden (`videoEngine` pauses cleanly if the visible player cannot be kept visible, and mobile/browser background tab policies may throttle embedded video iframes outside VYBE's control).
 
 ## Video Engine (`client/src/features/player/videoEngine.js` & `playerManager.js`)
 
