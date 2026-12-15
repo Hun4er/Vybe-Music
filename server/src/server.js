@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { parseEnv } from './config/env.js';
 import { createDatabase } from './config/database.js';
 import { createApp } from './app.js';
+import { startHttpServer } from './httpServer.js';
 dotenv.config({
   path: fileURLToPath(new URL('../.env', import.meta.url)),
   quiet: true,
@@ -30,12 +31,10 @@ const connecting = database
     ),
   );
 const app = createApp({ config, database });
-const server = app.listen(config.PORT, () =>
-  console.info('VYBE API listening on port ' + config.PORT),
-);
-server.on('error', () => {
-  console.error('HTTP server could not start; check port availability.');
-  shutdown(1);
+const server = startHttpServer({
+  app,
+  port: config.PORT,
+  onError: () => shutdown(1),
 });
 let closing = false;
 async function shutdown(code = 0) {

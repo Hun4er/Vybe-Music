@@ -46,6 +46,50 @@ Codes/status: NOT_FOUND 404; INVALID_JSON 400; ORIGIN_NOT_ALLOWED 403; PAYLOAD_T
 
 API limit: 120 requests/minute/IP. JSON body limit: 16KB. Only CLIENT_URL is allowed as a browser origin; non-browser requests without Origin remain permitted. CORS is not authentication.
 
-## Planned, not implemented
+## Phase 2 implemented backend
 
-YouTube search, playback metadata, authentication, session persistence and recommendation endpoints. The research contract is a proposal in ../research/RECOMMENDATION_ENGINE.md, not an available endpoint.
+Account routes mount when JWT_ACCESS_SECRET is configured. Every body/query/parameter schema rejects unexpected fields. Resource IDs are ObjectIds. Successful reads/updates return `{success:true,data:...}`; deletes/logout/password changes return 204 with no body. List data is `{items,page,limit,total,hasMore}`; page defaults to 1 and limit to 20 (maximum 50). See server/src/validation/schemas.js for the executable contracts.
+
+Authentication: **B** means Bearer access token; **C** means configured Origin plus signed CSRF header and cookie; **R** means refresh cookie. POST bodies are JSON, including `{}` for actions. Cookies use HTTP-only, SameSite=Strict, production Secure; see AUTHENTICATION.md.
+
+| Endpoint                               | Auth                           | Body / query                                                   | Success                                      |
+| -------------------------------------- | ------------------------------ | -------------------------------------------------------------- | -------------------------------------------- |
+| GET /auth/csrf                         | public, trusted browser origin | none                                                           | 200 data.csrfToken; sets CSRF cookie         |
+| POST /tracks/fixtures                  | B                              | externalId from the server fixture allowlist                   | 201 development fixture track; idempotent    |
+| POST /auth/register                    | C                              | displayName, email, password, confirmPassword                  | 201 user+accessToken; sets refresh cookie    |
+| POST /auth/login                       | C                              | email, password                                                | 200 user+accessToken; sets refresh cookie    |
+| POST /auth/refresh                     | C+R                            | empty                                                          | 200 user+accessToken; rotates refresh cookie |
+| POST /auth/logout                      | C                              | empty                                                          | 204 revoke current family and clear cookie   |
+| POST /auth/logout-all                  | C+B                            | empty                                                          | 204 revoke all families and clear cookie     |
+| GET /auth/me, /users/me                | B                              | none                                                           | 200 public user projection                   |
+| PATCH /users/me                        | B                              | displayName                                                    | 200 public user projection                   |
+| GET /users/me/preferences              | B                              | none                                                           | 200 preferences                              |
+| PATCH /users/me/preferences            | B                              | optional languages, moods, genres, defaultMode, allowExplicit  | 200 preferences                              |
+| PATCH /users/me/password               | B                              | currentPassword, password, confirmPassword                     | 204; revoke other families                   |
+| POST /sessions                         | B                              | optional name, seedTrackId, selectedMood, recommendationMode   | 201 session                                  |
+| GET /sessions                          | B                              | page, limit, optional saved=true                               | 200 page                                     |
+| GET /sessions/:id                      | B                              | none                                                           | 200 session                                  |
+| PATCH /sessions/:id                    | B                              | optional name, selectedMood, recommendationMode, status=paused | 200 session                                  |
+| POST /sessions/:id/save, /resume, /end | B                              | empty                                                          | 200 session                                  |
+| DELETE /sessions/:id                   | B                              | none                                                           | 204; detach history references               |
+| GET /library/saved-tracks              | B                              | page, limit                                                    | 200 page with populated tracks               |
+| POST /library/saved-tracks             | B                              | trackId                                                        | 201 saved record; duplicate is idempotent    |
+| DELETE /library/saved-tracks/:trackId  | B                              | none                                                           | 204 idempotent                               |
+| POST /playlists                        | B                              | name, optional description                                     | 201 private playlist                         |
+| GET /playlists                         | B                              | page, limit                                                    | 200 page                                     |
+| GET /playlists/:id                     | B                              | page, limit                                                    | 200 playlist, revision and tracks page       |
+| PATCH /playlists/:id                   | B                              | optional name, description                                     | 200 playlist                                 |
+| DELETE /playlists/:id                  | B                              | none                                                           | 204; delete child items atomically           |
+| POST /playlists/:id/tracks             | B                              | trackId                                                        | 201 item; duplicates reuse existing item     |
+| DELETE /playlists/:id/tracks/:itemId   | B                              | none                                                           | 204; positions compacted                     |
+| PATCH /playlists/:id/tracks/reorder    | B                              | itemId, zero-based position, last-read revision                | 200 new revision                             |
+| GET /history                           | B                              | page, limit                                                    | 200 fixture-event page with track/session    |
+| DELETE /history                        | B                              | none                                                           | 204; sessions retained                       |
+
+User response fields: id, displayName, email, role, preferences, createdAt. No password hashes or refresh tokens are returned. Model resources contain their documented fields, ObjectId strings, timestamps and version; no authentication fields are populated into them. Missing referenced tracks populate as null; frontend integration must render an unavailable-track state.
+
+Errors: VALIDATION_ERROR 400, UNAUTHENTICATED/INVALID_CREDENTIALS 401, CSRF_FAILED/ORIGIN_NOT_ALLOWED 403, NOT_FOUND 404 (also foreign private resources), REGISTRATION_UNAVAILABLE/CONFLICT/INVALID_TRANSITION/STALE_PLAYLIST 409, INVALID_POSITION 400, RATE_LIMITED 429, INTERNAL_ERROR 500. Refresh errors clear the refresh cookie. Rate limits: API 120/min/IP; register 10/15min; login/password 20/10 per 15min respectively; refresh/CSRF 120/15min.
+
+GET /auth/csrf also returns data.hasRefreshCookie (presence only, not authenticated status). GET /sessions/:id populates the optional seed track so the illustrative player can restore the seed after reload. Missing saved-track references retain their ObjectId with an unavailable placeholder so removal remains possible.
+
+There is no public listening-event ingestion endpoint. No real provider data is seeded automatically. The authenticated fixture endpoint accepts only nine known design-example IDs and marks their metadataSource as development-fixture; it does not accept arbitrary client metadata. YouTube search, playback metadata and recommendation endpoints remain unimplemented; the research contract is a proposal only.

@@ -7,6 +7,17 @@ const sizes = [
   [390, 844],
   [360, 800],
 ];
+test.beforeEach(async ({ page }) => {
+  // Public demo regression tests are independent of the live development API.
+  await page.route('**/api/v1/auth/csrf', (route) =>
+    route.fulfill({
+      json: {
+        success: true,
+        data: { csrfToken: 'public-demo-test', hasRefreshCookie: false },
+      },
+    }),
+  );
+});
 for (const [width, height] of sizes) {
   test(`Home and session at ${width}x${height}`, async ({ page }) => {
     const errors = [];

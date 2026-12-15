@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>VYBE — User Profile</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#d6a9ff",
+            "on-primary-fixed-variant": "#62259b",
+            "on-surface-variant": "#cec3d3",
+            "on-secondary-fixed": "#2c0051",
+            "outline-variant": "#4c4452",
+            "on-primary": "#490081",
+            "on-primary-container": "#500989",
+            "surface-container-high": "#2b2833",
+            "primary-fixed-dim": "#ddb8ff",
+            "outline": "#978d9d",
+            "on-tertiary": "#343200",
+            "primary": "#ddb8ff",
+            "error-container": "#93000a",
+            "error": "#ffb4ab",
+            "tertiary-fixed-dim": "#d3cb37",
+            "surface-dim": "#14121b",
+            "on-error-container": "#ffdad6",
+            "on-tertiary-container": "#3a3800",
+            "background": "#14121b",
+            "surface": "#14121b",
+            "on-tertiary-fixed-variant": "#4c4900",
+            "inverse-primary": "#7b41b4",
+            "tertiary-fixed": "#efe752",
+            "on-secondary": "#490080",
+            "surface-container-low": "#1d1a24",
+            "on-error": "#690005",
+            "inverse-on-surface": "#322f39",
+            "secondary-container": "#6f00be",
+            "on-secondary-fixed-variant": "#6900b3",
+            "secondary-fixed-dim": "#ddb7ff",
+            "surface-container-lowest": "#0f0d16",
+            "surface-bright": "#3b3842",
+            "inverse-surface": "#e6e0ee",
+            "secondary-fixed": "#f0dbff",
+            "surface-container": "#211e28",
+            "on-tertiary-fixed": "#1e1c00",
+            "tertiary-container": "#aaa300",
+            "surface-tint": "#ddb8ff",
+            "tertiary": "#d3cb37",
+            "surface-variant": "#36333e",
+            "on-background": "#e6e0ee",
+            "primary-fixed": "#f0dbff",
+            "on-surface": "#e6e0ee",
+            "on-primary-fixed": "#2c0051",
+            "primary-container": "#c084fc",
+            "secondary": "#ddb7ff",
+            "surface-container-highest": "#36333e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "2rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"],
+            "hero": ["Plus Jakarta Sans"],
+            "hero-mobile": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "card-title": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "section-title": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "page-title": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "hero": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "hero-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex flex-col">
+<!-- Desktop 88px Left Navigation Rail -->
+<aside class="hidden md:flex fixed left-0 top-0 z-50 flex-col items-center py-6 w-[88px] h-screen bg-surface-container-low dark:bg-surface-container-low border-r border-outline-variant dark:border-outline-variant">
+<!-- Brand Anchor -->
+<div class="mb-8 flex flex-col items-center gap-1">
+<div class="w-11 h-11 rounded-xl bg-primary-container/15 border border-primary-container/30 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" data-icon="graphic_eq">graphic_eq</span>
+</div>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Listener</span>
+</div>
+<!-- Navigation Tabs -->
+<nav aria-label="Primary Navigation" class="flex-1 flex flex-col items-center gap-3 w-full px-2">
+<a class="w-full py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#discover">
+<span class="material-symbols-outlined text-[22px]" data-icon="explore">explore</span>
+<span class="text-label-sm font-label-sm text-center leading-tight">Discover</span>
+</a>
+<a class="w-full py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#sessions">
+<span class="material-symbols-outlined text-[22px]" data-icon="podcasts">podcasts</span>
+<span class="text-label-sm font-label-sm text-center leading-tight">Your Sessions</span>
+</a>
+<a class="w-full py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#library">
+<span class="material-symbols-outlined text-[22px]" data-icon="library_music">library_music</span>
+<span class="text-label-sm font-label-sm text-center leading-tight">Library</span>
+</a>
+<a class="w-full py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#history">
+<span class="material-symbols-outlined text-[22px]" data-icon="history">history</span>
+<span class="text-label-sm font-label-sm text-center leading-tight">History</span>
+</a>
+<!-- Active Tab: Profile -->
+<a aria-current="page" class="w-full py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 bg-surface-container text-primary dark:text-primary font-bold hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#profile">
+<span class="material-symbols-outlined text-[22px]" data-icon="person" data-weight="fill" style="font-variation-settings: 'FILL' 1;">person</span>
+<span class="text-label-sm font-label-sm text-center leading-tight">Profile</span>
+</a>
+<a class="w-full py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#settings">
+<span class="material-symbols-outlined text-[22px]" data-icon="settings">settings</span>
+<span class="text-label-sm font-label-sm text-center leading-tight">Settings</span>
+</a>
+</nav>
+</aside>
+<!-- Main Shell Wrapper -->
+<div class="flex-1 flex flex-col md:pl-[88px] pb-36 md:pb-24">
+<!-- Sticky TopNavBar -->
+<header class="sticky top-0 z-40 flex items-center justify-between w-full px-4 md:px-8 h-16 bg-surface-container-low/80 dark:bg-surface-container-low/80 backdrop-blur-xl">
+<!-- Left: Brand + Search -->
+<div class="flex items-center gap-6 flex-1 max-w-2xl">
+<span class="text-section-title font-section-title text-on-surface dark:text-on-surface tracking-tight font-extrabold">VYBE</span>
+<div class="relative flex-1 max-w-md hidden sm:block">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" data-icon="search">search</span>
+<input aria-label="Search tracks, artists, or sessions" class="w-full h-[44px] pl-11 pr-4 rounded-xl bg-surface-container border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary-container transition-colors" placeholder="Search tracks, artists, or sessions..." type="search"/>
+</div>
+</div>
+<!-- Right: Trailing Icon Actions -->
+<div class="flex items-center gap-2">
+<button aria-label="Notifications" class="w-11 h-11 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="notifications">notifications</span>
+</button>
+<button aria-label="Account" class="w-11 h-11 rounded-xl flex items-center justify-center text-primary bg-surface-container hover:bg-surface-container-high active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="account_circle" data-weight="fill" style="font-variation-settings: 'FILL' 1;">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 w-full max-w-6xl mx-auto px-4 md:px-gutter py-6 md:py-gutter">
+<!-- Page Header -->
+<div class="mb-gutter">
+<h1 class="text-page-title font-page-title text-on-surface">User Profile</h1>
+<p class="mt-1 text-body-lg font-body-lg text-on-surface-variant">Account details &amp; listening preferences (Illustrative profile)</p>
+</div>
+<!-- Bento Grid Layout (32px / 2rem gutters) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Primary Profile Card (7 cols on desktop) -->
+<section class="lg:col-span-7 bg-surface-container-low rounded-xl border border-outline-variant p-6 md:p-8 flex flex-col justify-between gap-6">
+<div>
+<!-- Avatar & Identity Header -->
+<div class="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-outline-variant">
+<div class="relative w-20 h-20 rounded-full overflow-hidden border border-outline-variant bg-surface-container shrink-0">
+<img alt="Elena Vance profile avatar" class="w-full h-full object-cover" data-alt="An atmospheric portrait of a thoughtful young woman in a dimly lit modern listening room, wearing minimalist over-ear studio headphones. Soft ambient purple and lavender rim lighting illuminates her face against a deep obsidian dark background. The mood is calm, cinematic, and immersive, matching a sleek dark-mode music discovery aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuACNM2CRWv8MhrJbnBzMJ-9iSBAlLbCGvWater7I2k8zdPPglTQHVtCH4r06nChU2faf6f0F6rk1gq_4J2bY5hvzSvFY2RfSlMWB_f3yRLRTpwix2KGyjhL6wdqtBCdytUt1Nzp1iYWHOp2pSPtDcex2HThN4J9r4Fbw76KNKzYdEMwgQr_7_WHug44OP6ODhQbpUh1EnqemJbfpRMB6RuCylfNGuviYVjuDzOH7bi7xghcjZZOAFLZm9HOBgCcaxc"/>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h2 class="text-section-title font-section-title text-on-surface truncate" id="profile-heading-name">Elena Vance</h2>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-label-sm font-label-sm bg-surface-container border border-outline-variant text-primary">Listener</span>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1">Deep listening member • Phase 2 review</p>
+</div>
+</div>
+<!-- Form Fields -->
+<div class="mt-6 space-y-5">
+<!-- Display Name (Editable) -->
+<div>
+<div class="flex items-center justify-between mb-2">
+<label class="text-label-lg font-label-lg text-on-surface" for="display-name-input">Display Name</label>
+<span class="text-label-sm font-label-sm text-primary opacity-0 transition-opacity duration-200" id="save-status">Saved</span>
+</div>
+<div class="flex gap-3">
+<input class="flex-1 h-[44px] px-4 rounded-xl bg-surface-container border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container transition-colors" id="display-name-input" type="text" value="Elena Vance"/>
+<button class="h-[44px] px-5 rounded-xl bg-surface-container border border-outline-variant text-label-lg font-label-lg text-on-surface hover:bg-surface-container-high active:scale-95 transition-all duration-200" id="save-name-btn" type="button">
+                    Save
+                  </button>
+</div>
+</div>
+<!-- Email Address (Read-only) -->
+<div>
+<div class="flex items-center justify-between mb-2">
+<label class="text-label-lg font-label-lg text-on-surface" for="email-input">Email Address</label>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-label-sm font-label-sm bg-surface-container border border-outline-variant text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px]" data-icon="lock">lock</span>
+                    Read-only
+                  </span>
+</div>
+<input aria-readonly="true" class="w-full h-[44px] px-4 rounded-xl bg-surface-container/60 border border-outline-variant text-body-md font-body-md text-on-surface-variant cursor-not-allowed focus:outline-none" id="email-input" readonly="" type="email" value="elena.vance@example.com"/>
+</div>
+</div>
+</div>
+<!-- Prominent Listening Preferences Button -->
+<div class="pt-4 border-t border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<p class="text-body-sm font-body-sm text-on-surface-variant">Manage audio quality, spatial sound, and playback behavior.</p>
+<a class="inline-flex items-center justify-center gap-2 h-[44px] px-6 rounded-xl bg-primary-container text-on-primary-container text-label-lg font-label-lg hover:opacity-90 active:scale-95 transition-all duration-200 shrink-0" href="#settings">
+<span class="material-symbols-outlined text-[20px]" data-icon="tune">tune</span>
+<span>Listening Preferences</span>
+</a>
+</div>
+</section>
+<!-- Secondary Bento Column (5 cols on desktop) -->
+<div class="lg:col-span-5 flex flex-col gap-gutter">
+<!-- Curated Audio Atmosphere Card -->
+<section class="bg-surface-container-low rounded-xl border border-outline-variant p-6">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-card-title font-card-title text-on-surface">Listening Atmosphere</h3>
+<span class="material-symbols-outlined text-primary text-[22px]" data-icon="headphones">headphones</span>
+</div>
+<div class="space-y-3">
+<div class="flex items-center justify-between p-3 rounded-xl bg-surface-container border border-outline-variant">
+<span class="text-body-md font-body-md text-on-surface-variant">Audio Quality</span>
+<span class="text-label-md font-label-md text-on-surface">Lossless 24-bit</span>
+</div>
+<div class="flex items-center justify-between p-3 rounded-xl bg-surface-container border border-outline-variant">
+<span class="text-body-md font-body-md text-on-surface-variant">Spatial Immersion</span>
+<span class="text-label-md font-label-md text-primary">Enabled</span>
+</div>
+<div class="flex items-center justify-between p-3 rounded-xl bg-surface-container border border-outline-variant">
+<span class="text-body-md font-body-md text-on-surface-variant">Crossfade</span>
+<span class="text-label-md font-label-md text-on-surface">4 seconds</span>
+</div>
+</div>
+</section>
+<!-- Illustrative Taste Snapshot Card -->
+<section class="bg-surface-container-low rounded-xl border border-outline-variant p-6 flex-1 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-card-title font-card-title text-on-surface">Recent Curated Moods</h3>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Illustrative</span>
+</div>
+<div class="flex flex-wrap gap-2">
+<span class="inline-flex items-center h-8 px-3.5 rounded-full bg-surface-container border border-outline-variant text-label-md font-label-md text-on-surface">Ambient Electronic</span>
+<span class="inline-flex items-center h-8 px-3.5 rounded-full bg-surface-container border border-outline-variant text-label-md font-label-md text-on-surface">Late Night Jazz</span>
+<span class="inline-flex items-center h-8 px-3.5 rounded-full bg-surface-container border border-outline-variant text-label-md font-label-md text-on-surface">Neo-Classical</span>
+<span class="inline-flex items-center h-8 px-3.5 rounded-full bg-surface-container border border-outline-variant text-label-md font-label-md text-on-surface">Downtempo</span>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+<!-- Simulated Demo Player (Bottom Bar) -->
+<div class="fixed bottom-16 md:bottom-0 left-0 md:left-[88px] right-0 z-40 h-20 bg-surface-container-low/85 backdrop-blur-xl border-t border-outline-variant px-4 md:px-8 flex items-center justify-between gap-4">
+<!-- Track Info -->
+<div class="flex items-center gap-3 min-w-0 flex-1">
+<div class="w-12 h-12 rounded-xl overflow-hidden border border-outline-variant bg-surface-container shrink-0">
+<img alt="Midnight Resonance album art" class="w-full h-full object-cover" data-alt="Minimalist abstract album cover art featuring glowing lavender and deep violet geometric waves floating in a dark obsidian space. Soft cinematic lighting creates a calm, nocturnal atmosphere suitable for an ambient electronic music track in a dark-mode UI." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDLcP25NqkUZdwi8c8HaqnM6SaaDlMJkkBfKfCIjzMxUu5clcQc_z80cUw1xe29DfACmhOkspZnvt1FrcfMjAqdk5EEdovhXCwu6o59bYYLdS2cMTj6Pv8ZqGxsNXs_m3h0O3WupLdASv9eeRdoC2CjKN7wnAU94tfooO_mT9SJP5g9d1qHukXlFMHIbyTorfqpVqBDezGfS1o8cNrBZTHT1rfN1y2Eskoj3PEeC4elfz0dMM4ew8v4tNLCfkGOfTU"/>
+</div>
+<div class="min-w-0">
+<p class="text-label-lg font-label-lg text-on-surface truncate">Midnight Resonance</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant truncate">Simulated demo player • Illustrative playback</p>
+</div>
+</div>
+<!-- Playback Controls -->
+<div class="flex items-center gap-2 sm:gap-4">
+<button aria-label="Previous track" class="hidden sm:flex w-10 h-10 rounded-xl items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="skip_previous">skip_previous</span>
+</button>
+<button aria-label="Play or pause simulated playback" class="w-11 h-11 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center hover:opacity-90 active:scale-95 transition-all" id="demo-play-btn" type="button">
+<span class="material-symbols-outlined text-[24px]" data-icon="play_arrow" data-weight="fill" id="demo-play-icon" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+<button aria-label="Next track" class="hidden sm:flex w-10 h-10 rounded-xl items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="skip_next">skip_next</span>
+</button>
+</div>
+<!-- Right Progress Indicator (Desktop) -->
+<div class="hidden lg:flex items-center gap-3 flex-1 justify-end max-w-xs">
+<span class="text-label-sm font-label-sm text-on-surface-variant">1:24</span>
+<div class="flex-1 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+<div class="w-2/5 h-full bg-primary-container rounded-full"></div>
+</div>
+<span class="text-label-sm font-label-sm text-on-surface-variant">3:48</span>
+</div>
+</div>
+<!-- Mobile Bottom Navigation Bar (<768px) -->
+<nav aria-label="Mobile Navigation" class="md:hidden fixed bottom-0 left-0 right-0 z-50 h-16 bg-surface-container-low/95 backdrop-blur-xl px-2 flex items-center justify-around">
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface px-2 py-1" href="#discover">
+<span class="material-symbols-outlined text-[20px]" data-icon="explore">explore</span>
+<span class="text-label-sm font-label-sm">Discover</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface px-2 py-1" href="#sessions">
+<span class="material-symbols-outlined text-[20px]" data-icon="podcasts">podcasts</span>
+<span class="text-label-sm font-label-sm">Sessions</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface px-2 py-1" href="#library">
+<span class="material-symbols-outlined text-[20px]" data-icon="library_music">library_music</span>
+<span class="text-label-sm font-label-sm">Library</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center gap-0.5 text-primary font-bold px-2 py-1" href="#profile">
+<span class="material-symbols-outlined text-[20px]" data-icon="person" data-weight="fill" style="font-variation-settings: 'FILL' 1;">person</span>
+<span class="text-label-sm font-label-sm">Profile</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface px-2 py-1" href="#settings">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span class="text-label-sm font-label-sm">Settings</span>
+</a>
+</nav>
+<script>
+    // Display Name save micro-interaction
+    const saveBtn = document.getElementById('save-name-btn');
+    const nameInput = document.getElementById('display-name-input');
+    const headingName = document.getElementById('profile-heading-name');
+    const saveStatus = document.getElementById('save-status');
+
+    saveBtn.addEventListener('click', () => {
+      const val = nameInput.value.trim();
+      if (val) {
+        headingName.textContent = val;
+        saveStatus.classList.remove('opacity-0');
+        setTimeout(() => {
+          saveStatus.classList.add('opacity-0');
+        }, 2000);
+      }
+    });
+
+    // Simulated demo player play/pause toggle
+    const playBtn = document.getElementById('demo-play-btn');
+    const playIcon = document.getElementById('demo-play-icon');
+    let isPlaying = false;
+
+    playBtn.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      playIcon.textContent = isPlaying ? 'pause' : 'play_arrow';
+    });
+  </script>
+</body></html>

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>VYBE — Listening History</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#d6a9ff",
+            "on-primary-fixed-variant": "#62259b",
+            "on-surface-variant": "#cec3d3",
+            "on-secondary-fixed": "#2c0051",
+            "outline-variant": "#4c4452",
+            "on-primary": "#490081",
+            "on-primary-container": "#500989",
+            "surface-container-high": "#2b2833",
+            "primary-fixed-dim": "#ddb8ff",
+            "outline": "#978d9d",
+            "on-tertiary": "#343200",
+            "primary": "#ddb8ff",
+            "error-container": "#93000a",
+            "error": "#ffb4ab",
+            "tertiary-fixed-dim": "#d3cb37",
+            "surface-dim": "#14121b",
+            "on-error-container": "#ffdad6",
+            "on-tertiary-container": "#3a3800",
+            "background": "#14121b",
+            "surface": "#14121b",
+            "on-tertiary-fixed-variant": "#4c4900",
+            "inverse-primary": "#7b41b4",
+            "tertiary-fixed": "#efe752",
+            "on-secondary": "#490080",
+            "surface-container-low": "#1d1a24",
+            "on-error": "#690005",
+            "inverse-on-surface": "#322f39",
+            "secondary-container": "#6f00be",
+            "on-secondary-fixed-variant": "#6900b3",
+            "secondary-fixed-dim": "#ddb7ff",
+            "surface-container-lowest": "#0f0d16",
+            "surface-bright": "#3b3842",
+            "inverse-surface": "#e6e0ee",
+            "secondary-fixed": "#f0dbff",
+            "surface-container": "#211e28",
+            "on-tertiary-fixed": "#1e1c00",
+            "tertiary-container": "#aaa300",
+            "surface-tint": "#ddb8ff",
+            "tertiary": "#d3cb37",
+            "surface-variant": "#36333e",
+            "on-background": "#e6e0ee",
+            "primary-fixed": "#f0dbff",
+            "on-surface": "#e6e0ee",
+            "on-primary-fixed": "#2c0051",
+            "primary-container": "#c084fc",
+            "secondary": "#ddb7ff",
+            "surface-container-highest": "#36333e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "2rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"],
+            "hero": ["Plus Jakarta Sans"],
+            "hero-mobile": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "card-title": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "section-title": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "page-title": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "hero": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "hero-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen antialiased selection:bg-primary-container selection:text-on-primary-container">
+<!-- Desktop 88px Left Navigation Rail -->
+<aside class="hidden md:flex fixed left-0 top-0 z-50 flex-col items-center py-6 w-[88px] h-screen bg-surface-container-low dark:bg-surface-container-low border-r border-outline-variant dark:border-outline-variant">
+<!-- Header Avatar & Brand -->
+<div class="flex flex-col items-center mb-8 gap-1">
+<div class="w-10 h-10 rounded-full bg-surface-container-high border border-outline-variant overflow-hidden flex items-center justify-center">
+<img alt="User profile avatar" class="w-full h-full object-cover" data-alt="Minimalist portrait of a music listener wearing matte black studio headphones in a dimly lit room, illuminated by a soft lavender and violet rim light against an obsidian dark background, cinematic moody atmosphere, clean modern digital aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNQQPRulenqvWFVoWXSQFBo4KPJMeQVsMdyfRfd46pmSiKZux1m6YjC1qlhQblnYKZ_Azj9weYXZCtldLOfAvzYF9eQn9c49DNJxrqWZfLehsPux5TqpQcKTR3WQUoZqLzIxEb_PsE09GehgjD-vF6KLIOQTQhQrv719WDs3YpRgz3jtRSxdGR8CaeaL6ANX4Y3QahBm1FzZ9Q9n9MmtJ4VVLagZK8fdCm-5qSqWR8YIgAkG6UOYLgWtn0SCCRHQI"/>
+</div>
+<span class="text-label-sm font-label-sm text-on-surface-variant mt-1">Listener</span>
+</div>
+<!-- Navigation Tabs -->
+<nav aria-label="Primary Navigation" class="flex flex-col items-center gap-4 w-full px-2 flex-1">
+<a class="flex flex-col items-center justify-center gap-1 w-full py-2.5 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="explore">explore</span>
+<span class="text-label-sm font-label-sm text-center">Discover</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 w-full py-2.5 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="podcasts">podcasts</span>
+<span class="text-label-sm font-label-sm text-center leading-tight">Your Sessions</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 w-full py-2.5 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="library_music">library_music</span>
+<span class="text-label-sm font-label-sm text-center">Library</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center gap-1 w-full py-2.5 rounded-xl bg-surface-container text-primary dark:text-primary font-bold hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="history" data-weight="fill" style="font-variation-settings: 'FILL' 1;">history</span>
+<span class="text-label-sm font-label-sm text-center">History</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 w-full py-2.5 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="person">person</span>
+<span class="text-label-sm font-label-sm text-center">Profile</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 w-full py-2.5 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200 mt-auto" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="settings">settings</span>
+<span class="text-label-sm font-label-sm text-center">Settings</span>
+</a>
+</nav>
+</aside>
+<!-- Main Content Wrapper -->
+<div class="md:pl-[88px] flex flex-col min-h-screen pb-36 md:pb-24">
+<!-- Sticky TopNavBar -->
+<header class="sticky top-0 z-40 flex items-center justify-between w-full px-4 md:px-8 h-16 bg-surface-container-low/80 dark:bg-surface-container-low/80 backdrop-blur-xl">
+<div class="flex items-center gap-6 flex-1 max-w-2xl">
+<a class="text-section-title font-section-title text-on-surface dark:text-on-surface tracking-tight shrink-0" href="#">VYBE</a>
+<div class="relative flex-1 max-w-md">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none" data-icon="search">search</span>
+<input class="w-full h-[44px] pl-11 pr-4 rounded-xl bg-surface-container border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary-container transition-colors" id="history-search" placeholder="Filter listening history..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-2 ml-4">
+<button aria-label="Notifications" class="w-11 h-11 rounded-xl flex items-center justify-center text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="notifications">notifications</span>
+</button>
+<button aria-label="Account" class="w-11 h-11 rounded-xl flex items-center justify-center text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="account_circle">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 py-8 flex flex-col gap-8">
+<!-- Page Header -->
+<section class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+<div class="flex flex-col gap-3">
+<div class="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-surface-container border border-outline-variant">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="text-label-md font-label-md text-on-surface-variant">Development fixture activity • Illustrative sample data</span>
+</div>
+<h1 class="text-page-title font-page-title text-on-surface">Listening History</h1>
+</div>
+<button class="h-[44px] px-5 rounded-xl bg-surface-container border border-outline-variant text-label-lg font-label-lg text-on-surface hover:bg-surface-container-high hover:border-outline active:scale-95 transition-all duration-200 inline-flex items-center justify-center gap-2 self-start sm:self-auto shrink-0" id="clear-history-btn" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="delete_sweep">delete_sweep</span>
+<span>Clear history</span>
+</button>
+</section>
+<!-- Chronological History List -->
+<div class="flex flex-col gap-8" id="history-container">
+<!-- Today Group -->
+<section aria-labelledby="group-today" class="history-group flex flex-col gap-3">
+<div class="flex items-center justify-between px-1">
+<h2 class="text-section-title font-section-title text-on-surface" id="group-today">Today</h2>
+<span class="text-body-sm font-body-sm text-on-surface-variant">4 played items</span>
+</div>
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-2 flex flex-col gap-1">
+<!-- Track Row 1 -->
+<div class="history-row group flex items-center justify-between gap-4 px-3 py-2.5 rounded-xl hover:bg-surface-container transition-colors cursor-pointer" data-artist="Kaelen Vance" data-atmosphere="Late Night Focus" data-title="Velvet Horizon">
+<div class="flex items-center gap-4 min-w-0 flex-1">
+<div class="relative w-12 h-12 rounded-lg overflow-hidden bg-surface-container-high shrink-0 border border-outline-variant">
+<img alt="Velvet Horizon cover" class="w-full h-full object-cover" data-alt="Abstract nocturnal album cover art featuring deep obsidian shadows and flowing translucent violet light ribbons, minimalist ambient electronic aesthetic, subtle film grain, calm and immersive mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCXdBy2ys7stmHe-D5_VStPqr5O98TtBLbD9_zBYTS34RngGlfsuq8FcPFeoLcKM821Zn2cobuqFEijyhF3IoQic7ljjD4pxnqNMD-LIV-aT2H3nadeP-D32HPShtl3it3o4Hsoq-BJojdtR3vbflSqCYaTwQjbkrNQdqTTCG3X5jFyovQoW4_55AWDz3w7LoYZRNL99dAqek0kJmhhcvoet_DcjILeAy3XSibjnF2q3Dr499ycPN8Q4gJ3UXMvvRE"/>
+<div class="absolute inset-0 bg-surface-container-lowest/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[22px]" data-icon="play_arrow" data-weight="fill" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+</div>
+<div class="min-w-0 flex-1">
+<p class="text-body-md font-label-lg text-on-surface truncate">Velvet Horizon</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant truncate">Kaelen Vance</p>
+</div>
+</div>
+<div class="hidden sm:flex items-center">
+<span class="px-3 py-1 rounded-full bg-surface-container border border-outline-variant text-label-sm font-label-sm text-primary">Late Night Focus</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Today, 9:42 PM</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant hidden md:inline">4:18</span>
+</div>
+</div>
+<!-- Track Row 2 -->
+<div class="history-row group flex items-center justify-between gap-4 px-3 py-2.5 rounded-xl hover:bg-surface-container transition-colors cursor-pointer" data-artist="Mira Solis" data-atmosphere="Deep Ambient" data-title="Subterranean Echoes">
+<div class="flex items-center gap-4 min-w-0 flex-1">
+<div class="relative w-12 h-12 rounded-lg overflow-hidden bg-surface-container-high shrink-0 border border-outline-variant">
+<img alt="Subterranean Echoes cover" class="w-full h-full object-cover" data-alt="Moody minimalist architectural photography of a dimly lit concrete atrium with a single beam of soft lavender light, deep charcoal shadows, serene atmospheric electronic album cover style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBeTNB-6UOWMrVMNefYpjFQa5lkw6YclKG0bZqPcYnmJyn886hQYSAT_8lxEpFPXUV4aUxTIlgIed5hVHyw_u2-eXOHSCBPHONVIBmZVR9DpbNCgyKfykemh-cXkTkHu_31KPFJkLw5BlKttiOY1G6lU86I77ggPlP_PGSWAxiOnYp5q2lhJaJp1MzYcpvMsi9uB81VhffBzFdP-GrUXq1vCZcB2MQXuI4968kXMM8vqH3fHk8HNmP6g2R84XAFnYA"/>
+<div class="absolute inset-0 bg-surface-container-lowest/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[22px]" data-icon="play_arrow" data-weight="fill" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+</div>
+<div class="min-w-0 flex-1">
+<p class="text-body-md font-label-lg text-on-surface truncate">Subterranean Echoes</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant truncate">Mira Solis</p>
+</div>
+</div>
+<div class="hidden sm:flex items-center">
+<span class="px-3 py-1 rounded-full bg-surface-container border border-outline-variant text-label-sm font-label-sm text-primary">Deep Ambient</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Today, 9:15 PM</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant hidden md:inline">5:04</span>
+</div>
+</div>
+<!-- Track Row 3 -->
+<div class="history-row group flex items-center justify-between gap-4 px-3 py-2.5 rounded-xl hover:bg-surface-container transition-colors cursor-pointer" data-artist="Nadia &amp; The Analogues" data-atmosphere="Warm Analog" data-title="Glasshouse Drift (Session)">
+<div class="flex items-center gap-4 min-w-0 flex-1">
+<div class="relative w-12 h-12 rounded-lg overflow-hidden bg-surface-container-high shrink-0 border border-outline-variant">
+<img alt="Glasshouse Drift cover" class="w-full h-full object-cover" data-alt="Close-up of a vintage analog synthesizer bathed in soft purple and warm amber studio lighting against a dark obsidian backdrop, shallow depth of field, intimate listening room aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCY5A1vYLC90iMuxpsAmSq0kA2bL2JagflZzSWMetbHCMxHQsOFe5O2oEggqWCzk88TyPG954XAUmUjwggLH-BLJXRvWjvyHiEogFlg9GnQ8XjjwlGHXDHkU2zBrJzgpCnIMVoo7T7Nn3f1gN-6c75OePY9SBgz0qHqNTd7gyFeQJjAbvY4oBYGyXx5vvXVVS8e-6lwArvy_EMHYzUfrd2PdKA6FsMp4OiadHFLIkMEsFmFkNUcXBGJeuq-cg7ToEg"/>
+<div class="absolute inset-0 bg-surface-container-lowest/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[22px]" data-icon="play_arrow" data-weight="fill" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+</div>
+<div class="min-w-0 flex-1">
+<p class="text-body-md font-label-lg text-on-surface truncate">Glasshouse Drift (Session)</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant truncate">Nadia &amp; The Analogues</p>
+</div>
+</div>
+<div class="hidden sm:flex items-center">
+<span class="px-3 py-1 rounded-full bg-surface-container border border-outline-variant text-label-sm font-label-sm text-primary">Warm Analog</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Today, 8:30 PM</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant hidden md:inline">18:40</span>
+</div>
+</div>
+<!-- Track Row 4 -->
+<div class="history-row group flex items-center justify-between gap-4 px-3 py-2.5 rounded-xl hover:bg-surface-container transition-colors cursor-pointer" data-artist="Soren Lindqvist" data-atmosphere="Minimal Piano" data-title="Nocturne in Violet">
+<div class="flex items-center gap-4 min-w-0 flex-1">
+<div class="relative w-12 h-12 rounded-lg overflow-hidden bg-surface-container-high shrink-0 border border-outline-variant">
+<img alt="Nocturne in Violet cover" class="w-full h-full object-cover" data-alt="Minimalist macro photograph of grand piano keys in low-key lighting with subtle violet reflections on polished black lacquer, calm nocturnal mood, refined modern album artwork." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC8NU4hklVzGBdXAqLxuCjyrJL97RDV9QAkoJrSK9asw-qIInc1ZcMkYVYANdaEXp_2uMaMy0FI2_chgVkYQtQc1-FE5votCNMr0ZLYuUh4U0znxpo6jV9a_2boODYZ5j85Zzz9e9iMwo2Ukur3TbhwXlhe5sQx_y8izjD2VuQcumSdF9nVUG8PCS6ZvBqgJFFq-IdQCtBHK6CB3sMfMWcvAqcp9AJDfRYLaNNAmS8PrvLxAPZgzDXhn1xIkJ21kA8"/>
+<div class="absolute inset-0 bg-surface-container-lowest/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[22px]" data-icon="play_arrow" data-weight="fill" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+</div>
+<div class="min-w-0 flex-1">
+<p class="text-body-md font-label-lg text-on-surface truncate">Nocturne in Violet</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant truncate">Soren Lindqvist</p>
+</div>
+</div>
+<div class="hidden sm:flex items-center">
+<span class="px-3 py-1 rounded-full bg-surface-container border border-outline-variant text-label-sm font-label-sm text-primary">Minimal Piano</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Today, 6:12 PM</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant hidden md:inline">3:52</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Yesterday Group -->
+<section aria-labelledby="group-yesterday" class="history-group flex flex-col gap-3">
+<div class="flex items-center justify-between px-1">
+<h2 class="text-section-title font-section-title text-on-surface" id="group-yesterday">Yesterday</h2>
+<span class="text-body-sm font-body-sm text-on-surface-variant">2 played items</span>
+</div>
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-2 flex flex-col gap-1">
+<!-- Track Row 5 -->
+<div class="history-row group flex items-center justify-between gap-4 px-3 py-2.5 rounded-xl hover:bg-surface-container transition-colors cursor-pointer" data-artist="Taro Takahashi" data-atmosphere="Lo-Fi Rain" data-title="Rain on Concrete">
+<div class="flex items-center gap-4 min-w-0 flex-1">
+<div class="relative w-12 h-12 rounded-lg overflow-hidden bg-surface-container-high shrink-0 border border-outline-variant">
+<img alt="Rain on Concrete cover" class="w-full h-full object-cover" data-alt="Atmospheric night street scene through a rain-streaked windowpane, soft blurred neon lavender and deep indigo reflections on wet asphalt, serene lo-fi aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuByrcLixtqK4oo56eW5Bhb5Gt_mmxdCov-XKvtquVvhN1czd5DeXEuULrqLC4RMzeCdItJS8FhCkPVXNe7OwfGFtQeOXiYxJ5oHcyKDm87PdHQGZomqWs_0lVB6x70aqgOQPM9geFjRoMMOnHnlwXZwGe65e4kaiutqRvcl2zzZFEkWEWlROcmx0Nfx0EuCcwuqcJ54-viE9F-HSyhCvaSpTMLr9gk43YKbi2-yDtnrUgwAUxYC_454n0WvJVIHVw0"/>
+<div class="absolute inset-0 bg-surface-container-lowest/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[22px]" data-icon="play_arrow" data-weight="fill" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+</div>
+<div class="min-w-0 flex-1">
+<p class="text-body-md font-label-lg text-on-surface truncate">Rain on Concrete</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant truncate">Taro Takahashi</p>
+</div>
+</div>
+<div class="hidden sm:flex items-center">
+<span class="px-3 py-1 rounded-full bg-surface-container border border-outline-variant text-label-sm font-label-sm text-primary">Lo-Fi Rain</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Yesterday, 11:05 PM</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant hidden md:inline">3:29</span>
+</div>
+</div>
+<!-- Track Row 6 -->
+<div class="history-row group flex items-center justify-between gap-4 px-3 py-2.5 rounded-xl hover:bg-surface-container transition-colors cursor-pointer" data-artist="Elena Rostova" data-atmosphere="Generative" data-title="Modular Dawn">
+<div class="flex items-center gap-4 min-w-0 flex-1">
+<div class="relative w-12 h-12 rounded-lg overflow-hidden bg-surface-container-high shrink-0 border border-outline-variant">
+<img alt="Modular Dawn cover" class="w-full h-full object-cover" data-alt="Geometric minimalist digital artwork with concentric glowing violet rings suspended in a deep matte black void, subtle atmospheric haze, modern electronic music aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAeKcO5NOVYRYOX5NYZW-RPttzxXsQIWJ7lwVdzBmc1hUgQbtuD0gICbi0jL4bMEn60ktHi0qlOLnx3ZgXgZl17Gk_rqZDj2w6tR1l3jLm0eEw0SLLxBqUHIGRwtnYMwwsEuRmEP-KGPjprGW-NbR3ewrVRzJ2JRKrNH95qqHSRWv9-r0jtw5pIXsy-fHR7oyFGutTcqIVVONAxoX-Iu_3JtkkNM4TZspzQchlQ9MM8pk8KdBNRzGYp97YEMea-M0k"/>
+<div class="absolute inset-0 bg-surface-container-lowest/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[22px]" data-icon="play_arrow" data-weight="fill" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+</div>
+<div class="min-w-0 flex-1">
+<p class="text-body-md font-label-lg text-on-surface truncate">Modular Dawn</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant truncate">Elena Rostova</p>
+</div>
+</div>
+<div class="hidden sm:flex items-center">
+<span class="px-3 py-1 rounded-full bg-surface-container border border-outline-variant text-label-sm font-label-sm text-primary">Generative</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Yesterday, 7:48 PM</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant hidden md:inline">6:12</span>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Empty State (Hidden by default, shown when history is cleared) -->
+<div class="hidden flex-col items-center justify-center text-center py-16 px-6 bg-surface-container-low border border-outline-variant rounded-xl gap-4" id="empty-state">
+<div class="w-14 h-14 rounded-full bg-surface-container border border-outline-variant flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[28px]" data-icon="history">history</span>
+</div>
+<div class="flex flex-col gap-1 max-w-sm">
+<h3 class="text-card-title font-card-title text-on-surface">Listening history cleared</h3>
+<p class="text-body-md font-body-md text-on-surface-variant">Sample fixture activity has been removed from this view.</p>
+</div>
+<button class="h-[44px] px-5 rounded-xl bg-primary-container text-on-primary-container text-label-lg font-label-lg hover:opacity-90 active:scale-95 transition-all duration-200" id="restore-history-btn" type="button">
+          Restore sample data
+        </button>
+</div>
+</main>
+</div>
+<!-- Bottom Simulated Demo Player -->
+<div class="fixed bottom-[64px] md:bottom-0 left-0 md:left-[88px] right-0 z-40 h-20 bg-surface-container-low/90 backdrop-blur-xl border-t border-outline-variant px-4 md:px-8 flex items-center justify-between gap-4">
+<!-- Track Info -->
+<div class="flex items-center gap-3 min-w-0 flex-1 max-w-xs">
+<div class="w-12 h-12 rounded-lg overflow-hidden bg-surface-container-high border border-outline-variant shrink-0">
+<img alt="Now playing cover" class="w-full h-full object-cover" data-alt="Abstract nocturnal album cover art featuring deep obsidian shadows and flowing translucent violet light ribbons, minimalist ambient electronic aesthetic, calm and immersive mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-VbdS2DlOuc8ArFPc0SU5IAhjs8hhZxsOacSqoqt5ApXfG6y-1e2GSYVMbyAS77iPWcgXe_P_aw60e62NEv25H7mW-ZwLQNizor1YzVb9S6sPSK0NA93x2l3sKAF_sH-UF1WARcytDcMc9L_i6fZO6FRgPMwrAOwSiW3zlI4_sOjGWCHncwtEnrz1gY_7HW6Sn48gbvjpYvWVxNiLxBDkqL65m1y_6OAPWWBq6Ow0t5YtGgeJs1qvGxWt546Hvmw"/>
+</div>
+<div class="min-w-0">
+<p class="text-body-md font-label-lg text-on-surface truncate" id="player-title">Velvet Horizon</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant truncate" id="player-artist">Kaelen Vance</p>
+</div>
+</div>
+<!-- Playback Controls & Label -->
+<div class="flex flex-col items-center gap-1 flex-1 max-w-md">
+<div class="flex items-center gap-3">
+<button aria-label="Previous" class="text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="skip_previous">skip_previous</span>
+</button>
+<button aria-label="Play or Pause" class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center hover:opacity-90 active:scale-95 transition-all" id="play-toggle-btn" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="play_arrow" data-weight="fill" id="play-icon" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+<button aria-label="Next" class="text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="skip_next">skip_next</span>
+</button>
+</div>
+<span class="text-label-sm font-label-sm text-on-surface-variant text-center truncate">Simulated demo player • Illustrative playback</span>
+</div>
+<!-- Right Atmosphere / Volume -->
+<div class="hidden lg:flex items-center justify-end gap-3 flex-1 max-w-xs">
+<span class="px-3 py-1 rounded-full bg-surface-container border border-outline-variant text-label-sm font-label-sm text-primary" id="player-atmosphere">Late Night Focus</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="volume_up">volume_up</span>
+<div class="w-20 h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="w-2/3 h-full bg-primary-container rounded-full"></div>
+</div>
+</div>
+</div>
+<!-- Mobile Bottom Navigation Bar -->
+<nav aria-label="Mobile Navigation" class="md:hidden fixed bottom-0 left-0 right-0 z-50 h-16 bg-surface-container-low/95 backdrop-blur-xl flex items-center justify-around px-2">
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="explore">explore</span>
+<span class="text-label-sm font-label-sm">Discover</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="podcasts">podcasts</span>
+<span class="text-label-sm font-label-sm">Sessions</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="library_music">library_music</span>
+<span class="text-label-sm font-label-sm">Library</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center gap-0.5 text-primary font-bold" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="history" data-weight="fill" style="font-variation-settings: 'FILL' 1;">history</span>
+<span class="text-label-sm font-label-sm">History</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="person">person</span>
+<span class="text-label-sm font-label-sm">Profile</span>
+</a>
+</nav>
+<script>
+    (function () {
+      const clearBtn = document.getElementById('clear-history-btn');
+      const restoreBtn = document.getElementById('restore-history-btn');
+      const historyContainer = document.getElementById('history-container');
+      const emptyState = document.getElementById('empty-state');
+      const searchInput = document.getElementById('history-search');
+      const playToggleBtn = document.getElementById('play-toggle-btn');
+      const playIcon = document.getElementById('play-icon');
+      const playerTitle = document.getElementById('player-title');
+      const playerArtist = document.getElementById('player-artist');
+      const playerAtmosphere = document.getElementById('player-atmosphere');
+
+      let isPlaying = false;
+
+      if (clearBtn && restoreBtn) {
+        clearBtn.addEventListener('click', () => {
+          historyContainer.classList.add('hidden');
+          emptyState.classList.remove('hidden');
+          emptyState.classList.add('flex');
+        });
+
+        restoreBtn.addEventListener('click', () => {
+          emptyState.classList.add('hidden');
+          emptyState.classList.remove('flex');
+          historyContainer.classList.remove('hidden');
+        });
+      }
+
+      if (playToggleBtn && playIcon) {
+        playToggleBtn.addEventListener('click', () => {
+          isPlaying = !isPlaying;
+          playIcon.textContent = isPlaying ? 'pause' : 'play_arrow';
+        });
+      }
+
+      document.querySelectorAll('.history-row').forEach((row) => {
+        row.addEventListener('click', () => {
+          const title = row.getAttribute('data-title');
+          const artist = row.getAttribute('data-artist');
+          const atmosphere = row.getAttribute('data-atmosphere');
+          if (title) playerTitle.textContent = title;
+          if (artist) playerArtist.textContent = artist;
+          if (atmosphere && playerAtmosphere) playerAtmosphere.textContent = atmosphere;
+          isPlaying = true;
+          if (playIcon) playIcon.textContent = 'pause';
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          const query = e.target.value.trim().toLowerCase();
+          document.querySelectorAll('.history-group').forEach((group) => {
+            let visibleCount = 0;
+            group.querySelectorAll('.history-row').forEach((row) => {
+              const text = (
+                row.getAttribute('data-title') + ' ' +
+                row.getAttribute('data-artist') + ' ' +
+                row.getAttribute('data-atmosphere')
+              ).toLowerCase();
+              const match = text.includes(query);
+              row.classList.toggle('hidden', !match);
+              if (match) visibleCount++;
+            });
+            group.classList.toggle('hidden', visibleCount === 0);
+          });
+        });
+      }
+    })();
+  </script>
+</body></html>

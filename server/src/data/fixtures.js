@@ -1,0 +1,66 @@
+// Illustrative design fixtures, not verified provider metadata.
+export const fixtures = [
+  {
+    externalId: 'midnight-city',
+    title: 'Midnight City',
+    artists: ['M83'],
+    artworkUrl: '/artwork/home-10.jpg',
+    durationSeconds: 244,
+  },
+  {
+    externalId: 'avril',
+    title: 'Avril 14th',
+    artists: ['Aphex Twin'],
+    artworkUrl: '/artwork/home-11.jpg',
+    durationSeconds: 125,
+  },
+  {
+    externalId: 'redbone',
+    title: 'Redbone',
+    artists: ['Childish Gambino'],
+    artworkUrl: '/artwork/home-12.jpg',
+    durationSeconds: 326,
+  },
+  {
+    externalId: 'luv-sic',
+    title: 'Luv(sic) pt3',
+    artists: ['Nujabes'],
+    artworkUrl: '/artwork/home-13.jpg',
+    durationSeconds: 336,
+  },
+  {
+    externalId: 'space-song',
+    title: 'Space Song',
+    artists: ['Beach House'],
+    artworkUrl: '/artwork/home-14.jpg',
+    durationSeconds: 320,
+  },
+  {
+    externalId: 'sunset-lover',
+    title: 'Sunset Lover',
+    artists: ['Petit Biscuit'],
+    artworkUrl: '/artwork/home-6.jpg',
+    durationSeconds: 238,
+  },
+  {
+    externalId: 'a-walk',
+    title: 'A Walk',
+    artists: ['Tycho'],
+    artworkUrl: '/artwork/home-7.jpg',
+    durationSeconds: 316,
+  },
+  {
+    externalId: 'kasoor',
+    title: 'Kasoor',
+    artists: ['Prateek Kuhad'],
+    artworkUrl: '/artwork/home-8.jpg',
+    durationSeconds: 196,
+  },
+  {
+    externalId: 'tadow',
+    title: 'Tadow',
+    artists: ['Masego & FKJ'],
+    artworkUrl: '/artwork/home-9.jpg',
+    durationSeconds: 301,
+  },
+];

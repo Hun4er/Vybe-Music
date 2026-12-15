@@ -1,20 +1,29 @@
 # Architecture
 
+## Phase 2 architecture
+
+Routes now call strict Zod validation, bearer authentication, controllers, services and Mongoose models. `server/src/models/index.js` defines the eight related collections; `auth.service.js` owns identity/token lifecycle, and `resources.service.js` owns private music resources. See [database schemas](DATABASE_SCHEMA.md), [authentication](AUTHENTICATION.md) and [security](../security/SECURITY.md).
+
+Refresh families use atomic single-document rotation. Playlist mutations and session deletion use MongoDB transactions (configured deployment verified as compatible). Tests use an isolated temporary replica set rather than development data.
+
+Client integration uses a memory-only auth store, dedicated auth transport, single-flight refresh, protected/guest guards and resource services. The seven approved pages use these APIs. Home remains public; Vibe Session supports guest exploration and authenticated persistence while preserving the approved layout.
+
 ## Monorepo
 
 One npm-workspace repository with client and server packages. JavaScript ES modules throughout; JSX only in React components. Root tooling supplies lint, test, formatting and shared dev orchestration. Exact versions and lockfile support reproducibility.
 
 ## Frontend
 
-React Router owns navigation, AppLayout owns the persistent shell, pages compose focused components. Home and Session are implemented; Search, Queue, Library, History and Settings are placeholders as approved. Session/:id resolves the known demo session only.
+React Router owns navigation, AppLayout owns the persistent shell, pages compose focused components. Login/registration use a centered authentication layout; profile/library/playlists/history/settings reuse the shell. Session/:id is owner-only. Search and Queue remain explicitly labeled future-integration placeholders.
 
-Mock fixtures live in data/mockMusic.js. The three Zustand stores own distinct concerns:
+Mock fixtures live in data/mockMusic.js. Four Zustand stores own distinct concerns:
 
 - Player: track, bounded position/volume, playback state, queue/index.
-- Session: ID, name, seed, mode, status, illustrative progression, memory-only save flag.
+- Session: ID, name, seed, mode, selected mood, status and server-confirmed persistence. Operation versions ignore stale async results; identity changes reset private music state.
+- Authentication: user, in-memory access token, initialization/loading/error. No localStorage token persistence.
 - UI: responsive navigation and dialog state.
 
-The simulation timer is mounted once in AppLayout and cleans up on unmount. It never plays audio. Axios services provide a timeout-bound API boundary, currently unused by the mock UI. Do not mirror future server-owned data indiscriminately into Zustand.
+The simulation timer is mounted once in AppLayout and cleans up on unmount. It never plays audio or creates listening events. Axios services provide a timeout-bound API boundary. Resource lists remain page-local using useResource with stale-result cancellation, pagination and explicit retry. Signed-in session actions update only after successful API responses.
 
 ## Backend
 
@@ -26,21 +35,21 @@ HTTP starts even if MongoDB is absent in development so UI work can proceed. Ini
 
 ## Security
 
-Helmet, exact-origin CORS, 16KB JSON limit, 120 API requests/minute/IP, no implicit proxy trust. Logs record request ID, method, status and timing, not query strings, bodies or credentials. Error responses contain safe codes/messages. No auth endpoints, cookies, secrets in client builds or persistent localStorage. Future deployment must review proxy trust, distributed rate limiting, auth and CORS against the actual topology.
+Helmet, exact-origin credentialed CORS, signed CSRF protection, HTTP-only refresh cookies, 16KB JSON limit, 120 API requests/minute/IP, no implicit proxy trust. Logs record request ID, method, status and timing, not query strings, bodies or credentials. Error responses contain safe codes/messages. No secrets enter client builds or localStorage. Future deployment must review proxy trust, distributed rate limiting and same-site cookie topology.
 
 ## Database strategy
 
-No premature schemas. Future collections:
+Implemented collections (see DATABASE_SCHEMA.md):
 
 - Users: account identity and preferences.
 - Tracks: external music/video identity and permitted metadata.
 - VibeSessions: seed, selected mode and session lifecycle.
 - ListeningEvents: consented interaction history.
 - Playlists and SavedTracks: user-curated references.
-- Recommendations: explanation and ranking provenance.
-- TrackFeatures: authorized feature vectors with dataset/model/version provenance.
+- RefreshSessions: bounded token-family state and absolute expiry.
+- PlaylistItems: referenced, ordered items with transactional mutations.
 
-No large audio files in MongoDB. Retention, consent, indexes and ownership boundaries require later design.
+No audio files in MongoDB. Indexes, ownership and deletion behavior are implemented. Recommendations, TrackFeatures, AudioEmbeddings, RecommendationFeedback, ModelVersions and EvaluationResults remain future collections; provider retention and research consent require review before Phase 3 data collection.
 
 ## Future integration
 
@@ -52,7 +61,7 @@ YouTube Data API keys stay server-side. A future visible IFrame Player API adapt
 - Native dialog supplies modal focus management without another UI dependency.
 - Tailwind tokens + semantic CSS keep the cinematic design centralized rather than copying exported utility-heavy HTML.
 - Local artwork/fonts remove runtime third-party design-host dependence at the cost of a larger asset folder.
-- No database models or recommendation endpoints before requirements are settled.
+- Playlist transactions require a replica set; the development deployment and isolated test replica sets support them.
 - Separate browser QA tooling is justified by the explicit responsive verification requirement.
 
 ## Verified documentation sources

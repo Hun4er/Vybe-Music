@@ -1,3 +1,4 @@
+import { ApiError } from '../utils/ApiError.js';
 export function notFound(_req, res) {
   res.status(404).json({
     success: false,
@@ -6,6 +7,17 @@ export function notFound(_req, res) {
 }
 export function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
+  if (error instanceof ApiError) {
+    return res.status(error.status).json({
+      success: false,
+      error: { code: error.code, message: error.message },
+    });
+  }
+  if (error.code === 11000)
+    return res.status(409).json({
+      success: false,
+      error: { code: 'CONFLICT', message: 'Resource already exists' },
+    });
   const status =
     error.type === 'entity.too.large'
       ? 413

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Settings — VYBE</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#d6a9ff",
+            "on-primary-fixed-variant": "#62259b",
+            "on-surface-variant": "#cec3d3",
+            "on-secondary-fixed": "#2c0051",
+            "outline-variant": "#4c4452",
+            "on-primary": "#490081",
+            "on-primary-container": "#500989",
+            "surface-container-high": "#2b2833",
+            "primary-fixed-dim": "#ddb8ff",
+            "outline": "#978d9d",
+            "on-tertiary": "#343200",
+            "primary": "#ddb8ff",
+            "error-container": "#93000a",
+            "error": "#ffb4ab",
+            "tertiary-fixed-dim": "#d3cb37",
+            "surface-dim": "#14121b",
+            "on-error-container": "#ffdad6",
+            "on-tertiary-container": "#3a3800",
+            "background": "#14121b",
+            "surface": "#14121b",
+            "on-tertiary-fixed-variant": "#4c4900",
+            "inverse-primary": "#7b41b4",
+            "tertiary-fixed": "#efe752",
+            "on-secondary": "#490080",
+            "surface-container-low": "#1d1a24",
+            "on-error": "#690005",
+            "inverse-on-surface": "#322f39",
+            "secondary-container": "#6f00be",
+            "on-secondary-fixed-variant": "#6900b3",
+            "secondary-fixed-dim": "#ddb7ff",
+            "surface-container-lowest": "#0f0d16",
+            "surface-bright": "#3b3842",
+            "inverse-surface": "#e6e0ee",
+            "secondary-fixed": "#f0dbff",
+            "surface-container": "#211e28",
+            "on-tertiary-fixed": "#1e1c00",
+            "tertiary-container": "#aaa300",
+            "surface-tint": "#ddb8ff",
+            "tertiary": "#d3cb37",
+            "surface-variant": "#36333e",
+            "on-background": "#e6e0ee",
+            "primary-fixed": "#f0dbff",
+            "on-surface": "#e6e0ee",
+            "on-primary-fixed": "#2c0051",
+            "primary-container": "#c084fc",
+            "secondary": "#ddb7ff",
+            "surface-container-highest": "#36333e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "2rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"],
+            "hero": ["Plus Jakarta Sans"],
+            "hero-mobile": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "card-title": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "section-title": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "page-title": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "hero": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "hero-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased selection:bg-primary-container selection:text-on-primary-container min-h-screen">
+<!-- Desktop Left Navigation Rail (88px) -->
+<aside aria-label="Primary Navigation" class="hidden md:flex fixed left-0 top-0 z-50 flex-col items-center py-6 w-[88px] h-screen bg-surface-container-low dark:bg-surface-container-low border-r border-outline-variant dark:border-outline-variant">
+<div class="flex flex-col items-center mb-8">
+<div class="w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center text-on-primary-container mb-1">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">graphic_eq</span>
+</div>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Listener</span>
+</div>
+<nav class="flex flex-col items-center gap-3 w-full px-2 flex-1">
+<a class="flex flex-col items-center justify-center w-full py-2.5 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#discover">
+<span class="material-symbols-outlined mb-1">explore</span>
+<span class="text-label-sm font-label-sm">Discover</span>
+</a>
+<a class="flex flex-col items-center justify-center w-full py-2.5 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#sessions">
+<span class="material-symbols-outlined mb-1">podcasts</span>
+<span class="text-label-sm font-label-sm text-center leading-tight">Your Sessions</span>
+</a>
+<a class="flex flex-col items-center justify-center w-full py-2.5 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#library">
+<span class="material-symbols-outlined mb-1">library_music</span>
+<span class="text-label-sm font-label-sm">Library</span>
+</a>
+<a class="flex flex-col items-center justify-center w-full py-2.5 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#history">
+<span class="material-symbols-outlined mb-1">history</span>
+<span class="text-label-sm font-label-sm">History</span>
+</a>
+<a class="flex flex-col items-center justify-center w-full py-2.5 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#profile">
+<span class="material-symbols-outlined mb-1">person</span>
+<span class="text-label-sm font-label-sm">Profile</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center w-full py-2.5 rounded-xl bg-surface-container text-primary dark:text-primary font-bold hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" href="#settings">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="text-label-sm font-label-sm">Settings</span>
+</a>
+</nav>
+</aside>
+<!-- Main Shell Wrapper -->
+<div class="md:pl-[88px] flex flex-col min-h-screen pb-36 md:pb-24">
+<!-- Sticky TopNavBar -->
+<header class="sticky top-0 z-40 flex items-center justify-between w-full px-4 md:px-8 h-16 bg-surface-container-low/80 dark:bg-surface-container-low/80 backdrop-blur-xl">
+<div class="flex items-center gap-6 flex-1 max-w-2xl">
+<span class="text-section-title font-section-title text-on-surface dark:text-on-surface tracking-tight">VYBE</span>
+<div class="relative flex-1 max-w-md">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input aria-label="Search" class="w-full h-[44px] pl-10 pr-4 rounded-xl bg-surface-container border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-0 transition-colors" placeholder="Search moods, sessions, or settings..." type="search"/>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Notifications" class="w-10 h-10 rounded-xl flex items-center justify-center text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button aria-label="Account" class="w-10 h-10 rounded-xl flex items-center justify-center text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 py-6 md:py-8">
+<!-- Page Header -->
+<div class="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+<div>
+<h1 class="text-page-title font-page-title text-on-surface">Settings</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1">
+            Tailor your listening atmosphere, session defaults, and account security.
+          </p>
+</div>
+<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container border border-outline-variant text-label-md font-label-md text-on-surface-variant self-start sm:self-auto">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+          Phase 2 Review
+        </span>
+</div>
+<!-- Bento Grid Layout with 32px (gap-gutter) gutters -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Section 1: Listening Preferences (Full width on mobile, 7 cols on desktop) -->
+<section aria-labelledby="listening-prefs-heading" class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-xl p-6 md:p-8 flex flex-col gap-6">
+<div class="flex items-start justify-between gap-4">
+<div>
+<h2 class="text-section-title font-section-title text-on-surface" id="listening-prefs-heading">Listening Preferences</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1">
+                Select bounded preferences to shape your curatorial discovery.
+              </p>
+</div>
+<span class="material-symbols-outlined text-primary">tune</span>
+</div>
+<!-- Languages -->
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-label-lg font-label-lg text-on-surface">Languages</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Select up to 3</span>
+</div>
+<div aria-label="Languages" class="flex flex-wrap gap-2.5" role="group">
+<button class="chip-btn active h-9 px-4 rounded-full text-label-md font-label-md bg-primary-container text-on-primary-container border border-primary-container transition-all" data-chip-group="languages" type="button">English</button>
+<button class="chip-btn active h-9 px-4 rounded-full text-label-md font-label-md bg-primary-container text-on-primary-container border border-primary-container transition-all" data-chip-group="languages" type="button">Instrumental</button>
+<button class="chip-btn h-9 px-4 rounded-full text-label-md font-label-md bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-primary hover:text-on-surface transition-all" data-chip-group="languages" type="button">Spanish</button>
+<button class="chip-btn h-9 px-4 rounded-full text-label-md font-label-md bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-primary hover:text-on-surface transition-all" data-chip-group="languages" type="button">Japanese</button>
+<button class="chip-btn h-9 px-4 rounded-full text-label-md font-label-md bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-primary hover:text-on-surface transition-all" data-chip-group="languages" type="button">French</button>
+</div>
+</div>
+<!-- Moods -->
+<div class="space-y-3 pt-2 border-t border-outline-variant/60">
+<div class="flex items-center justify-between">
+<span class="text-label-lg font-label-lg text-on-surface">Moods</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Atmosphere</span>
+</div>
+<div aria-label="Moods" class="flex flex-wrap gap-2.5" role="group">
+<button class="chip-btn active h-9 px-4 rounded-full text-label-md font-label-md bg-primary-container text-on-primary-container border border-primary-container transition-all" data-chip-group="moods" type="button">Warm</button>
+<button class="chip-btn active h-9 px-4 rounded-full text-label-md font-label-md bg-primary-container text-on-primary-container border border-primary-container transition-all" data-chip-group="moods" type="button">Weightless</button>
+<button class="chip-btn h-9 px-4 rounded-full text-label-md font-label-md bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-primary hover:text-on-surface transition-all" data-chip-group="moods" type="button">Focused</button>
+<button class="chip-btn h-9 px-4 rounded-full text-label-md font-label-md bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-primary hover:text-on-surface transition-all" data-chip-group="moods" type="button">Reflective</button>
+<button class="chip-btn h-9 px-4 rounded-full text-label-md font-label-md bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-primary hover:text-on-surface transition-all" data-chip-group="moods" type="button">Nocturnal</button>
+</div>
+</div>
+<!-- Genres -->
+<div class="space-y-3 pt-2 border-t border-outline-variant/60">
+<div class="flex items-center justify-between">
+<span class="text-label-lg font-label-lg text-on-surface">Genres</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Sonic palette</span>
+</div>
+<div aria-label="Genres" class="flex flex-wrap gap-2.5" role="group">
+<button class="chip-btn active h-9 px-4 rounded-full text-label-md font-label-md bg-primary-container text-on-primary-container border border-primary-container transition-all" data-chip-group="genres" type="button">Ambient</button>
+<button class="chip-btn h-9 px-4 rounded-full text-label-md font-label-md bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-primary hover:text-on-surface transition-all" data-chip-group="genres" type="button">Electronic</button>
+<button class="chip-btn active h-9 px-4 rounded-full text-label-md font-label-md bg-primary-container text-on-primary-container border border-primary-container transition-all" data-chip-group="genres" type="button">Acoustic</button>
+<button class="chip-btn h-9 px-4 rounded-full text-label-md font-label-md bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-primary hover:text-on-surface transition-all" data-chip-group="genres" type="button">Indie</button>
+<button class="chip-btn h-9 px-4 rounded-full text-label-md font-label-md bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-primary hover:text-on-surface transition-all" data-chip-group="genres" type="button">Lo-Fi</button>
+</div>
+</div>
+</section>
+<!-- Section 2: Session Default (5 cols on desktop) -->
+<section aria-labelledby="session-default-heading" class="lg:col-span-5 bg-surface-container border border-outline-variant rounded-xl p-6 md:p-8 flex flex-col justify-between gap-6">
+<div class="space-y-6">
+<div class="flex items-start justify-between gap-4">
+<div>
+<h2 class="text-section-title font-section-title text-on-surface" id="session-default-heading">Session Default</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1">
+                  Choose how sessions evolve once your queue finishes.
+                </p>
+</div>
+<span class="material-symbols-outlined text-primary">podcasts</span>
+</div>
+<!-- Radio Cards: Stay in the Vibe vs Go Deeper -->
+<div aria-label="Session Default Mode" class="space-y-3" role="radiogroup">
+<label class="session-radio flex items-start gap-3.5 p-4 rounded-xl bg-surface-container-low border border-primary-container cursor-pointer transition-all">
+<input checked="" class="mt-1 w-5 h-5 text-primary-container bg-surface-container border-outline-variant focus:ring-0 focus:ring-offset-0" name="session_mode" type="radio" value="stay"/>
+<div>
+<span class="block text-card-title font-card-title text-on-surface">Stay in the Vibe</span>
+<span class="block text-body-sm font-body-sm text-on-surface-variant mt-0.5">
+                    Maintain a steady, cohesive mood and tempo without abrupt shifts.
+                  </span>
+</div>
+</label>
+<label class="session-radio flex items-start gap-3.5 p-4 rounded-xl bg-surface-container-low border border-outline-variant hover:border-outline cursor-pointer transition-all">
+<input class="mt-1 w-5 h-5 text-primary-container bg-surface-container border-outline-variant focus:ring-0 focus:ring-offset-0" name="session_mode" type="radio" value="deeper"/>
+<div>
+<span class="block text-card-title font-card-title text-on-surface">Go Deeper</span>
+<span class="block text-body-sm font-body-sm text-on-surface-variant mt-0.5">
+                    Gradually introduce rare cuts, adjacent textures, and deeper catalog tracks.
+                  </span>
+</div>
+</label>
+</div>
+</div>
+<!-- Explicit Content Toggle -->
+<div class="pt-5 border-t border-outline-variant/60 flex items-center justify-between gap-4">
+<div>
+<span class="block text-label-lg font-label-lg text-on-surface">Explicit Content</span>
+<span class="block text-body-sm font-body-sm text-on-surface-variant mt-0.5">Allow tracks marked as explicit</span>
+</div>
+<button aria-checked="true" aria-label="Toggle Explicit Content" class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border border-outline-variant bg-primary-container transition-colors duration-200 focus:outline-none" id="explicit-toggle" role="switch" type="button">
+<span class="translate-x-5 pointer-events-none inline-block h-5 w-5 mt-[3px] ml-[2px] transform rounded-full bg-on-primary-container transition duration-200"></span>
+</button>
+</div>
+</section>
+<!-- Section 3: Security & Password (Full width 12 cols) -->
+<section aria-labelledby="security-heading" class="lg:col-span-12 bg-surface-container border border-outline-variant rounded-xl p-6 md:p-8">
+<div class="flex items-start justify-between gap-4 mb-6">
+<div>
+<h2 class="text-section-title font-section-title text-on-surface" id="security-heading">Security &amp; Password</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1">
+                Update your credentials or sign out of active listening sessions.
+              </p>
+</div>
+<span class="material-symbols-outlined text-primary">shield_lock</span>
+</div>
+<form class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6" id="password-form">
+<div>
+<label class="block text-label-md font-label-md text-on-surface-variant mb-2" for="current-password">Current password</label>
+<input class="w-full h-[44px] px-4 rounded-xl bg-surface-container-low border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-0 transition-colors" id="current-password" placeholder="••••••••••••" type="password"/>
+</div>
+<div>
+<label class="block text-label-md font-label-md text-on-surface-variant mb-2" for="new-password">New password</label>
+<input class="w-full h-[44px] px-4 rounded-xl bg-surface-container-low border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-0 transition-colors" id="new-password" placeholder="Minimum 12 characters" type="password"/>
+</div>
+<div>
+<label class="block text-label-md font-label-md text-on-surface-variant mb-2" for="confirm-password">Confirm new password</label>
+<input class="w-full h-[44px] px-4 rounded-xl bg-surface-container-low border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-0 transition-colors" id="confirm-password" placeholder="Re-enter new password" type="password"/>
+</div>
+<div class="md:col-span-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-2">
+<div class="flex items-center gap-3">
+<button class="h-[44px] px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary-container font-label-lg text-label-lg active:scale-95 transition-all" type="submit">
+                  Update password
+                </button>
+<span class="text-body-sm font-body-sm text-primary hidden" id="password-feedback">Password updated</span>
+</div>
+<button class="h-[44px] px-5 rounded-xl bg-surface-container-high border border-outline-variant text-on-surface hover:bg-error-container hover:text-on-error-container hover:border-error-container font-label-lg text-label-lg active:scale-95 transition-all" id="logout-all-btn" type="button">
+                Log out of all devices
+              </button>
+</div>
+</form>
+</section>
+</div>
+</main>
+</div>
+<!-- Bottom Simulated Demo Player -->
+<div aria-label="Simulated demo player" class="fixed bottom-16 md:bottom-0 left-0 md:left-[88px] right-0 z-40 h-20 bg-surface-container-low/85 backdrop-blur-xl border-t border-outline-variant px-4 md:px-8 flex items-center justify-between gap-4" role="region">
+<div class="flex items-center gap-3.5 min-w-0">
+<img class="w-12 h-12 rounded-lg object-cover border border-outline-variant shrink-0" data-alt="Minimalist dark-mode album cover artwork featuring deep obsidian tones, soft violet ambient light gradients, and subtle geometric ripples evoking a calm nocturnal listening room." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD9wQt8qVTcBTWm_6nRDeCBRGG9bFCp34WRSBHLqSLppbu4Qyh0nI0Ltb_a-cMnc0lX7T7Ba1hmgMu8AgWLXW0gruZJu9zDhy5UxBgbJgmPFc2lSy3ttuSXmsPWydJQ617-YVYVf1VqqXHN7_zVEATNmrzTXuzvcfnKPJz-QtHKW1HfQ75Qa9yGPE4AncrKdBHpyvMkS--hQ_XuCuYdrHeLd7xSjP_LqKuJnWefeRPKrb3tkxmweLYyVf0Nx76I3o8"/>
+<div class="min-w-0">
+<p class="text-body-md font-body-md font-semibold text-on-surface truncate">Midnight Resonance</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant truncate">Simulated demo player • Illustrative playback</p>
+</div>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<div class="hidden sm:flex items-center gap-3 w-48 lg:w-64">
+<span class="text-label-sm font-label-sm text-on-surface-variant">1:24</span>
+<div class="flex-1 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+<div class="w-1/3 h-full rounded-full bg-primary-container"></div>
+</div>
+<span class="text-label-sm font-label-sm text-on-surface-variant">4:12</span>
+</div>
+<button aria-label="Play or pause illustrative playback" class="w-11 h-11 rounded-full bg-primary-container hover:bg-primary text-on-primary-container flex items-center justify-center active:scale-95 transition-all" id="demo-play-btn" type="button">
+<span class="material-symbols-outlined" id="demo-play-icon" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+</div>
+</div>
+<!-- Mobile Bottom Navigation Bar (<768px) -->
+<nav aria-label="Mobile Navigation" class="md:hidden fixed bottom-0 left-0 right-0 z-50 h-16 bg-surface-container-low border-t border-outline-variant flex items-center justify-around px-2">
+<a class="flex flex-col items-center justify-center py-1 px-2 text-on-surface-variant" href="#discover">
+<span class="material-symbols-outlined text-[20px]">explore</span>
+<span class="text-label-sm font-label-sm">Discover</span>
+</a>
+<a class="flex flex-col items-center justify-center py-1 px-2 text-on-surface-variant" href="#sessions">
+<span class="material-symbols-outlined text-[20px]">podcasts</span>
+<span class="text-label-sm font-label-sm">Sessions</span>
+</a>
+<a class="flex flex-col items-center justify-center py-1 px-2 text-on-surface-variant" href="#library">
+<span class="material-symbols-outlined text-[20px]">library_music</span>
+<span class="text-label-sm font-label-sm">Library</span>
+</a>
+<a class="flex flex-col items-center justify-center py-1 px-2 text-on-surface-variant" href="#profile">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span class="text-label-sm font-label-sm">Profile</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center py-1 px-2 text-primary font-bold" href="#settings">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="text-label-sm font-label-sm">Settings</span>
+</a>
+</nav>
+<script>
+    // Interactive Chip Selectors
+    document.querySelectorAll('.chip-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const isActive = btn.classList.contains('active');
+        if (isActive) {
+          btn.classList.remove('active', 'bg-primary-container', 'text-on-primary-container', 'border-primary-container');
+          btn.classList.add('bg-surface-container-low', 'text-on-surface-variant', 'border-outline-variant');
+        } else {
+          btn.classList.add('active', 'bg-primary-container', 'text-on-primary-container', 'border-primary-container');
+          btn.classList.remove('bg-surface-container-low', 'text-on-surface-variant', 'border-outline-variant');
+        }
+      });
+    });
+
+    // Session Default Radio Cards
+    document.querySelectorAll('input[name="session_mode"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        document.querySelectorAll('.session-radio').forEach((card) => {
+          card.classList.remove('border-primary-container');
+          card.classList.add('border-outline-variant');
+        });
+        if (radio.checked) {
+          radio.closest('.session-radio').classList.remove('border-outline-variant');
+          radio.closest('.session-radio').classList.add('border-primary-container');
+        }
+      });
+    });
+
+    // Explicit Content Toggle
+    const explicitToggle = document.getElementById('explicit-toggle');
+    explicitToggle.addEventListener('click', () => {
+      const checked = explicitToggle.getAttribute('aria-checked') === 'true';
+      explicitToggle.setAttribute('aria-checked', String(!checked));
+      const knob = explicitToggle.querySelector('span');
+      if (!checked) {
+        explicitToggle.classList.remove('bg-surface-container-low');
+        explicitToggle.classList.add('bg-primary-container');
+        knob.classList.remove('translate-x-0', 'bg-on-surface-variant');
+        knob.classList.add('translate-x-5', 'bg-on-primary-container');
+      } else {
+        explicitToggle.classList.remove('bg-primary-container');
+        explicitToggle.classList.add('bg-surface-container-low');
+        knob.classList.remove('translate-x-5', 'bg-on-primary-container');
+        knob.classList.add('translate-x-0', 'bg-on-surface-variant');
+      }
+    });
+
+    // Password Update Form Feedback
+    const passwordForm = document.getElementById('password-form');
+    const passwordFeedback = document.getElementById('password-feedback');
+    passwordForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      passwordFeedback.classList.remove('hidden');
+      setTimeout(() => {
+        passwordFeedback.classList.add('hidden');
+      }, 3000);
+    });
+
+    // Demo Player Play/Pause
+    const demoPlayBtn = document.getElementById('demo-play-btn');
+    const demoPlayIcon = document.getElementById('demo-play-icon');
+    let isPlaying = false;
+    demoPlayBtn.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      demoPlayIcon.textContent = isPlaying ? 'pause' : 'play_arrow';
+    });
+  </script>
+</body></html>

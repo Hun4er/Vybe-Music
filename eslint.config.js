@@ -15,7 +15,7 @@ export default [
   },
   js.configs.recommended,
   {
-    files: ['tests/visual/**/*.js'],
+    files: ['tests/visual/**/*.js', 'tests/e2e/**/*.js'],
     languageOptions: { globals: globals.browser },
   },
   {

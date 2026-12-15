@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>VYBE — Sign in</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#d6a9ff",
+            "on-primary-fixed-variant": "#62259b",
+            "on-surface-variant": "#cec3d3",
+            "on-secondary-fixed": "#2c0051",
+            "outline-variant": "#4c4452",
+            "on-primary": "#490081",
+            "on-primary-container": "#500989",
+            "surface-container-high": "#2b2833",
+            "primary-fixed-dim": "#ddb8ff",
+            "outline": "#978d9d",
+            "on-tertiary": "#343200",
+            "primary": "#ddb8ff",
+            "error-container": "#93000a",
+            "error": "#ffb4ab",
+            "tertiary-fixed-dim": "#d3cb37",
+            "surface-dim": "#14121b",
+            "on-error-container": "#ffdad6",
+            "on-tertiary-container": "#3a3800",
+            "background": "#14121b",
+            "surface": "#14121b",
+            "on-tertiary-fixed-variant": "#4c4900",
+            "inverse-primary": "#7b41b4",
+            "tertiary-fixed": "#efe752",
+            "on-secondary": "#490080",
+            "surface-container-low": "#1d1a24",
+            "on-error": "#690005",
+            "inverse-on-surface": "#322f39",
+            "secondary-container": "#6f00be",
+            "on-secondary-fixed-variant": "#6900b3",
+            "secondary-fixed-dim": "#ddb7ff",
+            "surface-container-lowest": "#0f0d16",
+            "surface-bright": "#3b3842",
+            "inverse-surface": "#e6e0ee",
+            "secondary-fixed": "#f0dbff",
+            "surface-container": "#211e28",
+            "on-tertiary-fixed": "#1e1c00",
+            "tertiary-container": "#aaa300",
+            "surface-tint": "#ddb8ff",
+            "tertiary": "#d3cb37",
+            "surface-variant": "#36333e",
+            "on-background": "#e6e0ee",
+            "primary-fixed": "#f0dbff",
+            "on-surface": "#e6e0ee",
+            "on-primary-fixed": "#2c0051",
+            "primary-container": "#c084fc",
+            "secondary": "#ddb7ff",
+            "surface-container-highest": "#36333e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "2rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "label-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "body-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "label-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "body-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Plus Jakarta Sans"
+            ],
+            "card-title": [
+              "Plus Jakarta Sans"
+            ],
+            "section-title": [
+              "Plus Jakarta Sans"
+            ],
+            "page-title": [
+              "Plus Jakarta Sans"
+            ],
+            "hero": [
+              "Plus Jakarta Sans"
+            ],
+            "hero-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "label-md": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "label-lg": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "12px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "card-title": [
+              "16px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "section-title": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "page-title": [
+              "30px",
+              {
+                "lineHeight": "38px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "hero": [
+              "36px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "hero-mobile": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-md": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+</head>
+<body class="bg-surface-container-lowest text-on-surface font-body-md min-h-screen flex items-center justify-center p-space-md relative overflow-hidden antialiased">
+<!-- Subtle purple ambient radial glow -->
+<div class="pointer-events-none fixed inset-0 flex items-center justify-center">
+<div class="w-[540px] h-[540px] rounded-full bg-primary-container/15 blur-3xl"></div>
+</div>
+<!-- Centered Login Card -->
+<main class="relative z-10 w-full max-w-[420px] bg-surface-container-low border border-outline-variant/60 rounded-xl p-space-xl">
+<!-- VYBE Brand Header -->
+<div class="flex items-center gap-space-sm mb-space-xl">
+<div class="w-9 h-9 rounded-lg bg-primary-container/15 border border-primary-container/30 flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[20px]">graphic_eq</span>
+</div>
+<span class="font-section-title text-section-title text-on-surface tracking-tight">VYBE</span>
+</div>
+<!-- Page Title & Subtitle -->
+<header class="mb-space-lg">
+<h1 class="font-page-title text-page-title text-on-surface mb-space-xs">Welcome back</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Sign in to continue your listening sessions.</p>
+</header>
+<!-- Login Form -->
+<form class="space-y-space-md" onsubmit="event.preventDefault();">
+<!-- Email address -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-space-sm" for="email">Email address</label>
+<input autocomplete="email" class="w-full h-11 px-4 rounded-xl bg-surface-container border border-outline-variant text-on-surface placeholder:text-outline font-body-md text-body-md focus:outline-none focus:border-primary-container focus:ring-0 transition-colors" id="email" name="email" placeholder="listener@vybe.audio" required="" type="email"/>
+</div>
+<!-- Password -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-space-sm" for="password">Password</label>
+<div class="relative">
+<input autocomplete="current-password" class="w-full h-11 pl-4 pr-11 rounded-xl bg-surface-container border border-outline-variant text-on-surface placeholder:text-outline font-body-md text-body-md focus:outline-none focus:border-primary-container focus:ring-0 transition-colors" id="password" name="password" placeholder="Enter your password" required="" type="password"/>
+<button aria-label="Toggle password visibility" class="absolute inset-y-0 right-0 flex items-center justify-center w-11 text-on-surface-variant hover:text-on-surface transition-colors" id="toggle-password" type="button">
+<span class="material-symbols-outlined text-[20px]" id="toggle-password-icon">visibility</span>
+</button>
+</div>
+</div>
+<!-- Primary Sign in button -->
+<div class="pt-space-sm">
+<button class="w-full h-11 rounded-xl bg-primary-container hover:bg-primary text-on-primary-fixed font-label-lg text-label-lg transition-all duration-200 active:scale-[0.98]" type="submit">
+          Sign in
+        </button>
+</div>
+</form>
+<!-- Create an account link -->
+<footer class="mt-space-lg pt-space-lg border-t border-outline-variant/40 text-center">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+        New to VYBE?
+        <a class="font-label-md text-label-md text-primary hover:text-primary-fixed ml-1 transition-colors" href="#create-account">
+          Create an account
+        </a>
+</p>
+</footer>
+</main>
+<script>
+    const toggleBtn = document.getElementById('toggle-password');
+    const passwordInput = document.getElementById('password');
+    const toggleIcon = document.getElementById('toggle-password-icon');
+
+    toggleBtn.addEventListener('click', () => {
+      const isPassword = passwordInput.getAttribute('type') === 'password';
+      passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+      toggleIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+    });
+  </script>
+</body></html>

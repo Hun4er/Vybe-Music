@@ -1,5 +1,13 @@
 # VYBE design system
 
+## Phase 2 approved screens
+
+[Proposal gallery](phase2-proposals/index.html) preserves seven Stitch HTML/PNG exports: login, registration, profile, library, playlist details, history and settings. The owner approved them before implementation. [React screenshot gallery](screenshots/phase2/index.html) shows the integrated pages at five viewport sizes. Existing Home/Session references were not edited.
+
+Implementation reuses the existing rail, topbar, mobile drawer, player, exact color tokens and Plus Jakarta Sans. Stitch proposals vary slightly in chrome/color tokens; they do not override the approved Phase 1 reference. Login/registration use a centered form without app chrome; signed-in pages reuse the established shell. History/Profile destinations extend the existing rail without changing its width or primary layout.
+
+Corrections identified before implementation: Settings proposal copy implies active recommendation behavior and calls Instrumental a language; replace it with truthful future-preference copy and valid language choices. Go Deeper must describe immersion rather than rare/deep-catalog tracks. The Library proposal mixes a session empty state into its playlist tab; render each tab's own data/empty state. Proposal counters and history rows are illustrative and must become real counts or explicitly labeled fixtures. Existing mobile drawer behavior takes priority over Stitch's suggested bottom navigation. Static proposal interactions are not functional acceptance evidence.
+
 ## Authority and references
 
 1. [Approved visual reference](references/approved/vybe-approved-design.png).
@@ -50,7 +58,7 @@ Use a 4px-based rhythm: 4, 8, 12, 16, 20, 24, 32, 40, 48 and 64px. Controls are 
 
 ## Truthful prototype behavior
 
-Mock recommendations, sample history and simulated playback are labeled. Save is memory-only. Mood selection does not pretend to alter recommendation rankings. Go Deeper changes demo mode, not a fabricated score. Future playback must use the official visible YouTube iframe with original controls and branding.
+Mock recommendations, internal fixture history and simulated playback are labeled. Guest exploration stays in memory; authenticated saves and mood/mode changes persist to MongoDB. Mood selection does not pretend to alter recommendation rankings. Go Deeper changes a stored mode, not a fabricated score. Future playback must use the official visible YouTube iframe with original controls and branding.
 
 ## Artwork
 

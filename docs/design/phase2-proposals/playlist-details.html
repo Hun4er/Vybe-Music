@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>VYBE — Late Night Analog</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#d6a9ff",
+            "on-primary-fixed-variant": "#62259b",
+            "on-surface-variant": "#cec3d3",
+            "on-secondary-fixed": "#2c0051",
+            "outline-variant": "#4c4452",
+            "on-primary": "#490081",
+            "on-primary-container": "#500989",
+            "surface-container-high": "#2b2833",
+            "primary-fixed-dim": "#ddb8ff",
+            "outline": "#978d9d",
+            "on-tertiary": "#343200",
+            "primary": "#ddb8ff",
+            "error-container": "#93000a",
+            "error": "#ffb4ab",
+            "tertiary-fixed-dim": "#d3cb37",
+            "surface-dim": "#14121b",
+            "on-error-container": "#ffdad6",
+            "on-tertiary-container": "#3a3800",
+            "background": "#14121b",
+            "surface": "#14121b",
+            "on-tertiary-fixed-variant": "#4c4900",
+            "inverse-primary": "#7b41b4",
+            "tertiary-fixed": "#efe752",
+            "on-secondary": "#490080",
+            "surface-container-low": "#1d1a24",
+            "on-error": "#690005",
+            "inverse-on-surface": "#322f39",
+            "secondary-container": "#6f00be",
+            "on-secondary-fixed-variant": "#6900b3",
+            "secondary-fixed-dim": "#ddb7ff",
+            "surface-container-lowest": "#0f0d16",
+            "surface-bright": "#3b3842",
+            "inverse-surface": "#e6e0ee",
+            "secondary-fixed": "#f0dbff",
+            "surface-container": "#211e28",
+            "on-tertiary-fixed": "#1e1c00",
+            "tertiary-container": "#aaa300",
+            "surface-tint": "#ddb8ff",
+            "tertiary": "#d3cb37",
+            "surface-variant": "#36333e",
+            "on-background": "#e6e0ee",
+            "primary-fixed": "#f0dbff",
+            "on-surface": "#e6e0ee",
+            "on-primary-fixed": "#2c0051",
+            "primary-container": "#c084fc",
+            "secondary": "#ddb7ff",
+            "surface-container-highest": "#36333e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "2rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"],
+            "hero": ["Plus Jakarta Sans"],
+            "hero-mobile": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "card-title": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "section-title": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "page-title": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "hero": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "hero-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col md:flex-row">
+<!-- SideNavBar (88px left navigation rail on tablet/desktop) -->
+<aside aria-label="Primary Navigation" class="hidden md:flex fixed left-0 top-0 z-50 flex-col items-center py-6 w-[88px] h-screen bg-surface-container-low border-r border-outline-variant">
+<div class="flex flex-col items-center mb-8">
+<div class="w-10 h-10 rounded-xl bg-surface-container border border-outline-variant flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">graphic_eq</span>
+</div>
+</div>
+<nav class="flex-1 flex flex-col items-center gap-2 w-full px-2">
+<a class="w-full py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">explore</span>
+<span class="font-label-sm text-label-sm text-center">Discover</span>
+</a>
+<a class="w-full py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">podcasts</span>
+<span class="font-label-sm text-label-sm text-center">Your Sessions</span>
+</a>
+<a aria-current="page" class="w-full py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 bg-surface-container text-primary font-bold hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">library_music</span>
+<span class="font-label-sm text-label-sm text-center">Library</span>
+</a>
+<a class="w-full py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">history</span>
+<span class="font-label-sm text-label-sm text-center">History</span>
+</a>
+<a class="w-full py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">person</span>
+<span class="font-label-sm text-label-sm text-center">Profile</span>
+</a>
+<a class="w-full py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">settings</span>
+<span class="font-label-sm text-label-sm text-center">Settings</span>
+</a>
+</nav>
+<div class="mt-auto flex flex-col items-center gap-1 pt-4">
+<div class="w-9 h-9 rounded-full bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface-variant" title="User profile avatar">
+<span class="material-symbols-outlined text-[20px]">person</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Listener</span>
+</div>
+</aside>
+<!-- Main Content Shell -->
+<div class="flex-1 md:ml-[88px] flex flex-col min-h-screen pb-36 md:pb-24">
+<!-- TopNavBar (Sticky Topbar) -->
+<header class="sticky top-0 z-40 flex items-center justify-between w-full px-4 md:px-8 h-16 bg-surface-container-low/80 backdrop-blur-xl border-b border-outline-variant">
+<div class="flex items-center gap-6 flex-1 max-w-2xl">
+<span class="font-section-title text-section-title text-on-surface tracking-tight shrink-0">VYBE</span>
+<div class="relative flex-1 max-w-md">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none">search</span>
+<input aria-label="Search playlists, tracks, or artists" class="w-full h-[44px] pl-10 pr-4 rounded-xl bg-surface-container border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body-md text-body-md focus:outline-none focus:border-primary-container focus:ring-0 transition-colors" placeholder="Search playlists, tracks, or artists..." type="search"/>
+</div>
+</div>
+<div class="flex items-center gap-2 ml-4">
+<button aria-label="Notifications" class="w-[44px] h-[44px] rounded-xl flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+</button>
+<button aria-label="Account" class="w-[44px] h-[44px] rounded-xl flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 w-full max-w-6xl mx-auto p-4 md:p-margin flex flex-col gap-gutter">
+<!-- Breadcrumb / Back to Library -->
+<div class="flex items-center justify-between">
+<a class="inline-flex items-center gap-2 text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" href="#">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Back to Library</span>
+</a>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Phase 2 Review Proposal</span>
+</div>
+<!-- Playlist Header -->
+<section aria-labelledby="playlist-title" class="bg-surface-container-low border border-outline-variant rounded-xl p-6 md:p-8 flex flex-col md:flex-row gap-6 md:gap-gutter items-start md:items-end">
+<!-- Square Playlist Artwork -->
+<div class="w-44 h-44 sm:w-52 sm:h-52 md:w-56 md:h-56 shrink-0 rounded-xl overflow-hidden border border-outline-variant bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Moody minimalist album cover artwork showing a vintage analog synthesizer bathed in soft violet and deep obsidian studio lighting, subtle film grain, dark atmospheric listening room aesthetic, matte textures, calm and cinematic mood with restrained purple highlights." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAmgFxsOte8x2yuXEgb3HPo4NU_g2RcRDnkUj_ovMU5SqzDrDBO1K1_3rGuDv9QUhxMc263rInlCRMGkx9JqPwsbbGx5OB8Yo1k-s_jIdo3ak31qTHK5i8VN8hmZ3Oj5Vqoaznjl0UyDWjiHpwHbm7pzhrZR-BojIDQC34T6XR7kKlqrOk6oheXiBiJQFsUEABUjr6ghcxONrFHBzeQYsUC2iuFuf_W8aW-V5CC1c-B7aQCxJjMoLyV7lphbh3KHEs"/>
+</div>
+<!-- Playlist Metadata & Actions -->
+<div class="flex-1 flex flex-col gap-4 min-w-0">
+<div class="flex flex-wrap items-center gap-3">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container border border-outline-variant text-primary-container font-label-md text-label-md">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+<span>Private</span>
+</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant" id="playlist-meta-count">5 tracks • 22 min</span>
+</div>
+<div class="flex flex-col gap-2">
+<h1 class="font-page-title text-page-title text-on-surface" id="playlist-title">Late Night Analog</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
+              Warm synths and quiet acoustic textures for after-hours focus. (Illustrative playlist)
+            </p>
+</div>
+<div class="flex flex-wrap items-center gap-3 pt-2">
+<button class="h-[44px] px-5 rounded-xl bg-primary-container hover:bg-primary text-on-primary-container font-label-lg text-label-lg inline-flex items-center gap-2 active:scale-95 transition-all duration-200" id="edit-playlist-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+<span>Edit playlist</span>
+</button>
+<button class="h-[44px] px-5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface font-label-lg text-label-lg inline-flex items-center gap-2 active:scale-95 transition-all duration-200" id="delete-playlist-btn" type="button">
+<span class="material-symbols-outlined text-[18px] text-error">delete</span>
+<span>Delete playlist</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Ordered Track List Section -->
+<section aria-labelledby="tracks-heading" class="flex flex-col gap-4">
+<div class="flex items-center justify-between px-1">
+<h2 class="font-section-title text-section-title text-on-surface" id="tracks-heading">Tracks</h2>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Reorder or remove tracks below</span>
+</div>
+<ol class="flex flex-col gap-3" id="track-list">
+<!-- Track 1 -->
+<li class="group bg-surface-container-low hover:bg-surface-container border border-outline-variant rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors" data-track-id="1">
+<div class="flex items-center gap-4 min-w-0 flex-1">
+<span class="track-number font-label-md text-label-md text-on-surface-variant w-6 text-center shrink-0">01</span>
+<div class="w-11 h-11 rounded-lg overflow-hidden border border-outline-variant bg-surface-container shrink-0">
+<img class="w-full h-full object-cover" data-alt="Minimalist dark ambient album art with soft violet light refracting through frosted glass in a dimly lit studio, obsidian background, calm nocturnal mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB1_o2PYOlY_0x4JZ736CgMeDhu-G8NbL63rk9mI37oJyO7u2QoxIegRHg1N6Ou_fFtTAw6fhc9uW8cikEzZP4qJuK5K01NtBbhYskvxlL6b4e5pBf0BQ43f4aUWzyrjB1S3fhz5nqBIyvzTATACB5Hu7aYA5P0uYEa8elYkC5lWWUQq4Y1kn462RSjtwiCZPKbardPrFgkSzzbp1xvikGuQBmM2pFvW2nhmJobJ42blDFjrXIzXKBvUFNjd8DTfL0"/>
+</div>
+<div class="min-w-0 flex-1">
+<button class="play-track-btn text-left block w-full truncate font-label-lg text-label-lg text-on-surface hover:text-primary transition-colors" type="button">
+                  Midnight Tape Loop
+                </button>
+<p class="truncate font-body-sm text-body-sm text-on-surface-variant">Kiasmos &amp; Nils Frahm</p>
+</div>
+</div>
+<div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pl-10 sm:pl-0">
+<span class="font-body-sm text-body-sm text-on-surface-variant mr-2 tabular-nums">04:18</span>
+<button aria-label="Move up Midnight Tape Loop" class="move-up-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+<span class="hidden lg:inline">Move up</span>
+</button>
+<button aria-label="Move down Midnight Tape Loop" class="move-down-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+<span class="hidden lg:inline">Move down</span>
+</button>
+<button aria-label="Remove Midnight Tape Loop" class="remove-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-error hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+<span class="hidden lg:inline">Remove</span>
+</button>
+</div>
+</li>
+<!-- Track 2 -->
+<li class="group bg-surface-container-low hover:bg-surface-container border border-outline-variant rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors" data-track-id="2">
+<div class="flex items-center gap-4 min-w-0 flex-1">
+<span class="track-number font-label-md text-label-md text-on-surface-variant w-6 text-center shrink-0">02</span>
+<div class="w-11 h-11 rounded-lg overflow-hidden border border-outline-variant bg-surface-container shrink-0">
+<img class="w-full h-full object-cover" data-alt="Abstract dark nocturnal photography of warm tungsten light glowing against brushed aluminum modular synth panels, deep purple and charcoal palette, minimal composition." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDdC1is2X8b6Pe9gdhM5eXfBT92DI2Nh46gLxg2JjEdZGGDDjyfhiNgdxVWRnfNk2Owr7fpBT8mwhhTOyH4RZ_90V7ApuSoSah02D9u11GvGwmDtixBLMmNWsXq6R8gg2qg9gcmGwY_laE-AjxNU7xe1TWORVJoFitJ-EBqm5-wMJcxY0WIU0jY_IevO3eGNpFYNCRJWo0MgkYjPParjlLuZ_iDNFEEqxGLaIa8DpMMtHm9SVLPLbJ4GfP6O7tMsIw"/>
+</div>
+<div class="min-w-0 flex-1">
+<button class="play-track-btn text-left block w-full truncate font-label-lg text-label-lg text-on-surface hover:text-primary transition-colors" type="button">
+                  Subtle Oscillator
+                </button>
+<p class="truncate font-body-sm text-body-sm text-on-surface-variant">Rival Consoles</p>
+</div>
+</div>
+<div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pl-10 sm:pl-0">
+<span class="font-body-sm text-body-sm text-on-surface-variant mr-2 tabular-nums">03:54</span>
+<button aria-label="Move up Subtle Oscillator" class="move-up-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+<span class="hidden lg:inline">Move up</span>
+</button>
+<button aria-label="Move down Subtle Oscillator" class="move-down-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+<span class="hidden lg:inline">Move down</span>
+</button>
+<button aria-label="Remove Subtle Oscillator" class="remove-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-error hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+<span class="hidden lg:inline">Remove</span>
+</button>
+</div>
+</li>
+<!-- Track 3 -->
+<li class="group bg-surface-container-low hover:bg-surface-container border border-outline-variant rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors" data-track-id="3">
+<div class="flex items-center gap-4 min-w-0 flex-1">
+<span class="track-number font-label-md text-label-md text-on-surface-variant w-6 text-center shrink-0">03</span>
+<div class="w-11 h-11 rounded-lg overflow-hidden border border-outline-variant bg-surface-container shrink-0">
+<img class="w-full h-full object-cover" data-alt="Quiet acoustic piano keys in low-key purple ambient light inside a dark recording room, shallow depth of field, atmospheric minimalism." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCj_08hy2krq5AvterhgDzJ2YxUkbk3u7x2TYrLjp9lcyzwYFOtNdpV4geUnd7Y08RliR7zti_jXJVfVFRufrWkxL59GGwoGIKniDxJIBTAvyusYf38gGNbKYdso3lwMDOXvhm5ko0Sw87ZzBfU1B1tN2AzpEaAOUtkayoEnbV7Y5zQJ-fKi8nBq3HXYJczGZomU0XUs4SQG4EeOfyiqZ4_ZP72sFPR_6M4pdTCqUqrlwLxVxdmyjcVcEwxrGhTk7Y"/>
+</div>
+<div class="min-w-0 flex-1">
+<button class="play-track-btn text-left block w-full truncate font-label-lg text-label-lg text-on-surface hover:text-primary transition-colors" type="button">
+                  Felt &amp; Resonance
+                </button>
+<p class="truncate font-body-sm text-body-sm text-on-surface-variant">Ólafur Arnalds</p>
+</div>
+</div>
+<div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pl-10 sm:pl-0">
+<span class="font-body-sm text-body-sm text-on-surface-variant mr-2 tabular-nums">04:42</span>
+<button aria-label="Move up Felt &amp; Resonance" class="move-up-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+<span class="hidden lg:inline">Move up</span>
+</button>
+<button aria-label="Move down Felt &amp; Resonance" class="move-down-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+<span class="hidden lg:inline">Move down</span>
+</button>
+<button aria-label="Remove Felt &amp; Resonance" class="remove-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-error hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+<span class="hidden lg:inline">Remove</span>
+</button>
+</div>
+</li>
+<!-- Track 4 -->
+<li class="group bg-surface-container-low hover:bg-surface-container border border-outline-variant rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors" data-track-id="4">
+<div class="flex items-center gap-4 min-w-0 flex-1">
+<span class="track-number font-label-md text-label-md text-on-surface-variant w-6 text-center shrink-0">04</span>
+<div class="w-11 h-11 rounded-lg overflow-hidden border border-outline-variant bg-surface-container shrink-0">
+<img class="w-full h-full object-cover" data-alt="Dark geometric soundwave pattern rendered in muted lavender and charcoal tones on matte obsidian paper, minimalist graphic design." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCVCiNCDKXEsu_xILdioCf38ogIgowOnutiSyXA9UpcEWQJWH8Giy9zpPhBRJ_52tmWJ7fRCgLlTZyZScxy0_Ftucu6lwluFtPZHrH0vmbkV4wIwbzyyU8GG-QLpv70uHrOENsdiuj9bb3kzLCb3P8jtNbae9z8avXc5gxm0KvuIjXuNJPFZlTZgn8P-pbI9TYPX5Gu3b_6i3j7CM_bA_qRdZlbHTMTRosxNRubbllybNm9I1m30EdhJEhi85X51B4"/>
+</div>
+<div class="min-w-0 flex-1">
+<button class="play-track-btn text-left block w-full truncate font-label-lg text-label-lg text-on-surface hover:text-primary transition-colors" type="button">
+                  After Hours Drift
+                </button>
+<p class="truncate font-body-sm text-body-sm text-on-surface-variant">Jon Hopkins</p>
+</div>
+</div>
+<div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pl-10 sm:pl-0">
+<span class="font-body-sm text-body-sm text-on-surface-variant mr-2 tabular-nums">05:10</span>
+<button aria-label="Move up After Hours Drift" class="move-up-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+<span class="hidden lg:inline">Move up</span>
+</button>
+<button aria-label="Move down After Hours Drift" class="move-down-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+<span class="hidden lg:inline">Move down</span>
+</button>
+<button aria-label="Remove After Hours Drift" class="remove-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-error hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+<span class="hidden lg:inline">Remove</span>
+</button>
+</div>
+</li>
+<!-- Track 5 -->
+<li class="group bg-surface-container-low hover:bg-surface-container border border-outline-variant rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors" data-track-id="5">
+<div class="flex items-center gap-4 min-w-0 flex-1">
+<span class="track-number font-label-md text-label-md text-on-surface-variant w-6 text-center shrink-0">05</span>
+<div class="w-11 h-11 rounded-lg overflow-hidden border border-outline-variant bg-surface-container shrink-0">
+<img class="w-full h-full object-cover" data-alt="Minimalist night sky silhouette over calm dark water with a faint purple horizon glow, serene ambient album cover aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC1qh1wDj0eyNBStIjxcpunSSTVfxifXQbQwibxCJ2_uoNvvOZvj_I4tpaukGp9ZbTjskCotm90iPgGcKY6-MJCg93xxBZkunr7VVhpKnJJrPSABOMENji9FqSTugebUFUXI3Jmdb7KtNoPJ8R2aRFNHoU10Laa0AmxYjuXd5O2fb63aOpKmu9txovsrfkBnlnttTrp7B5y3ECxcmRngzsgRFCEEq63rpQwe_s0dAVcTWC7DR1h4MTcKI5ToQBwkL4"/>
+</div>
+<div class="min-w-0 flex-1">
+<button class="play-track-btn text-left block w-full truncate font-label-lg text-label-lg text-on-surface hover:text-primary transition-colors" type="button">
+                  Quiet Static
+                </button>
+<p class="truncate font-body-sm text-body-sm text-on-surface-variant">Hania Rani</p>
+</div>
+</div>
+<div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pl-10 sm:pl-0">
+<span class="font-body-sm text-body-sm text-on-surface-variant mr-2 tabular-nums">04:05</span>
+<button aria-label="Move up Quiet Static" class="move-up-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+<span class="hidden lg:inline">Move up</span>
+</button>
+<button aria-label="Move down Quiet Static" class="move-down-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+<span class="hidden lg:inline">Move down</span>
+</button>
+<button aria-label="Remove Quiet Static" class="remove-btn h-9 px-2.5 rounded-xl bg-surface-container border border-outline-variant text-on-surface-variant hover:text-error hover:bg-surface-container-high font-label-sm text-label-sm inline-flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+<span class="hidden lg:inline">Remove</span>
+</button>
+</div>
+</li>
+</ol>
+</section>
+</main>
+</div>
+<!-- Bottom Simulated Demo Player -->
+<div aria-label="Simulated demo player" class="fixed bottom-16 md:bottom-0 left-0 md:left-[88px] right-0 z-40 h-20 bg-surface-container-low/85 backdrop-blur-xl border-t border-outline-variant px-4 md:px-8 flex items-center justify-between gap-4" role="region">
+<div class="flex items-center gap-3 min-w-0 flex-1 md:max-w-xs">
+<div class="w-12 h-12 rounded-lg overflow-hidden border border-outline-variant bg-surface-container shrink-0">
+<img class="w-full h-full object-cover" data-alt="Moody minimalist album cover artwork showing a vintage analog synthesizer bathed in soft violet and deep obsidian studio lighting, subtle film grain, dark atmospheric listening room aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCTtSvJOTBUlPAZWFvGNCmlYfTjbGN2AW_3Bi0-Hfx56HPuug6_Xt_MOzcuMXsxrUj9Wv1OO8gxjS9CPl05xVE_gzfjGx058fSfZcJe6qZIoAjwhvpsWXMMjh0MSyyCO_in1_raIFv8V1VVuCiuiql2im68pv4gwklg_BCWNehlei-wBP0akC8_8ytAfgD-lECRBATj0q38d4e1ozuOYs0fJERgsla7RnpQVyj8URLQE-FeFDLOQGNZiF7IWXWz9Ak"/>
+</div>
+<div class="min-w-0">
+<p class="truncate font-label-lg text-label-lg text-on-surface" id="player-track-title">Midnight Tape Loop</p>
+<p class="truncate font-body-sm text-body-sm text-on-surface-variant" id="player-track-artist">Kiasmos &amp; Nils Frahm</p>
+</div>
+</div>
+<div class="flex flex-col items-center gap-1.5 flex-1 max-w-md">
+<div class="flex items-center gap-3">
+<button aria-label="Previous track" class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">skip_previous</span>
+</button>
+<button aria-label="Play or pause simulated demo" class="w-10 h-10 rounded-full bg-primary-container hover:bg-primary text-on-primary-container flex items-center justify-center active:scale-95 transition-all" id="demo-play-toggle" type="button">
+<span class="material-symbols-outlined text-[22px]" id="demo-play-icon" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+<button aria-label="Next track" class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">skip_next</span>
+</button>
+</div>
+<div class="hidden sm:flex items-center gap-2 w-full">
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">01:12</span>
+<div class="flex-1 h-1 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="w-1/3 h-full bg-primary-container rounded-full"></div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">04:18</span>
+</div>
+</div>
+<div class="hidden lg:flex items-center justify-end flex-1 max-w-xs">
+<span class="px-3 py-1.5 rounded-full bg-surface-container border border-outline-variant font-label-sm text-label-sm text-on-surface-variant">
+        Simulated demo player • Illustrative playback
+      </span>
+</div>
+</div>
+<!-- Mobile Bottom Navigation Bar (<768px) -->
+<nav aria-label="Mobile Navigation" class="md:hidden fixed bottom-0 left-0 right-0 z-50 h-16 bg-surface-container-low border-t border-outline-variant flex items-center justify-around px-2">
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface px-2 py-1" href="#">
+<span class="material-symbols-outlined text-[20px]">explore</span>
+<span class="font-label-sm text-label-sm">Discover</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface px-2 py-1" href="#">
+<span class="material-symbols-outlined text-[20px]">podcasts</span>
+<span class="font-label-sm text-label-sm">Your Sessions</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center gap-0.5 text-primary font-bold px-2 py-1" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">library_music</span>
+<span class="font-label-sm text-label-sm">Library</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface px-2 py-1" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span class="font-label-sm text-label-sm">History</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface px-2 py-1" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span class="font-label-sm text-label-sm">Profile</span>
+</a>
+</nav>
+<script>
+    (function () {
+      const trackList = document.getElementById('track-list');
+      const metaCount = document.getElementById('playlist-meta-count');
+      const playerTitle = document.getElementById('player-track-title');
+      const playerArtist = document.getElementById('player-track-artist');
+      const playToggle = document.getElementById('demo-play-toggle');
+      const playIcon = document.getElementById('demo-play-icon');
+      let isPlaying = false;
+
+      function updateTrackNumbers() {
+        const items = trackList.querySelectorAll('li');
+        items.forEach((item, index) => {
+          const numEl = item.querySelector('.track-number');
+          if (numEl) {
+            numEl.textContent = String(index + 1).padStart(2, '0');
+          }
+        });
+        if (metaCount) {
+          metaCount.textContent = items.length + (items.length === 1 ? ' track' : ' tracks');
+        }
+      }
+
+      trackList.addEventListener('click', function (e) {
+        const upBtn = e.target.closest('.move-up-btn');
+        const downBtn = e.target.closest('.move-down-btn');
+        const removeBtn = e.target.closest('.remove-btn');
+        const playBtn = e.target.closest('.play-track-btn');
+        const row = e.target.closest('li');
+        if (!row) return;
+
+        if (upBtn && row.previousElementSibling) {
+          trackList.insertBefore(row, row.previousElementSibling);
+          updateTrackNumbers();
+        } else if (downBtn && row.nextElementSibling) {
+          trackList.insertBefore(row.nextElementSibling, row);
+          updateTrackNumbers();
+        } else if (removeBtn) {
+          row.remove();
+          updateTrackNumbers();
+        } else if (playBtn) {
+          const title = playBtn.textContent.trim();
+          const artist = row.querySelector('p')?.textContent.trim() || '';
+          playerTitle.textContent = title;
+          playerArtist.textContent = artist;
+          isPlaying = true;
+          playIcon.textContent = 'pause';
+        }
+      });
+
+      if (playToggle) {
+        playToggle.addEventListener('click', function () {
+          isPlaying = !isPlaying;
+          playIcon.textContent = isPlaying ? 'pause' : 'play_arrow';
+        });
+      }
+    })();
+  </script>
+</body></html>

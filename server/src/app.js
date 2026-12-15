@@ -1,6 +1,8 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { accountRoutes } from './routes/account.js';
 import { rateLimit } from 'express-rate-limit';
 import { healthRoutes } from './routes/health.js';
 import { requestLogger } from './middleware/requestLogger.js';
@@ -10,6 +12,7 @@ export function createApp({
   database,
   logger = console,
   registerRoutes,
+  apiLimit = 120,
 } = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -18,6 +21,7 @@ export function createApp({
   app.use(helmet());
   app.use(
     cors({
+      credentials: true,
       origin(origin, callback) {
         if (!origin || origin === config.CLIENT_URL) callback(null, true);
         else
@@ -32,7 +36,7 @@ export function createApp({
     '/api',
     rateLimit({
       windowMs: 60_000,
-      limit: 120,
+      limit: apiLimit,
       standardHeaders: 'draft-8',
       legacyHeaders: false,
       message: {
@@ -45,7 +49,9 @@ export function createApp({
     }),
   );
   app.use(express.json({ limit: '16kb' }));
+  app.use(cookieParser());
   app.use('/api/v1', healthRoutes(database));
+  if (config.JWT_ACCESS_SECRET) app.use('/api/v1', accountRoutes(config));
   registerRoutes?.(app);
   app.use(notFound);
   app.use(errorHandler);

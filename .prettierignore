@@ -1,6 +1,10 @@
 node_modules
 package-lock.json
 docs/design/references
+docs/design/phase2-proposals
+test-results
+playwright-report
+tmp
 client/dist
 coverage
 
