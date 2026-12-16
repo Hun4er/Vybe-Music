@@ -4,7 +4,7 @@
 
 An AI-powered, vibe-first music discovery and recommendation platform focused on emotional continuity, acoustic similarity and immersive listening experiences.
 
-VYBE is a non-commercial research project. Phase 3 uses a Spotify-inspired **audio-first hybrid playback architecture**: authorized HTML5 audio (`local-audio` CC0 development audio) plays by default across routes without requiring a video view, while official YouTube Data API v3 search and embedded YouTube IFrame playback operate exclusively for optional `Switch to video` mode or YouTube-only tracks. **No trained recommendation engine or AI scoring model exists yet; Stay in the Vibe and Go Deeper update session state only.**
+VYBE is a non-commercial research project. Phase 3 uses a Spotify-inspired **audio-first hybrid playback architecture**: authorized HTML5 audio (`local-audio` CC0 development audio) plays by default across routes without requiring a video view, while official YouTube Data API v3 search and embedded YouTube IFrame playback operate exclusively for optional `Switch to video` mode or YouTube-only tracks. **No trained recommendation engine or AI scoring model exists yet; Stay in the Vibe and Go Deeper update session state only.** Phase 4 adds an independent CPU-only Python 3.12 research data pipeline under `research/` (`research/README.md`) with **9,900** validated canonical records (**9,796** real audio tracks from DEAM & FMA Small, **129,995** 2 Hz emotion rows, **100** MTG-Jamendo metadata pilot rows, **4** local CC0 WAVs; Saraga Hindustani paused/deferred) ready for Phase 5 via [PHASE_5_READINESS.md](docs/research/PHASE_5_READINESS.md).
 
 ## Quick start
 
@@ -71,7 +71,7 @@ docs/
   architecture/  Boundaries and decisions
   api/           Implemented endpoints
   research/      Planned recommendation contract
-research/        Future research workspace (documentation only)
+research/        Phase 4 CPU-only Python 3.12 dataset & preprocessing pipeline (code, configs, tests; large data gitignored)
 scripts/         Optional selected-artwork import utility
 tests/visual/    Browser checks
 ```

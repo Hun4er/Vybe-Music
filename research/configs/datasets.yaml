@@ -1,0 +1,210 @@
+registry_version: '1.0.0'
+
+datasets:
+  mtg_jamendo_moodtheme:
+    dataset_id: mtg_jamendo_moodtheme
+    name: MTG-Jamendo Mood/Theme Subset (Metadata & Official Splits)
+    version: '1.0'
+    official_source_url: 'https://github.com/MTG/mtg-jamendo-dataset'
+    publication_reference: 'Bogdanov et al., The MTG-Jamendo Dataset for Automatic Music Tagging, ICML M4MD Workshop, 2019.'
+    license: 'Creative Commons (track-specific CC licenses on Jamendo; metadata repository open research)'
+    permitted_usage: 'Non-commercial MIR auto-tagging, mood mapping, and metadata pipeline validation.'
+    audio_available: false
+    requires_large_download_approval: false
+    estimated_download_mb: 10.9
+    expected_directory_structure:
+      - 'autotagging_moodtheme.tsv'
+      - 'raw.meta.tsv'
+      - 'splits/split-0/autotagging_moodtheme-train.tsv'
+      - 'splits/split-0/autotagging_moodtheme-validation.tsv'
+      - 'splits/split-0/autotagging_moodtheme-test.tsv'
+    annotation_types:
+      - 'mood_theme_tags'
+      - 'official_split'
+    download_method: 'http'
+    download_files:
+      - url: 'https://raw.githubusercontent.com/MTG/mtg-jamendo-dataset/master/data/autotagging_moodtheme.tsv'
+        relative_path: 'autotagging_moodtheme.tsv'
+        expected_size_bytes: 1831540
+      - url: 'https://raw.githubusercontent.com/MTG/mtg-jamendo-dataset/master/data/raw.meta.tsv'
+        relative_path: 'raw.meta.tsv'
+        expected_size_bytes: 7848074
+      - url: 'https://raw.githubusercontent.com/MTG/mtg-jamendo-dataset/master/data/splits/split-0/autotagging_moodtheme-train.tsv'
+        relative_path: 'splits/split-0/autotagging_moodtheme-train.tsv'
+        expected_size_bytes: 994295
+      - url: 'https://raw.githubusercontent.com/MTG/mtg-jamendo-dataset/master/data/splits/split-0/autotagging_moodtheme-validation.tsv'
+        relative_path: 'splits/split-0/autotagging_moodtheme-validation.tsv'
+        expected_size_bytes: 367846
+      - url: 'https://raw.githubusercontent.com/MTG/mtg-jamendo-dataset/master/data/splits/split-0/autotagging_moodtheme-test.tsv'
+        relative_path: 'splits/split-0/autotagging_moodtheme-test.tsv'
+        expected_size_bytes: 421306
+    checksums: {}
+    local_storage_path: 'data/raw/mtg_jamendo_moodtheme'
+    processing_status: 'ready_for_metadata_pilot'
+    known_limitations:
+      - '18,486 mood/theme subset tracks (59 mood/theme tags) mostly Western/independent CC music.'
+      - 'Uploader-supplied mood tags can be noisy and sparse; language metadata is not consistently populated.'
+      - 'Full 320 kbps MP3 audio archive requires explicit download approval and is excluded from Phase 4 pilot.'
+
+  local_cc0_audio:
+    dataset_id: local_cc0_audio
+    name: VYBE Authorized CC0 Local Development Audio
+    version: '0.4.0'
+    official_source_url: 'local://client/public/audio'
+    publication_reference: 'Synthetic CC0-1.0 development audio generated via scripts/generate-dev-audio.js.'
+    license: 'CC0-1.0'
+    permitted_usage: 'Unrestricted local audio integrity, decoding, checksum, and pipeline smoke testing.'
+    audio_available: true
+    requires_large_download_approval: false
+    estimated_download_mb: 2.5
+    expected_directory_structure:
+      - 'midnight-pulse.wav'
+      - 'velvet-horizon.wav'
+      - 'warm-static.wav'
+      - 'iframe-companion-demo.wav'
+    annotation_types:
+      - 'development_audio_prototype'
+    download_method: 'local'
+    download_files: []
+    checksums: {}
+    local_storage_path: '../client/public/audio'
+    processing_status: 'available_locally'
+    known_limitations:
+      - 'Contains 4 short synthetic WAV files; suitable solely for audio validation and integration tests, not ML training.'
+
+  deam:
+    dataset_id: deam
+    name: DEAM (MediaEval Database for Emotional Analysis in Music)
+    version: '2017'
+    official_source_url: 'https://cvml.unige.ch/databases/DEAM/ (Zenodo: https://zenodo.org/records/11400122)'
+    publication_reference: 'Aljanaki, A., Yang, Y.-H., & Soleymani, M., PLOS ONE 12(3), 2017.'
+    license: 'CC BY-NC (inherited FMA/Jamendo/MedleyDB CC works)'
+    permitted_usage: 'Non-commercial academic and research use only with citation; no commercial redistribution.'
+    audio_available: true
+    requires_large_download_approval: true
+    estimated_download_mb: 1286.0
+    expected_directory_structure:
+      - 'DEAM_Annotations.zip'
+      - 'metadata.zip'
+      - 'DEAM_audio.zip'
+    annotation_types:
+      - 'static_valence_arousal_1_to_9'
+      - 'dynamic_valence_arousal_2hz'
+    download_method: 'http'
+    download_files:
+      - url: 'https://cvml.unige.ch/databases/DEAM/DEAM_Annotations.zip'
+        relative_path: 'DEAM_Annotations.zip'
+        expected_size_bytes: 4735283
+        extract: true
+      - url: 'https://cvml.unige.ch/databases/DEAM/metadata.zip'
+        relative_path: 'metadata.zip'
+        expected_size_bytes: 344760
+        extract: true
+      - url: 'https://cvml.unige.ch/databases/DEAM/DEAM_audio.zip'
+        relative_path: 'DEAM_audio.zip'
+        expected_size_bytes: 1343203527
+        extract: true
+    checksums: {}
+    local_storage_path: 'data/raw/deam'
+    processing_status: 'processed_and_validated'
+    known_limitations:
+      - '1,802 mostly 45-second excerpts (songs 1..2000) + 58 full songs (songs 2001..2058), biased toward Western popular/indie genres.'
+      - 'Official CVML UNIGE portal hosts ZIP archives (~1.29 GiB total); CC BY-NC restricts to non-commercial research.'
+
+  fma_small:
+    dataset_id: fma_small
+    name: FMA Small (Free Music Archive)
+    version: '1.0'
+    official_source_url: 'https://github.com/mdeff/fma (host: https://os.unil.cloud.switch.ch/fma/)'
+    publication_reference: 'Defferrard et al., FMA: A Dataset For Music Analysis, ISMIR 2017.'
+    license: 'Creative Commons (track-specific CC licenses; repository MIT)'
+    permitted_usage: 'Open research for genre and acoustic representation; verify per-track CC terms.'
+    audio_available: true
+    requires_large_download_approval: true
+    estimated_download_mb: 7666.0
+    expected_directory_structure:
+      - 'fma_metadata/tracks.csv'
+      - 'fma_metadata/genres.csv'
+      - 'fma_small'
+    annotation_types:
+      - 'genre_hierarchy'
+      - 'audio_clips_30s'
+      - 'official_split'
+    download_method: 'http'
+    download_files:
+      - url: 'https://os.unil.cloud.switch.ch/fma/fma_metadata.zip'
+        relative_path: 'fma_metadata.zip'
+        expected_size_bytes: 358412441
+        checksum: 'sha1:f0df49ffe5f2a6008d7dc83c6915b31835dfe733'
+        extract: true
+      - url: 'https://os.unil.cloud.switch.ch/fma/fma_small.zip'
+        relative_path: 'fma_small.zip'
+        expected_size_bytes: 7679594875
+        checksum: 'sha1:ade154f733639d52e35e32f5593efe5be76c6d70'
+        extract: true
+    checksums:
+      fma_metadata.zip: 'sha1:f0df49ffe5f2a6008d7dc83c6915b31835dfe733'
+      fma_small.zip: 'sha1:ade154f733639d52e35e32f5593efe5be76c6d70'
+    local_storage_path: 'data/raw/fma_small'
+    processing_status: 'processed_and_validated'
+    known_limitations:
+      - '8,000 30-second MP3 clips across 8 genres (~7.49 GiB combined ZIPs); lacks continuous emotion annotations.'
+      - 'Official archive contains a few documented corrupt MP3 files rejected safely during streaming audio validation.'
+
+  saraga_hindustani:
+    dataset_id: saraga_hindustani
+    name: Saraga Indian Art Music (Hindustani Collection)
+    version: '1.5'
+    official_source_url: 'https://zenodo.org/records/4301737'
+    publication_reference: 'Srinivasamurthy et al., Saraga 1.5, Music Technology Group, UPF Barcelona (Zenodo 4301737).'
+    license: 'CC BY-NC-SA 4.0'
+    permitted_usage: 'Non-commercial research into Indian Hindustani art music and cross-cultural acoustic similarity.'
+    audio_available: true
+    requires_large_download_approval: true
+    estimated_download_mb: 3919.0
+    expected_directory_structure:
+      - 'saraga1.5_hindustani.zip'
+    annotation_types:
+      - 'raga'
+      - 'tala'
+      - 'tonic'
+      - 'form_sections'
+    download_method: 'http'
+    download_files:
+      - url: 'https://zenodo.org/api/records/4301737/files/saraga1.5_hindustani.zip/content'
+        relative_path: 'saraga1.5_hindustani.zip'
+        expected_size_bytes: 4109172493
+        checksum: 'md5:ea9ed2885ea37a1b10e42f60cf299702'
+        extract: true
+    checksums:
+      saraga1.5_hindustani.zip: 'md5:ea9ed2885ea37a1b10e42f60cf299702'
+    local_storage_path: 'data/raw/saraga_hindustani'
+    processing_status: 'deferred_for_cross_cultural_phase'
+    known_limitations:
+      - '108 long-form concert recordings (~3.83 GiB ZIP, ~43.6 hours); Hindustani classical only (not Bollywood/Hindi film music).'
+      - 'Does not contain valence/arousal labels; Zenodo downloads can be slow or rate-limited.'
+      - 'Phase 4 scope change (owner-approved): paused at 801,112,064 bytes (~19.5%) in saraga1.5_hindustani.zip.part and deferred until cross-cultural evaluation.'
+
+  curated_multilingual:
+    dataset_id: curated_multilingual
+    name: VYBE Curated Multilingual & Bollywood Reference Metadata
+    version: '0.4.0'
+    official_source_url: 'local://data/manifests/curated_multilingual'
+    publication_reference: 'Curated metadata-only MusicBrainz/ISRC reference entries (no copyrighted audio stored).'
+    license: 'Metadata Reference Only (CC0 metadata / no redistributed audio)'
+    permitted_usage: 'Multilingual Unicode validation, metadata linking, and manual transition evaluation templates.'
+    audio_available: false
+    requires_large_download_approval: false
+    estimated_download_mb: 0.1
+    expected_directory_structure:
+      - 'curated_references.json'
+    annotation_types:
+      - 'multilingual_metadata'
+      - 'vibe_reference'
+    download_method: 'local'
+    download_files: []
+    checksums: {}
+    local_storage_path: 'data/manifests/curated_multilingual'
+    processing_status: 'ready_when_populated'
+    known_limitations:
+      - 'Strictly metadata-only; audio_available remains false; no synthetic emotion ground truth.'

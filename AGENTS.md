@@ -21,4 +21,5 @@
 - Run npm run test:visual and npm run test:e2e for UI/persistence changes. The latter starts an isolated temporary replica set and API; never point it at server/.env. Development uses localhost consistently for cookies and CORS.
 - Add meaningful behavioral tests and verify responsive screens when changing UI.
 - Avoid unnecessary dependencies; future Python engine remains a separately deployed service.
+- Phase 4 research pipeline lives in `research/` (isolated Python 3.12 CPU-only `.venv`, `<= 4 GB` RAM budget via `psutil`, max 2 workers, no PyTorch/GPU frameworks during Phase 4, no unapproved large audio downloads, no copyrighted Bollywood/YouTube audio extraction, no fabricated emotion scores). Validated corpus: `DEAM` (`1,802` tracks + `129,995` dynamic rows), `FMA Small` (`7,994` valid audio + `6` rejected), `MTG-Jamendo` metadata pilot (`100`), and `Local CC0` (`4`); `Saraga Hindustani` paused/deferred (`resume_state.json`) for future cross-cultural evaluation.
 - Never commit, push, rewrite history, force-push or alter global Git identity without authorization.

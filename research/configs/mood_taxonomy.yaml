@@ -1,0 +1,76 @@
+taxonomy_version: '0.4.0-provisional'
+provisional: true
+
+vybe_moods:
+  - melancholic
+  - heartbroken
+  - romantic
+  - peaceful
+  - nostalgic
+  - dreamy
+  - energetic
+  - euphoric
+  - intense
+  - dark
+  - hopeful
+  - reflective
+
+source_mappings:
+  mtg_jamendo_moodtheme:
+    action: [energetic, intense]
+    adventure: [energetic, hopeful]
+    advertising: []
+    background: [peaceful]
+    ballad: [romantic, melancholic]
+    calm: [peaceful]
+    children: [hopeful]
+    christmas: [nostalgic, hopeful]
+    commercial: []
+    cool: [dreamy]
+    corporate: []
+    dark: [dark]
+    deep: [reflective, dreamy]
+    documentary: [reflective]
+    drama: [intense, melancholic]
+    dramatic: [intense]
+    dream: [dreamy]
+    emotional: [melancholic, reflective]
+    energetic: [energetic]
+    epic: [intense, euphoric]
+    fast: [energetic]
+    film: [reflective]
+    fun: [euphoric, energetic]
+    funny: []
+    game: [energetic]
+    groovy: [energetic]
+    happy: [euphoric, hopeful]
+    heavy: [intense, dark]
+    holiday: [hopeful]
+    hopeful: [hopeful]
+    inspiring: [hopeful, euphoric]
+    love: [romantic]
+    meditative: [peaceful, reflective]
+    melancholic: [melancholic]
+    melodic: [dreamy, reflective]
+    motivational: [hopeful, energetic]
+    movie: [reflective]
+    nature: [peaceful]
+    party: [euphoric, energetic]
+    positive: [hopeful, euphoric]
+    powerful: [intense]
+    relaxing: [peaceful]
+    retro: [nostalgic]
+    romantic: [romantic]
+    sad: [melancholic, heartbroken]
+    sexy: [romantic]
+    slow: [melancholic, peaceful]
+    soft: [peaceful]
+    soundscape: [dreamy, peaceful]
+    space: [dreamy]
+    sport: [energetic]
+    summer: [hopeful, euphoric]
+    trailer: [intense]
+    travel: [hopeful, dreamy]
+    upbeat: [energetic, hopeful]
+    uplifting: [hopeful, euphoric]
+    warm: [romantic, peaceful]

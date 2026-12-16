@@ -1,5 +1,13 @@
 # Architecture
 
+## Phase 4 research data pipeline (`research/`)
+
+Phase 4 establishes an offline, CPU-only Python 3.12 data engineering pipeline decoupled from the Node/React MERN application:
+
+- **No runtime microservice yet:** Operates via reproducible CLI commands (`python -m src.cli ...`) under `research/` with no PyTorch/GPU dependencies and no automatic changes to Windows OS settings.
+- **Registry-driven acquisition & safety guards:** `configs/datasets.yaml` and `configs/preprocessing.yaml` enforce a `4.0 GB` process-tree RSS cap (`psutil`), `2.0 GB` minimum available RAM floor, `5.0 GB` disk floor, numerical thread caps (`= 1`), max 2 workers (`1` default), `PipelineLock` mutual exclusion, Zip Slip protection, checksum verification (`sha256` / `sha1` / `md5`), HTTP `Range` `.part` resume (`resume_state.json`), and explicit approval before downloads > 50 MB.
+- **Validated corpus & Phase 5 input contract:** Adapters (`mtg_jamendo`, `deam`, `fma`, `saraga`, `local_cc0_audio`, `curated_multilingual`) normalize records to `CanonicalTrack` + `EmotionAnnotationRecord`, producing `canonical_tracks.parquet` (`9,900` tracks), chunked `dynamic_annotations.parquet` (`129,995` 2 Hz DEAM rows), track-weighted leakage-checked splits (`7,703 / 1,087 / 1,110` across `train / validation / test`), `provider_mappings.json`, and `phase5_feature_inputs.parquet` (`9,796` real audio tracks + `4` CC0 WAVs). `saraga_hindustani` is preserved at `801,112,064 B` (`.part`) and deferred by owner approval until cross-cultural evaluation. See [PHASE_5_READINESS.md](../research/PHASE_5_READINESS.md).
+
 ## Phase 3 hybrid audio-first architecture
 
 VYBE is an **audio-first** music streaming and recommendation application. Video playback is optional and explicitly selected by the listener, while future recommendation logic remains independent of any playback provider:

@@ -1,0 +1,47 @@
+schema_version: '1.0.0'
+processing_version: '0.4.0'
+
+hardware_safety:
+  target_machine_ram_gb: 16.0
+  max_memory_gb: 4.0
+  min_available_system_memory_gb: 2.0
+  min_free_disk_gb: 5.0
+  max_workers: 2
+  default_workers: 1
+  batch_size: 100
+  pilot_limit: 100
+  progressive_limits:
+    - 100
+    - 500
+    - 1000
+  large_download_threshold_mb: 50.0
+  modify_os_settings: false
+
+acquisition:
+  timeout_seconds: 60
+  max_retries: 4
+  retry_backoff_seconds: 2.0
+  chunk_size_bytes: 1048576
+
+validation:
+  min_duration_seconds: 1.0
+  max_duration_seconds: 7200.0
+  min_release_year: 1900
+  max_release_year: 2030
+
+audio_validation:
+  silence_rms_threshold: 0.0005
+  max_clipping_ratio: 0.05
+  clipping_amplitude_threshold: 0.999
+  recommended_future_sample_rate: 22050
+  recommended_future_channels: 1
+
+splitting:
+  ratios:
+    train: 0.70
+    validation: 0.15
+    test: 0.15
+  default_seed: 42
+  prefer_official_split: true
+  group_by_recording: true
+  group_by_artist: false

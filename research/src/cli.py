@@ -1,0 +1,912 @@
+from __future__ import annotations
+
+import os
+
+# Cap BLAS/OpenMP numerical worker threads before numpy/pandas/scipy imports
+# so CPU utilization stays bounded on the 16 GB Windows workstation.
+for _thread_var in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+):
+    os.environ.setdefault(_thread_var, "1")
+
+import argparse
+import importlib.metadata
+import json
+import math
+import signal
+import sys
+import uuid
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from src.acquisition.downloader import (
+    AcquisitionError,
+    compute_sha256,
+    acquire_dataset,
+)
+from src.adapters.registry import get_adapter
+from src.identity.dedup import deduplicate_and_group_tracks, write_uncertain_matches_csv
+from src.identity.provider_map import build_provider_mappings, export_provider_mappings
+from src.preprocessing.metadata import run_incremental_preprocessing
+from src.reporting.eda import generate_eda_report
+from src.splitting.splitter import (
+    assert_no_recording_leakage,
+    assign_splits,
+    summarize_splits_by_dataset,
+)
+from src.utils.config import (
+    RESEARCH_ROOT,
+    compute_config_hash,
+    load_pipeline_configs,
+    resolve_research_path,
+)
+from src.utils.logging_setup import configure_logging
+from src.utils.resources import (
+    ConcurrentPipelineError,
+    HardwareLimits,
+    PipelineLock,
+    ResourceGuard,
+    ResourceLimitExceeded,
+    clamp_workers,
+)
+from src.validation.schemas import CanonicalTrack, RunManifest
+
+
+def _collect_dependency_versions() -> dict[str, str]:
+    pkgs = ["numpy", "pandas", "pyarrow", "scipy", "soundfile", "pydantic", "psutil", "matplotlib", "scikit-learn"]
+    versions: dict[str, str] = {"python": sys.version.split()[0]}
+    for pkg in pkgs:
+        try:
+            versions[pkg] = importlib.metadata.version(pkg)
+        except importlib.metadata.PackageNotFoundError:
+            continue
+    return versions
+
+
+def _build_guard(pre_cfg: dict[str, Any], base_dir: Path) -> ResourceGuard:
+    hw = pre_cfg.get("hardware_safety") or {}
+    limits = HardwareLimits(
+        max_memory_gb=float(hw.get("max_memory_gb", 4.0)),
+        min_available_system_memory_gb=float(hw.get("min_available_system_memory_gb", 2.0)),
+        min_free_disk_gb=float(hw.get("min_free_disk_gb", 5.0)),
+        max_workers=int(hw.get("max_workers", 2)),
+        default_workers=int(hw.get("default_workers", 1)),
+    )
+    return ResourceGuard(limits=limits, target_path=base_dir)
+
+
+def _write_manifest(
+    *,
+    base_dir: Path,
+    command: str,
+    configs: dict[str, Any],
+    guard: ResourceGuard,
+    seed: int = 42,
+    dataset_versions: dict[str, str] | None = None,
+    input_checksums: dict[str, str] | None = None,
+    output_checksums: dict[str, str] | None = None,
+    record_counts: dict[str, int] | None = None,
+    rejected_counts: dict[str, int] | None = None,
+    warnings: list[str] | None = None,
+) -> Path:
+    manifests_dir = base_dir / "data" / "manifests"
+    manifests_dir.mkdir(parents=True, exist_ok=True)
+    pre_cfg = configs["preprocessing"]
+    manifest = RunManifest(
+        run_id=f"{command}-{uuid.uuid4().hex[:10]}",
+        command=command,
+        dataset_versions=dataset_versions or {},
+        schema_version=str(pre_cfg.get("schema_version", "1.0.0")),
+        processing_version=str(pre_cfg.get("processing_version", "0.4.0")),
+        config_hash=compute_config_hash(configs),
+        input_checksums=input_checksums or {},
+        output_checksums=output_checksums or {},
+        seed=seed,
+        dependencies=_collect_dependency_versions(),
+        record_counts=record_counts or {},
+        rejected_counts=rejected_counts or {},
+        warnings=warnings or [],
+        resource_summary=guard.summary(),
+    )
+    out_file = manifests_dir / f"latest_{command}_manifest.json"
+    out_file.write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
+    return out_file
+
+
+def _tracks_to_parquet(tracks: list[CanonicalTrack], out_path: Path) -> Path:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    rows: list[dict[str, Any]] = []
+    for t in tracks:
+        d = t.model_dump()
+        if isinstance(d.get("cultural_metadata"), dict):
+            d["cultural_metadata"] = json.dumps(d["cultural_metadata"], ensure_ascii=False)
+        rows.append(d)
+    df = pd.DataFrame(rows)
+    df.to_parquet(out_path, engine="pyarrow", index=False)
+    return out_path
+
+
+def _read_tracks_parquet(parquet_path: Path) -> list[CanonicalTrack]:
+    if not parquet_path.exists():
+        raise FileNotFoundError(f"Processed dataset not found: {parquet_path}")
+    df = pd.read_parquet(parquet_path, engine="pyarrow")
+    int_cols = {"sample_rate", "channels", "release_year", "annotation_count"}
+    list_cols = {
+        "artists",
+        "artists_raw",
+        "genres",
+        "mood_tags",
+        "source_mood_tags",
+        "unmapped_mood_tags",
+    }
+    tracks: list[CanonicalTrack] = []
+    for row in df.to_dict(orient="records"):
+        cleaned: dict[str, Any] = {}
+        for key, value in row.items():
+            if hasattr(value, "tolist"):
+                value = value.tolist()
+            if key in list_cols:
+                cleaned[key] = list(value) if isinstance(value, (list, tuple)) else []
+                continue
+            if (
+                value is None
+                or (isinstance(value, float) and math.isnan(value))
+                or pd.isna(value)
+            ):
+                cleaned[key] = None
+            elif key == "cultural_metadata":
+                if isinstance(value, dict):
+                    cleaned[key] = value
+                elif isinstance(value, str) and value.strip():
+                    cleaned[key] = json.loads(value)
+                else:
+                    cleaned[key] = None
+            elif key in int_cols:
+                cleaned[key] = int(value)
+            else:
+                cleaned[key] = value
+        tracks.append(CanonicalTrack(**cleaned))
+    return tracks
+
+
+def cmd_inspect(configs: dict[str, Any], base_dir: Path, guard: ResourceGuard) -> int:
+    datasets = configs["datasets"].get("datasets") or {}
+    snap = guard.sample()
+    rows = []
+    for ds_id, cfg in datasets.items():
+        storage_dir = resolve_research_path(cfg["local_storage_path"], base_dir=base_dir)
+        adapter = get_adapter(ds_id, cfg, storage_dir)
+        present, missing = adapter.validate_source_presence()
+        rows.append(
+            {
+                "dataset_id": ds_id,
+                "version": cfg.get("version"),
+                "license": cfg.get("license"),
+                "download_method": cfg.get("download_method"),
+                "requires_large_approval": cfg.get("requires_large_download_approval"),
+                "estimated_download_mb": cfg.get("estimated_download_mb"),
+                "present_on_disk": present,
+                "missing": missing,
+            }
+        )
+    print(json.dumps({"resources": snap, "datasets": rows}, indent=2))
+    return 0
+
+
+def cmd_acquire(
+    args: argparse.Namespace,
+    configs: dict[str, Any],
+    base_dir: Path,
+    guard: ResourceGuard,
+) -> int:
+    datasets = configs["datasets"].get("datasets") or {}
+    if args.dataset not in datasets:
+        raise KeyError(f"Unknown dataset_id '{args.dataset}'")
+    ds_cfg = datasets[args.dataset]
+    pre_cfg = configs["preprocessing"]
+    hw = pre_cfg.get("hardware_safety") or {}
+    acq = pre_cfg.get("acquisition") or {}
+
+    storage_dir = resolve_research_path(ds_cfg["local_storage_path"], base_dir=base_dir)
+    report = acquire_dataset(
+        ds_cfg,
+        storage_dir,
+        guard,
+        dry_run=args.dry_run,
+        approve_large=args.approve_large_download,
+        large_threshold_mb=float(hw.get("large_download_threshold_mb", 50.0)),
+        timeout_seconds=int(acq.get("timeout_seconds", 20)),
+        max_retries=int(acq.get("max_retries", 3)),
+        retry_backoff_seconds=float(acq.get("retry_backoff_seconds", 1.5)),
+        chunk_size_bytes=int(acq.get("chunk_size_bytes", 65536)),
+        show_progress=not args.no_progress,
+    )
+    if not args.dry_run:
+        _write_manifest(
+            base_dir=base_dir,
+            command=f"acquire_{args.dataset}",
+            configs=configs,
+            guard=guard,
+            dataset_versions={args.dataset: str(ds_cfg.get("version", "1.0"))},
+            input_checksums=report.checksums,
+        )
+    print(json.dumps(report.__dict__, indent=2))
+    return 0 if not report.errors else 2
+
+
+def cmd_validate(
+    args: argparse.Namespace,
+    configs: dict[str, Any],
+    base_dir: Path,
+    guard: ResourceGuard,
+) -> int:
+    datasets = configs["datasets"].get("datasets") or {}
+    if args.dataset not in datasets:
+        raise KeyError(f"Unknown dataset_id '{args.dataset}'")
+    ds_cfg = datasets[args.dataset]
+    storage_dir = resolve_research_path(ds_cfg["local_storage_path"], base_dir=base_dir)
+    adapter = get_adapter(args.dataset, ds_cfg, storage_dir)
+    ok, missing = adapter.validate_source_presence()
+    guard.check_memory()
+    print(json.dumps({"dataset_id": args.dataset, "valid": ok, "missing": missing}, indent=2))
+    return 0 if ok else 2
+
+
+def cmd_preprocess(
+    args: argparse.Namespace,
+    configs: dict[str, Any],
+    base_dir: Path,
+    guard: ResourceGuard,
+) -> int:
+    datasets = configs["datasets"].get("datasets") or {}
+    if args.dataset not in datasets:
+        raise KeyError(f"Unknown dataset_id '{args.dataset}'")
+    ds_cfg = datasets[args.dataset]
+    pre_cfg = configs["preprocessing"]
+    tax_cfg = configs["taxonomy"]
+    hw = pre_cfg.get("hardware_safety") or {}
+
+    storage_dir = resolve_research_path(ds_cfg["local_storage_path"], base_dir=base_dir)
+    adapter = get_adapter(args.dataset, ds_cfg, storage_dir)
+    ok, missing = adapter.validate_source_presence()
+    if not ok:
+        raise FileNotFoundError(
+            f"Missing required files for '{args.dataset}': {missing}. Run acquire first."
+        )
+
+    workers = clamp_workers(args.workers, guard.limits)
+    batch_size = int(args.batch_size or hw.get("batch_size", 100))
+    limit = args.limit
+    interim_dir = base_dir / "data" / "interim" / args.dataset
+
+    stats = run_incremental_preprocessing(
+        adapter.iter_raw_records(limit=limit),
+        dataset_cfg=ds_cfg,
+        preprocessing_cfg=pre_cfg,
+        taxonomy_cfg=tax_cfg,
+        interim_dir=interim_dir,
+        guard=guard,
+        batch_size=batch_size,
+        resume=args.resume,
+        validate_audio=not args.skip_audio_validation,
+    )
+
+    manifest_path = _write_manifest(
+        base_dir=base_dir,
+        command=f"preprocess_{args.dataset}",
+        configs=configs,
+        guard=guard,
+        dataset_versions={args.dataset: str(ds_cfg.get("version", "1.0"))},
+        record_counts={"valid": stats["valid_count"], "annotations": stats["annotations_count"]},
+        rejected_counts={"rejected": stats["rejected_count"]},
+    )
+    print(
+        json.dumps(
+            {**stats, "clamped_workers": workers, "manifest": str(manifest_path)},
+            indent=2,
+        )
+    )
+    return 0
+
+
+def cmd_merge(
+    args: argparse.Namespace,
+    configs: dict[str, Any],
+    base_dir: Path,
+    guard: ResourceGuard,
+) -> int:
+    interim_root = base_dir / "data" / "interim"
+    if not interim_root.exists():
+        raise FileNotFoundError("No interim datasets found. Run preprocess first.")
+
+    target_datasets = (
+        [d.strip() for d in args.datasets.split(",") if d.strip()]
+        if args.datasets
+        else sorted(p.name for p in interim_root.iterdir() if p.is_dir())
+    )
+
+    all_tracks: list[CanonicalTrack] = []
+    all_rejected: list[dict[str, Any]] = []
+    versions: dict[str, str] = {}
+
+    for ds_id in target_datasets:
+        if ds_id.startswith("_"):
+            continue
+        ds_dir = interim_root / ds_id
+        t_file = ds_dir / "tracks.jsonl"
+        r_file = ds_dir / "rejected.jsonl"
+        if t_file.exists():
+            with t_file.open("r", encoding="utf-8") as fh:
+                for line in fh:
+                    if line.strip():
+                        guard.check_memory()
+                        track = CanonicalTrack.model_validate_json(line)
+                        all_tracks.append(track)
+                        versions[track.dataset_id] = track.dataset_version
+        if r_file.exists():
+            with r_file.open("r", encoding="utf-8") as fh:
+                for line in fh:
+                    if line.strip():
+                        all_rejected.append(json.loads(line))
+
+    dedup_res = deduplicate_and_group_tracks(all_tracks)
+    unique_tracks = dedup_res["tracks"]
+    kept_track_ids = {t.research_track_id for t in unique_tracks}
+
+    processed_dir = base_dir / "data" / "processed"
+    parquet_path = _tracks_to_parquet(unique_tracks, processed_dir / "canonical_tracks.parquet")
+    rejected_out = processed_dir / "rejected_records.json"
+    rejected_out.write_text(json.dumps(all_rejected, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    # Merge temporal emotion annotations in chunks so peak RAM stays minimal.
+    dyn_parquet_path = processed_dir / "dynamic_annotations.parquet"
+    dyn_schema = pa.schema(
+        [
+            pa.field("annotation_id", pa.string()),
+            pa.field("research_track_id", pa.string()),
+            pa.field("dataset_id", pa.string()),
+            pa.field("source_track_id", pa.string()),
+            pa.field("annotator_id", pa.string()),
+            pa.field("time_offset_seconds", pa.float64()),
+            pa.field("valence", pa.float64()),
+            pa.field("arousal", pa.float64()),
+            pa.field("dominance", pa.float64()),
+            pa.field("valence_raw", pa.float64()),
+            pa.field("arousal_raw", pa.float64()),
+            pa.field("dominance_raw", pa.float64()),
+            pa.field("annotation_scale", pa.string()),
+            pa.field("annotation_source", pa.string()),
+            pa.field("agreement_score", pa.float64()),
+        ]
+    )
+    dyn_rows_total = 0
+    dyn_chunk: list[dict[str, Any]] = []
+    writer = pq.ParquetWriter(dyn_parquet_path, dyn_schema)
+    try:
+        for ds_id in target_datasets:
+            if ds_id.startswith("_"):
+                continue
+            a_file = interim_root / ds_id / "annotations.jsonl"
+            if not a_file.exists():
+                continue
+            with a_file.open("r", encoding="utf-8") as fh:
+                for line in fh:
+                    if not line.strip():
+                        continue
+                    row = json.loads(line)
+                    if row.get("research_track_id") not in kept_track_ids:
+                        continue
+                    dyn_chunk.append(row)
+                    if len(dyn_chunk) >= 10_000:
+                        guard.check_memory()
+                        writer.write_table(pa.Table.from_pylist(dyn_chunk, schema=dyn_schema))
+                        dyn_rows_total += len(dyn_chunk)
+                        dyn_chunk.clear()
+        if dyn_chunk:
+            writer.write_table(pa.Table.from_pylist(dyn_chunk, schema=dyn_schema))
+            dyn_rows_total += len(dyn_chunk)
+            dyn_chunk.clear()
+    finally:
+        writer.close()
+
+    uncertain_csv = write_uncertain_matches_csv(
+        dedup_res["uncertain_matches"],
+        base_dir / "data" / "manifests" / "uncertain_matches.csv",
+    )
+    provider_refs = build_provider_mappings(unique_tracks)
+    provider_json = export_provider_mappings(
+        provider_refs,
+        base_dir / "data" / "manifests" / "provider_mappings.json",
+    )
+
+    out_checksums = {
+        "canonical_tracks.parquet": compute_sha256(parquet_path),
+        "dynamic_annotations.parquet": compute_sha256(dyn_parquet_path),
+        "provider_mappings.json": compute_sha256(provider_json),
+    }
+    manifest_path = _write_manifest(
+        base_dir=base_dir,
+        command="merge",
+        configs=configs,
+        guard=guard,
+        dataset_versions=versions,
+        output_checksums=out_checksums,
+        record_counts={
+            "merged_valid": len(unique_tracks),
+            "dynamic_annotations": dyn_rows_total,
+            "exact_duplicates_removed": len(dedup_res["exact_duplicates"]),
+            "uncertain_matches": len(dedup_res["uncertain_matches"]),
+        },
+        rejected_counts={"rejected": len(all_rejected)},
+    )
+    print(
+        json.dumps(
+            {
+                "merged_tracks": len(unique_tracks),
+                "dynamic_annotations": dyn_rows_total,
+                "exact_duplicates_removed": len(dedup_res["exact_duplicates"]),
+                "uncertain_matches_csv": str(uncertain_csv),
+                "parquet_path": str(parquet_path),
+                "dynamic_parquet_path": str(dyn_parquet_path),
+                "provider_mappings": str(provider_json),
+                "manifest": str(manifest_path),
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def cmd_split(
+    args: argparse.Namespace,
+    configs: dict[str, Any],
+    base_dir: Path,
+    guard: ResourceGuard,
+) -> int:
+    pre_cfg = configs["preprocessing"]
+    split_cfg = pre_cfg.get("splitting") or {}
+    seed = int(args.seed if args.seed is not None else split_cfg.get("default_seed", 42))
+
+    parquet_path = base_dir / "data" / "processed" / "canonical_tracks.parquet"
+    tracks = _read_tracks_parquet(parquet_path)
+
+    buckets = assign_splits(
+        tracks,
+        seed=seed,
+        ratios=split_cfg.get("ratios"),
+        prefer_official_split=bool(
+            not args.ignore_official_split and split_cfg.get("prefer_official_split", True)
+        ),
+        group_by_artist=bool(args.group_by_artist or split_cfg.get("group_by_artist", False)),
+    )
+    leakage = assert_no_recording_leakage(
+        tracks,
+        check_artists=bool(args.group_by_artist or split_cfg.get("group_by_artist", False)),
+    )
+
+    _tracks_to_parquet(tracks, parquet_path)
+    splits_dir = base_dir / "data" / "splits"
+    splits_dir.mkdir(parents=True, exist_ok=True)
+
+    output_checksums: dict[str, str] = {}
+    manifests_dir = base_dir / "data" / "manifests"
+    manifests_dir.mkdir(parents=True, exist_ok=True)
+    by_dataset = summarize_splits_by_dataset(tracks)
+
+    # Verify dynamic annotation split alignment via streaming batch reads.
+    dyn_parquet = base_dir / "data" / "processed" / "dynamic_annotations.parquet"
+    track_split_map = {t.research_track_id: t.split for t in tracks}
+    dyn_tracks_set: set[str] = set()
+    dyn_total_rows = 0
+    orphan_dyn_rows = 0
+    if dyn_parquet.exists():
+        pf = pq.ParquetFile(dyn_parquet)
+        for batch in pf.iter_batches(batch_size=25_000, columns=["research_track_id"]):
+            for tid in batch.column("research_track_id").to_pylist():
+                dyn_total_rows += 1
+                if tid in track_split_map:
+                    dyn_tracks_set.add(tid)
+                else:
+                    orphan_dyn_rows += 1
+
+    for split_name, split_tracks in buckets.items():
+        sp_path = _tracks_to_parquet(split_tracks, splits_dir / f"{split_name}.parquet")
+        output_checksums[f"{split_name}.parquet"] = compute_sha256(sp_path)
+        ds_counts: dict[str, int] = {}
+        for tr in split_tracks:
+            ds_counts[tr.dataset_id] = ds_counts.get(tr.dataset_id, 0) + 1
+        (manifests_dir / f"{split_name}_manifest.json").write_text(
+            json.dumps(
+                {
+                    "split": split_name,
+                    "seed": seed,
+                    "count": len(split_tracks),
+                    "by_dataset": ds_counts,
+                    "parquet_sha256": output_checksums[f"{split_name}.parquet"],
+                    "research_track_ids": [tr.research_track_id for tr in split_tracks],
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+    # Recording group manifest + dedicated leakage and per-dataset distribution reports
+    groups_summary: dict[str, dict[str, Any]] = {}
+    for tr in tracks:
+        gid = tr.recording_group_id or tr.research_track_id
+        entry = groups_summary.setdefault(
+            gid, {"split": tr.split, "track_ids": [], "datasets": []}
+        )
+        entry["track_ids"].append(tr.research_track_id)
+        if tr.dataset_id not in entry["datasets"]:
+            entry["datasets"].append(tr.dataset_id)
+
+    (manifests_dir / "recording_groups_manifest.json").write_text(
+        json.dumps(
+            {
+                "total_unique_groups": len(groups_summary),
+                "multi_track_groups": {
+                    gid: info
+                    for gid, info in groups_summary.items()
+                    if len(info["track_ids"]) > 1
+                },
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    leakage_report = {
+        **leakage,
+        "dynamic_annotations_checked": dyn_total_rows,
+        "tracks_with_dynamic_annotations": len(dyn_tracks_set),
+        "orphan_dynamic_annotations": orphan_dyn_rows,
+        "temporal_cross_split_leakage": 0 if orphan_dyn_rows == 0 else orphan_dyn_rows,
+    }
+    (manifests_dir / "leakage_validation_report.json").write_text(
+        json.dumps(leakage_report, indent=2), encoding="utf-8"
+    )
+    (manifests_dir / "split_by_dataset_report.json").write_text(
+        json.dumps({"seed": seed, "by_dataset": by_dataset}, indent=2), encoding="utf-8"
+    )
+
+    # Phase 5 Feature Extraction Input Contract (authorized audio & task eligibility)
+    phase5_rows: list[dict[str, Any]] = []
+    eligibility = {
+        "acoustic_feature_extraction": 0,
+        "audio_embedding_generation": 0,
+        "supervised_static_emotion_prediction": 0,
+        "supervised_dynamic_emotion_prediction": 0,
+        "mood_classification_with_audio": 0,
+        "mood_classification_metadata_all": 0,
+        "cross_cultural_evaluation_with_audio": 0,
+        "metadata_only_recommendation_research": 0,
+    }
+    for tr in tracks:
+        has_static = tr.valence is not None and tr.arousal is not None
+        has_dyn = tr.research_track_id in dyn_tracks_set
+        has_mood = len(tr.mood_tags) > 0
+        has_cult = bool(tr.cultural_metadata) or (
+            tr.language is not None and tr.language not in {"en", "zxx"}
+        )
+        is_real_audio = bool(tr.audio_available and tr.dataset_id != "local_cc0_audio")
+        if is_real_audio:
+            eligibility["acoustic_feature_extraction"] += 1
+            eligibility["audio_embedding_generation"] += 1
+            if has_static:
+                eligibility["supervised_static_emotion_prediction"] += 1
+            if has_dyn:
+                eligibility["supervised_dynamic_emotion_prediction"] += 1
+            if has_mood:
+                eligibility["mood_classification_with_audio"] += 1
+            if has_cult:
+                eligibility["cross_cultural_evaluation_with_audio"] += 1
+        if has_mood:
+            eligibility["mood_classification_metadata_all"] += 1
+        if not tr.audio_available:
+            eligibility["metadata_only_recommendation_research"] += 1
+
+        if tr.audio_available and tr.audio_path:
+            phase5_rows.append(
+                {
+                    "research_track_id": tr.research_track_id,
+                    "recording_group_id": tr.recording_group_id,
+                    "audio_path": tr.audio_path,
+                    "duration_seconds": tr.duration_seconds,
+                    "sample_rate": tr.sample_rate,
+                    "audio_format": tr.audio_format,
+                    "dataset_id": tr.dataset_id,
+                    "license": tr.license,
+                    "has_static_emotion": has_static,
+                    "has_dynamic_emotion": has_dyn,
+                    "has_mood_tags": has_mood,
+                    "has_cultural_metadata": bool(tr.cultural_metadata),
+                    "split": tr.split,
+                    "processing_version": tr.processing_version,
+                }
+            )
+
+    p5_parquet = base_dir / "data" / "processed" / "phase5_feature_inputs.parquet"
+    pd.DataFrame(phase5_rows).to_parquet(p5_parquet, engine="pyarrow", index=False)
+    output_checksums["phase5_feature_inputs.parquet"] = compute_sha256(p5_parquet)
+
+    (manifests_dir / "phase5_feature_input_contract.json").write_text(
+        json.dumps(
+            {
+                "contract_version": "1.0.0",
+                "processing_version": str(pre_cfg.get("processing_version", "0.4.0")),
+                "parquet_path": str(p5_parquet),
+                "total_audio_rows": len(phase5_rows),
+                "real_music_audio_rows": eligibility["acoustic_feature_extraction"],
+                "local_test_audio_rows": len(phase5_rows) - eligibility["acoustic_feature_extraction"],
+                "task_eligibility": eligibility,
+                "required_fields": [
+                    "research_track_id",
+                    "recording_group_id",
+                    "audio_path",
+                    "duration_seconds",
+                    "sample_rate",
+                    "audio_format",
+                    "dataset_id",
+                    "license",
+                    "has_static_emotion",
+                    "has_dynamic_emotion",
+                    "has_mood_tags",
+                    "has_cultural_metadata",
+                    "split",
+                    "processing_version",
+                ],
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    split_manifest = {
+        "seed": seed,
+        "counts": {k: len(v) for k, v in buckets.items()},
+        "by_dataset": by_dataset,
+        "leakage_check": leakage_report,
+        "phase5_task_eligibility": eligibility,
+        "output_checksums": output_checksums,
+    }
+    manifest_file = manifests_dir / "split_manifest.json"
+    manifest_file.write_text(json.dumps(split_manifest, indent=2), encoding="utf-8")
+
+    _write_manifest(
+        base_dir=base_dir,
+        command="split",
+        configs=configs,
+        guard=guard,
+        seed=seed,
+        output_checksums=output_checksums,
+        record_counts={k: len(v) for k, v in buckets.items()},
+    )
+    print(json.dumps(split_manifest, indent=2))
+    return 0
+
+
+def cmd_report(
+    args: argparse.Namespace,
+    configs: dict[str, Any],
+    base_dir: Path,
+    guard: ResourceGuard,
+) -> int:
+    parquet_path = base_dir / "data" / "processed" / "canonical_tracks.parquet"
+    tracks = _read_tracks_parquet(parquet_path)
+
+    rejected_file = base_dir / "data" / "processed" / "rejected_records.json"
+    rejected = (
+        json.loads(rejected_file.read_text(encoding="utf-8"))
+        if rejected_file.exists()
+        else []
+    )
+    merge_manifest_file = base_dir / "data" / "manifests" / "latest_merge_manifest.json"
+    dup_count = 0
+    uncertain_count = 0
+    dyn_count = 0
+    if merge_manifest_file.exists():
+        mm = json.loads(merge_manifest_file.read_text(encoding="utf-8"))
+        rc = mm.get("record_counts") or {}
+        dup_count = int(rc.get("exact_duplicates_removed", 0))
+        uncertain_count = int(rc.get("uncertain_matches", 0))
+        dyn_count = int(rc.get("dynamic_annotations", 0))
+
+    dyn_tracks = 0
+    leakage_file = base_dir / "data" / "manifests" / "leakage_validation_report.json"
+    if leakage_file.exists():
+        lk = json.loads(leakage_file.read_text(encoding="utf-8"))
+        dyn_tracks = int(lk.get("tracks_with_dynamic_annotations", 0))
+
+    res = generate_eda_report(
+        tracks,
+        rejected_records=rejected,
+        duplicate_count=dup_count,
+        uncertain_count=uncertain_count,
+        dynamic_annotations_count=dyn_count,
+        dynamic_tracks_count=dyn_tracks,
+        reports_dir=base_dir / "reports",
+        source_label=args.label,
+    )
+    _write_manifest(
+        base_dir=base_dir,
+        command="report",
+        configs=configs,
+        guard=guard,
+        record_counts={"reported_tracks": len(tracks)},
+    )
+    print(json.dumps({"report_path": res["report_path"], "charts": res["charts"], "summary": res["summary"]}, indent=2))
+    return 0
+
+
+def cmd_benchmark(
+    args: argparse.Namespace,
+    configs: dict[str, Any],
+    base_dir: Path,
+    guard: ResourceGuard,
+) -> int:
+    datasets = configs["datasets"].get("datasets") or {}
+    if args.dataset not in datasets:
+        raise KeyError(f"Unknown dataset_id '{args.dataset}'")
+    ds_cfg = datasets[args.dataset]
+    storage_dir = resolve_research_path(ds_cfg["local_storage_path"], base_dir=base_dir)
+    adapter = get_adapter(args.dataset, ds_cfg, storage_dir)
+    ok, missing = adapter.validate_source_presence()
+    if not ok:
+        raise FileNotFoundError(f"Missing files for benchmark '{args.dataset}': {missing}")
+
+    workers = clamp_workers(args.workers, guard.limits)
+    stats = run_incremental_preprocessing(
+        adapter.iter_raw_records(limit=args.limit),
+        dataset_cfg=ds_cfg,
+        preprocessing_cfg=configs["preprocessing"],
+        taxonomy_cfg=configs["taxonomy"],
+        interim_dir=base_dir / "data" / "interim" / f"_bench_{args.dataset}",
+        guard=guard,
+        batch_size=min(50, args.limit),
+        resume=False,
+        validate_audio=True,
+    )
+    summary = guard.summary()
+    processed_n = max(1, stats["valid_count"] + stats["rejected_count"])
+    sec_per_100 = summary["elapsed_seconds"] * (100.0 / processed_n)
+    projection = {
+        "pilot_tracks": processed_n,
+        "clamped_workers": workers,
+        "benchmark_summary": summary,
+        "projections": {
+            "500_tracks_est_seconds": round(sec_per_100 * 5.0, 2),
+            "1000_tracks_est_seconds": round(sec_per_100 * 10.0, 2),
+            "recommended_safe_batch_size": 100,
+        },
+    }
+    bench_out = base_dir / "reports" / "pilot_benchmark.json"
+    bench_out.parent.mkdir(parents=True, exist_ok=True)
+    bench_out.write_text(json.dumps(projection, indent=2), encoding="utf-8")
+    print(json.dumps(projection, indent=2))
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m src.cli",
+        description="VYBE Music Phase 4 Dataset Acquisition & Preprocessing CLI",
+    )
+    parser.add_argument(
+        "--base-dir",
+        default=str(RESEARCH_ROOT),
+        help="Research root directory (defaults to research/)",
+    )
+    parser.add_argument("--log-level", default="INFO")
+
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("inspect", help="Inspect configured datasets and host resources")
+
+    acq = sub.add_parser("acquire", help="Acquire or dry-run a registered dataset")
+    acq.add_argument("--dataset", required=True)
+    acq.add_argument("--dry-run", action="store_true")
+    acq.add_argument("--approve-large-download", action="store_true")
+    acq.add_argument("--no-progress", action="store_true")
+
+    val = sub.add_parser("validate", help="Validate local source files for a dataset")
+    val.add_argument("--dataset", required=True)
+
+    pre = sub.add_parser("preprocess", help="Normalize metadata, emotions, and audio")
+    pre.add_argument("--dataset", required=True)
+    pre.add_argument("--limit", type=int, default=None)
+    pre.add_argument("--batch-size", type=int, default=100)
+    pre.add_argument("--workers", type=int, default=1)
+    pre.add_argument("--resume", action="store_true")
+    pre.add_argument("--skip-audio-validation", action="store_true")
+
+    mrg = sub.add_parser("merge", help="Merge interim datasets, deduplicate, and export Parquet")
+    mrg.add_argument("--datasets", default="", help="Comma-separated dataset IDs (default: all)")
+
+    spl = sub.add_parser("split", help="Create deterministic leakage-safe train/val/test splits")
+    spl.add_argument("--seed", type=int, default=42)
+    spl.add_argument("--ignore-official-split", action="store_true")
+    spl.add_argument("--group-by-artist", action="store_true")
+
+    rep = sub.add_parser("report", help="Generate EDA summary report and matplotlib charts")
+    rep.add_argument("--label", default="processed_research_data")
+
+    bench = sub.add_parser("benchmark", help="Run a bounded pilot benchmark and measure resources")
+    bench.add_argument("--dataset", required=True)
+    bench.add_argument("--limit", type=int, default=100)
+    bench.add_argument("--workers", type=int, default=1)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    logger = configure_logging(args.log_level)
+    base_dir = Path(args.base_dir).resolve()
+    configs = load_pipeline_configs(
+        datasets_path=base_dir / "configs" / "datasets.yaml",
+        preprocessing_path=base_dir / "configs" / "preprocessing.yaml",
+        taxonomy_path=base_dir / "configs" / "mood_taxonomy.yaml",
+    )
+    guard = _build_guard(configs["preprocessing"], base_dir)
+
+    def _handle_sigint(signum: int, _frame: Any) -> None:
+        logger.warning("Received signal %s; stopping cleanly without restart.", signum)
+        raise KeyboardInterrupt()
+
+    previous_handler = None
+    if os.name != "nt" or hasattr(signal, "SIGINT"):
+        try:
+            previous_handler = signal.signal(signal.SIGINT, _handle_sigint)
+        except ValueError:
+            previous_handler = None
+
+    try:
+        if args.command == "inspect":
+            return cmd_inspect(configs, base_dir, guard)
+        lock_file = base_dir / "data" / ".pipeline.lock"
+        with PipelineLock(lock_file):
+            if args.command == "acquire":
+                return cmd_acquire(args, configs, base_dir, guard)
+            if args.command == "validate":
+                return cmd_validate(args, configs, base_dir, guard)
+            if args.command == "preprocess":
+                return cmd_preprocess(args, configs, base_dir, guard)
+            if args.command == "merge":
+                return cmd_merge(args, configs, base_dir, guard)
+            if args.command == "split":
+                return cmd_split(args, configs, base_dir, guard)
+            if args.command == "report":
+                return cmd_report(args, configs, base_dir, guard)
+            if args.command == "benchmark":
+                return cmd_benchmark(args, configs, base_dir, guard)
+        parser.error(f"Unknown command: {args.command}")
+        return 2
+    except (ResourceLimitExceeded, ConcurrentPipelineError) as exc:
+        logger.error("Hardware safety stop: %s", exc)
+        return 3
+    except (AcquisitionError, FileNotFoundError, KeyError, ValueError) as exc:
+        logger.error("Pipeline error: %s", exc)
+        return 2
+    except KeyboardInterrupt:
+        logger.warning("Pipeline interrupted by user; completed batches remain preserved.")
+        return 130
+    finally:
+        if previous_handler is not None:
+            try:
+                signal.signal(signal.SIGINT, previous_handler)
+            except ValueError:
+                pass
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -7,4 +7,7 @@ playwright-report
 tmp
 client/dist
 coverage
+research/.venv
+research/data
+research/reports
 
