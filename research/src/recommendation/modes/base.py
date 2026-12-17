@@ -115,6 +115,7 @@ class BaseVibeMode:
         extra_excluded_ids: list[str] | None = None,
         allowed_splits: list[str] | None = None,
         dataset_filter: list[str] | None = None,
+        allowed_recording_ids: list[str] | None = None,
     ) -> tuple[np.ndarray, int]:
         r = self.repo
         cur_idx = r.id_to_idx[state.current_recording_id]
@@ -136,6 +137,7 @@ class BaseVibeMode:
             recently_played_ids=None,
             allowed_splits=allowed_splits,
             dataset_filter=dataset_filter,
+            allowed_recording_ids=allowed_recording_ids,
             exclude_same_recording_group=True,
         )
         return np.asarray(eligible_list, dtype=np.int64), excluded_cnt

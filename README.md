@@ -4,7 +4,7 @@
 
 An AI-powered, vibe-first music discovery and recommendation platform focused on emotional continuity, acoustic similarity and immersive listening experiences.
 
-VYBE is a non-commercial research project. Phase 3 uses a Spotify-inspired **audio-first hybrid playback architecture**: authorized HTML5 audio (`local-audio` CC0 development audio) plays by default across routes without requiring a video view, while official YouTube Data API v3 search and embedded YouTube IFrame playback operate exclusively for optional `Switch to video` mode or YouTube-only tracks. **No production recommendation API is connected to the live MERN app yet; Stay in the Vibe and Go Deeper UI buttons update persisted session state only.** Phases 4–7 establish VYBE's offline CPU-only Python 3.12 research engine under `research/` (`research/README.md`) with **9,900** canonical Phase 4 records, **2,802** Phase 5 extracted audio representations, Phase 6 held-out evaluated static emotion models (`Valence CCC = 0.752`, `Arousal CCC = 0.771`), and Phase 7 **Stay in the Vibe**, **Go Deeper**, `VibeAnchor`, and sequence planning (`~30 ms` warm single-step mean), exporting the Phase 8 contract ([PHASE_8_READINESS.md](docs/research/PHASE_8_READINESS.md)).
+VYBE is a non-commercial research project. Phase 3–8 use a Spotify-inspired **audio-first hybrid playback architecture** paired with **live session-aware acoustic and emotional recommendations**: authorized HTML5 audio (`research-audio` `2,797` verified Creative Commons DEAM & FMA Small tracks plus `4` `local-audio` CC0 synth tracks) plays by default across routes without requiring a video view, while official YouTube Data API v3 search and embedded YouTube IFrame playback operate exclusively for optional `Switch to video` mode or YouTube-only tracks. **Stay in the Vibe** and **Go Deeper** buttons in Vibe Sessions connect live via Express (`/api/v1/vibe-sessions/*`) to VYBE's internal CPU-only FastAPI engine (`research/src/serving/`), populating `recommendationQueue` (distinct from user `manualQueue`) with ranked tracks, human-readable explanations, and `once_per_playback_occurrence` progression advancement. Five `Sampling Plus` FMA tracks are excluded as `playback_restricted`, and unmapped YouTube/fixture tracks never fabricate similarity scores. See [PHASE_9_READINESS.md](docs/research/PHASE_9_READINESS.md).
 
 ## Quick start
 
@@ -32,13 +32,15 @@ Copy `server/.env.example` to `server/.env` and `client/.env.example` to `client
 | `npm run dev`            | Run frontend and backend                                                             |
 | `npm run dev:client`     | Run Vite independently                                                               |
 | `npm run dev:server`     | Run Express with Node watch mode                                                     |
+| `npm run dev:rec`        | Run internal Phase 8 Python FastAPI recommendation service (`127.0.0.1:8001`)        |
 | `npm run lint`           | Check application and tooling JavaScript                                             |
-| `npm run test`           | Run frontend and API behavior tests                                                  |
+| `npm run test`           | Run frontend, backend unit, and live Node-to-Python integration tests                |
 | `npm run build`          | Build client into client/dist                                                        |
 | `npm run format:check`   | Check formatting                                                                     |
 | `npm run test:visual`    | Chromium responsive checks and screenshots                                           |
 | `npm run test:e2e`       | Real account/persistence flows and seven responsive pages using isolated MongoDB     |
 | `npm run test:phase3`    | Phase 3 YouTube discovery/playback/queue workflows and 10-viewport responsive checks |
+| `npm run test:phase8`    | Phase 8 live Stay in the Vibe / Go Deeper / Range audio / fallback E2E workflows     |
 
 Before browser checks: `npx playwright install chromium`.
 
@@ -82,9 +84,11 @@ Future recommendation work will evaluate emotional compatibility, acoustic simil
 
 ## Limitations
 
-- No trained recommendation engine, acoustic feature extraction, Python ML service, or production deployment yet.
+- Real recommendation coverage is bounded to `2,797` playable Creative Commons DEAM/FMA Small excerpts (`30s–45s`); zero Hindi/Bollywood or mainstream commercial audio tracks are indexed yet.
+- Unmapped YouTube tracks and local CC0 synthetic tracks explicitly report unsupported status and cannot generate Stay in the Vibe or Go Deeper similarity scores.
 - Live YouTube Data API v3 search requires configuring `YOUTUBE_API_KEY` in untracked `server/.env`; without it, search explicitly returns `503 PROVIDER_NOT_CONFIGURED`.
-- YouTube-controlled loading, ads, and browser autoplay policies apply; gapless playback, crossfade, and background audio-only playback are intentionally not implemented.
+- YouTube-controlled loading, ads, and browser autoplay policies apply; gapless playback, crossfade, and background audio-only YouTube playback are intentionally not implemented.
+- Personalized preference learning / user feedback re-ranking (Phase 9), scalable external independent audio providers (Phase 11), and Saraga cross-cultural extraction remain future work.
 - Guest exploration stays in memory; saving private resources requires sign-in. Persisted sessions restore their seed, name, mood and mode; simulated playback position/queue progress is not recorded.
 - Stateless access tokens can remain valid for up to 15 minutes after refresh-session revocation. Multi-tab concurrent refresh fails closed and may require sign-in again.
 - The approved image shows the top portion of A1/A2. Lower sections follow the original A exports; responsive layouts are checked at five viewport sizes.

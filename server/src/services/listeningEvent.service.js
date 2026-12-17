@@ -11,7 +11,9 @@ export async function recordPlayerEvent(userId, body) {
 
   const track = await Track.findById(body.trackId);
   if (!track) throw missing();
-  if (!['youtube', 'local-audio'].includes(track.sourceProvider)) {
+  if (
+    !['youtube', 'local-audio', 'research-audio'].includes(track.sourceProvider)
+  ) {
     throw new ApiError(
       400,
       'PROVIDER_TRACK_REQUIRED',
@@ -36,12 +38,15 @@ export async function recordPlayerEvent(userId, body) {
   }
 
   const eventSource =
-    body.playbackEngine === 'audio' && track.sourceProvider === 'local-audio'
-      ? 'html5-audio-player'
-      : track.sourceProvider === 'local-audio' &&
-          body.playbackEngine !== 'video'
+    track.sourceProvider === 'research-audio'
+      ? 'research-audio-player'
+      : body.playbackEngine === 'audio' &&
+          track.sourceProvider === 'local-audio'
         ? 'html5-audio-player'
-        : 'youtube-iframe-player';
+        : track.sourceProvider === 'local-audio' &&
+            body.playbackEngine !== 'video'
+          ? 'html5-audio-player'
+          : 'youtube-iframe-player';
 
   try {
     return await ListeningEvent.findOneAndUpdate(

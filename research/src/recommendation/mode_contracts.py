@@ -121,6 +121,7 @@ class ModeRecommendationRequest(BaseModel):
     accepted_recording_history: list[str] = Field(default_factory=list)
     allowed_splits: list[str] | None = None
     dataset_filter: list[str] | None = None
+    allowed_recording_ids: list[str] | None = None
     emotion_source: Literal["predicted", "oracle_human"] = "predicted"
     configuration_version: str = "1.0.0"
     ablation_variant: str = "default"

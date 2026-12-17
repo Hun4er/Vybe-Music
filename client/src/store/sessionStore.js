@@ -1,14 +1,32 @@
 import { create } from 'zustand';
 import { sessionService } from '../services/session.service.js';
+import { recommendationApi } from '../services/recommendationApi.js';
 import { apiMessage } from '../services/api.js';
 import { useAuthStore } from './auth.store.js';
 import { trackService } from '../services/track.service.js';
 import { tracks, recentTracks } from '../data/mockMusic.js';
-import { usePlayerStore, registerSessionContextGetter } from './playerStore.js';
+import {
+  usePlayerStore,
+  registerSessionContextGetter,
+  registerSessionEventReporter,
+  registerSessionQueueRefiller,
+} from './playerStore.js';
 import { musicService } from '../services/music.service.js';
-import { isRealPlayableTrack, normalizeClientTrack } from '../utils/track.js';
+import {
+  isRealPlayableTrack,
+  isSupportedRecommendationSeed,
+  normalizeClientTrack,
+} from '../utils/track.js';
+
 let operation = 0;
+let modeReqSeq = 0;
+let modeAbortController = null;
+let eventChain = Promise.resolve();
+let refillInFlight = false;
+let clientEventSeq = 1;
+
 const fixtureTracks = [...tracks, ...recentTracks];
+
 export const initialSession = {
   id: 'demo-evening-drift',
   name: 'Evening Drift',
@@ -22,27 +40,127 @@ export const initialSession = {
   selectedMood: '',
   busy: false,
   error: '',
+  // Phase 8 live recommendation fields
+  isSupportedSeed: false,
+  unsupportedReason: null,
+  recommendationStatus: 'idle',
+  recommendationError: '',
+  progressionDirection: null,
+  progressionStrength: 'moderate',
+  anchorState: null,
+  currentProgressionTarget: null,
+  progressionStatus: '',
+  progressionStepCount: 0,
+  stateRevision: 0,
+  fallbackStatus: 'none',
+  driftDiagnostics: null,
+  engineVersions: null,
+  lastRequestId: null,
+  acceptedRecordingHistory: [],
 };
-const fromRecord = (record) => ({
-  id: record._id,
-  name: record.name,
-  seedTrackId: record.seedTrackId,
-  mode: record.recommendationMode,
-  status: record.status === 'completed' ? 'ended' : record.status,
-  saved: Boolean(record.savedAt),
-  selectedMood: record.selectedMood || '',
-  persisted: true,
-});
+
+const fromRecord = (record) => {
+  const seedObj =
+    record.seedTrackId && typeof record.seedTrackId === 'object'
+      ? normalizeClientTrack(record.seedTrackId)
+      : null;
+  return {
+    id: record._id || record.id,
+    name: record.name,
+    seedTrackId:
+      typeof record.seedTrackId === 'object'
+        ? record.seedTrackId?._id
+        : record.seedTrackId,
+    ...(seedObj ? { seedTrack: seedObj } : {}),
+    mode: record.recommendationMode || 'stay',
+    status: record.status === 'completed' ? 'ended' : record.status,
+    saved: Boolean(record.savedAt),
+    selectedMood: record.selectedMood || '',
+    persisted: true,
+    isSupportedSeed: Boolean(record.isSupportedSeed),
+    unsupportedReason: record.unsupportedReason || null,
+    progressionDirection: record.progressionDirection || null,
+    progressionStrength: record.progressionStrength || 'moderate',
+    anchorState: record.anchorState || null,
+    currentProgressionTarget: record.currentProgressionTarget || null,
+    progressionStepCount: record.progressionStepCount ?? 0,
+    stateRevision: record.stateRevision ?? 0,
+    fallbackStatus: record.fallbackStatus || 'none',
+    engineVersions: record.engineVersions || null,
+    lastRequestId: record.lastRecommendationRequestId || null,
+    acceptedRecordingHistory: record.acceptedRecordingHistory || [],
+  };
+};
+
+const applyBundleToSession = (bundle, mode) => {
+  if (!bundle) return {};
+  return {
+    recommendationStatus: 'ready',
+    recommendationError: '',
+    mode: bundle.selectedMode || mode,
+    anchorState: bundle.anchorState || null,
+    currentProgressionTarget: bundle.proposedProgressionTarget || null,
+    progressionStatus: bundle.progressionStatus || '',
+    progressionDirection:
+      bundle.proposedProgressionTarget?.direction ||
+      (mode === 'deeper' ? 'acoustic_immersion' : null),
+    stateRevision: bundle.stateRevision ?? 0,
+    fallbackStatus: bundle.fallbackStatus || 'none',
+    driftDiagnostics: bundle.driftDiagnostics || null,
+    engineVersions: bundle.versions || null,
+    lastRequestId: bundle.requestId || null,
+  };
+};
+
+function modeLabelFor(mode, direction) {
+  if (mode === 'deeper') {
+    const dirNames = {
+      acoustic_immersion: 'Acoustic Immersion',
+      calmer: 'Calmer',
+      energetic: 'Energetic',
+      uplifting: 'Uplifting',
+      reflective: 'Reflective',
+      custom_target: 'Custom Target',
+    };
+    return `Go Deeper · ${dirNames[direction || 'acoustic_immersion'] || 'Acoustic Immersion'}`;
+  }
+  return 'Stay in the Vibe';
+}
+
 export const useSessionStore = create((set, get) => ({
   ...initialSession,
+
   reset: () => {
     operation++;
+    modeReqSeq++;
+    modeAbortController?.abort();
+    modeAbortController = null;
+    refillInFlight = false;
     set(initialSession);
   },
+
   start: (seedTrackId = 'sunset-lover', seedTrack = null) => {
     operation++;
-    set({ ...initialSession, seedTrackId, seedTrack });
+    modeReqSeq++;
+    modeAbortController?.abort();
+    const normalized = seedTrack ? normalizeClientTrack(seedTrack) : null;
+    const supported = isSupportedRecommendationSeed(normalized);
+    set({
+      ...initialSession,
+      seedTrackId,
+      seedTrack: normalized,
+      isSupportedSeed: supported,
+      unsupportedReason:
+        normalized && !supported
+          ? `${normalized.sourceProvider === 'youtube' ? 'YouTube' : normalized.sourceProvider === 'local-audio' ? 'Local synth' : 'Demo'} track is not indexed in VYBE's 2,797-track recommendation corpus.`
+          : null,
+      recommendationStatus: normalized && !supported ? 'unsupported' : 'idle',
+      acceptedRecordingHistory: supported
+        ? [normalized.researchRecordingId || normalized.externalId]
+        : [],
+    });
   },
+
   rename: (name) => {
     if (name.trim()) {
       if (get().persisted)
@@ -52,27 +170,596 @@ export const useSessionStore = create((set, get) => ({
       set({ name: name.trim().slice(0, 60) });
     }
   },
-  selectMode: (mode) => {
-    if (['stay', 'deeper'].includes(mode)) {
-      if (get().persisted)
-        return get().mutate(() =>
-          sessionService.update(get().id, { recommendationMode: mode }),
-        );
-      set({ mode });
-    }
-  },
+
   save: () =>
     get().persisted
       ? get().mutate(() => sessionService.save(get().id))
       : set({ saved: true }),
+
   end: () =>
     get().persisted
       ? get().mutate(() => sessionService.end(get().id))
       : set({ status: 'ended' }),
+
   selectMood: (selectedMood) =>
     get().persisted
       ? get().mutate(() => sessionService.update(get().id, { selectedMood }))
       : set({ selectedMood }),
+
+  selectMode: async (mode, options = {}) => {
+    if (!['stay', 'deeper'].includes(mode)) return false;
+    const state = get();
+    const nextDirection =
+      mode === 'deeper'
+        ? options.direction ||
+          state.progressionDirection ||
+          'acoustic_immersion'
+        : null;
+    const nextStrength =
+      options.strength || state.progressionStrength || 'moderate';
+
+    const playerTrack = usePlayerStore.getState().currentTrack;
+    const activeSeed =
+      state.seedTrack ||
+      (isSupportedRecommendationSeed(playerTrack) ? playerTrack : null);
+    const seedId =
+      activeSeed?.researchRecordingId ||
+      activeSeed?.externalId ||
+      (typeof state.seedTrackId === 'string' && state.seedTrackId.includes(':')
+        ? state.seedTrackId
+        : null);
+
+    const canRunSupportedPersisted = state.persisted && state.isSupportedSeed;
+    const canRunSupportedGuest =
+      !state.persisted && isSupportedRecommendationSeed(activeSeed) && seedId;
+
+    // Unsupported persisted session -> persist preference field only, mark unsupported honestly.
+    if (state.persisted && !state.isSupportedSeed) {
+      set({
+        mode,
+        progressionDirection: nextDirection,
+        progressionStrength: nextStrength,
+        recommendationStatus: 'unsupported',
+      });
+      return get().mutate(() =>
+        sessionService.update(get().id, { recommendationMode: mode }),
+      );
+    }
+
+    // Unsupported guest / demo session -> keep instant deterministic UI responsiveness without spurious API errors.
+    if (!canRunSupportedPersisted && !canRunSupportedGuest) {
+      set({
+        mode,
+        progressionDirection: nextDirection,
+        progressionStrength: nextStrength,
+        recommendationError: '',
+        recommendationStatus:
+          activeSeed && !isSupportedRecommendationSeed(activeSeed)
+            ? 'unsupported'
+            : 'idle',
+      });
+      return true;
+    }
+
+    modeAbortController?.abort();
+    const controller = new AbortController();
+    modeAbortController = controller;
+    const seq = ++modeReqSeq;
+
+    set({
+      mode,
+      progressionDirection: nextDirection,
+      progressionStrength: nextStrength,
+      recommendationStatus: 'loading',
+      recommendationError: '',
+    });
+
+    try {
+      let data;
+      if (canRunSupportedPersisted) {
+        try {
+          data = await recommendationApi.changeMode(
+            state.id,
+            {
+              mode,
+              progressionDirection: nextDirection,
+              progressionStrength: nextStrength,
+              expectedStateRevision: state.stateRevision,
+              requestedTopK: 10,
+              planningHorizon: 3,
+              anchorPolicy: options.anchorPolicy || 'keep_original',
+            },
+            { signal: controller.signal },
+          );
+        } catch (err) {
+          if (err?.response?.status === 409) {
+            const refreshed = await recommendationApi.getSession(state.id, {
+              signal: controller.signal,
+            });
+            const rev = refreshed?.session?.stateRevision ?? 0;
+            data = await recommendationApi.changeMode(
+              state.id,
+              {
+                mode,
+                progressionDirection: nextDirection,
+                progressionStrength: nextStrength,
+                expectedStateRevision: rev,
+                requestedTopK: 10,
+                planningHorizon: 3,
+              },
+              { signal: controller.signal },
+            );
+          } else {
+            throw err;
+          }
+        }
+      } else {
+        const currentRecId =
+          playerTrack?.researchRecordingId || playerTrack?.externalId || seedId;
+        data = await recommendationApi.preview(
+          {
+            seedRecordingId: seedId,
+            currentRecordingId: currentRecId,
+            mode,
+            progressionDirection: nextDirection,
+            progressionStrength: nextStrength,
+            requestedTopK: 10,
+            planningHorizon: 3,
+            acceptedRecordingHistory:
+              state.acceptedRecordingHistory.length > 0
+                ? state.acceptedRecordingHistory
+                : [seedId],
+          },
+          { signal: controller.signal },
+        );
+      }
+
+      if (seq !== modeReqSeq || controller.signal.aborted) return false;
+
+      if (!data?.supported) {
+        set({
+          isSupportedSeed: false,
+          recommendationStatus: 'unsupported',
+          unsupportedReason:
+            data?.reason ||
+            'Recommendations unavailable for the current seed track.',
+        });
+        return false;
+      }
+
+      const sessionPatch = data.session ? fromRecord(data.session) : {};
+      const bundlePatch = applyBundleToSession(data.recommendations, mode);
+      set({
+        ...sessionPatch,
+        ...bundlePatch,
+        progressionDirection:
+          sessionPatch.progressionDirection ??
+          bundlePatch.progressionDirection ??
+          nextDirection,
+        progressionStrength: nextStrength,
+      });
+
+      const recTracks = (data.queueTracks || []).map(normalizeClientTrack);
+      usePlayerStore.getState().setRecommendationQueue(recTracks, {
+        source: {
+          type: 'recommendation',
+          label: modeLabelFor(mode, nextDirection),
+        },
+      });
+      return true;
+    } catch (err) {
+      if (controller.signal.aborted || err?.code === 'ERR_CANCELED') {
+        return false;
+      }
+      if (seq !== modeReqSeq) return false;
+      const code = err?.response?.data?.error?.code;
+      const isDegraded =
+        !err?.response ||
+        [503, 504, 502].includes(err?.response?.status) ||
+        [
+          'RECOMMENDATION_ENGINE_UNAVAILABLE',
+          'RECOMMENDATION_ENGINE_TIMEOUT',
+        ].includes(code);
+      set({
+        recommendationStatus: isDegraded ? 'degraded' : 'error',
+        recommendationError: apiMessage(err),
+      });
+      return false;
+    }
+  },
+
+  setProgressionDirection: (direction) =>
+    get().selectMode('deeper', { direction }),
+
+  setProgressionStrength: (strength) =>
+    get().selectMode(get().mode === 'stay' ? 'deeper' : get().mode, {
+      strength,
+    }),
+
+  startSupportedSession: async (rawTrack, options = {}) => {
+    const track = normalizeClientTrack(rawTrack);
+    if (!track) return { ok: false };
+
+    const user = useAuthStore.getState().user;
+    const requestedMode =
+      options.mode || user?.preferences?.defaultMode || 'stay';
+    const requestedDir =
+      requestedMode === 'deeper'
+        ? options.direction || 'acoustic_immersion'
+        : null;
+    const requestedStrength = options.strength || 'moderate';
+    const seedId = track.researchRecordingId || track.externalId;
+
+    operation++;
+    modeReqSeq++;
+    modeAbortController?.abort();
+    const controller = new AbortController();
+    modeAbortController = controller;
+    const seq = modeReqSeq;
+
+    // Immediately load seed track for uninterrupted responsive audio-first playback.
+    usePlayerStore.getState().playNow(track, {
+      autoplay: options.autoplay !== false,
+      source: {
+        type: 'recommendation',
+        label: modeLabelFor(requestedMode, requestedDir),
+      },
+    });
+
+    if (!isSupportedRecommendationSeed(track)) {
+      get().start(track.externalId || track.id, track);
+      if (user) {
+        const res = await recommendationApi.startSession({
+          name: options.name || track.title,
+          seedRecordingId: track.externalId || track.id,
+          mode: requestedMode,
+        });
+        if (res?.session) {
+          set({
+            ...fromRecord(res.session),
+            recommendationStatus: 'unsupported',
+          });
+          return { ok: true, id: res.session.id, supported: false };
+        }
+      }
+      return { ok: true, id: null, supported: false };
+    }
+
+    set({
+      ...initialSession,
+      name: options.name || track.title,
+      seedTrackId: seedId,
+      seedTrack: track,
+      mode: requestedMode,
+      progressionDirection: requestedDir,
+      progressionStrength: requestedStrength,
+      isSupportedSeed: true,
+      recommendationStatus: 'loading',
+      acceptedRecordingHistory: [seedId],
+    });
+
+    try {
+      const data = user
+        ? await recommendationApi.startSession(
+            {
+              name: options.name || track.title,
+              seedRecordingId: seedId,
+              mode: requestedMode,
+              progressionDirection: requestedDir,
+              progressionStrength: requestedStrength,
+              requestedTopK: 10,
+              planningHorizon: 3,
+            },
+            { signal: controller.signal },
+          )
+        : await recommendationApi.preview(
+            {
+              seedRecordingId: seedId,
+              mode: requestedMode,
+              progressionDirection: requestedDir,
+              progressionStrength: requestedStrength,
+              requestedTopK: 10,
+              planningHorizon: 3,
+            },
+            { signal: controller.signal },
+          );
+
+      if (seq !== modeReqSeq || controller.signal.aborted) {
+        return { ok: false };
+      }
+
+      if (!data?.supported) {
+        set({
+          ...(data?.session ? fromRecord(data.session) : {}),
+          isSupportedSeed: false,
+          recommendationStatus: 'unsupported',
+          unsupportedReason: data?.reason || 'Track not indexed.',
+        });
+        return { ok: true, id: data?.session?.id || null, supported: false };
+      }
+
+      const sessionPatch = data.session ? fromRecord(data.session) : {};
+      const bundlePatch = applyBundleToSession(
+        data.recommendations,
+        requestedMode,
+      );
+      set({
+        ...sessionPatch,
+        ...bundlePatch,
+        seedTrack: track,
+        isSupportedSeed: true,
+      });
+
+      const recTracks = (data.queueTracks || []).map(normalizeClientTrack);
+      const playerState = usePlayerStore.getState();
+      playerState.setRecommendationQueue(recTracks, {
+        source: {
+          type: 'recommendation',
+          label: modeLabelFor(requestedMode, requestedDir),
+        },
+      });
+      if (
+        sessionPatch.id &&
+        playerState.hasStartedCurrentInstance &&
+        (playerState.currentTrack?.researchRecordingId ||
+          playerState.currentTrack?.externalId) === seedId
+      ) {
+        void get().reportPlaybackEvent({
+          eventType: 'play',
+          track,
+          recordingId: seedId,
+          playbackOccurrenceId: playerState.playbackOccurrenceId,
+          playbackInstanceId: playerState.playbackInstanceId,
+          playbackPositionSeconds: Math.round(playerState.position || 0),
+          listenedDurationSeconds: 0,
+          durationSeconds: Math.round(
+            playerState.duration || track.durationSeconds || 30,
+          ),
+        });
+      }
+      return { ok: true, id: sessionPatch.id || null, supported: true };
+    } catch (err) {
+      if (controller.signal.aborted || err?.code === 'ERR_CANCELED') {
+        return { ok: false };
+      }
+      set({
+        recommendationStatus: 'degraded',
+        recommendationError: apiMessage(err),
+      });
+      return { ok: false, error: apiMessage(err) };
+    }
+  },
+
+  reseedSession: async (rawTrack, options = {}) => {
+    const track = normalizeClientTrack(rawTrack);
+    if (!track || !isSupportedRecommendationSeed(track)) return false;
+    const state = get();
+    if (!state.persisted) {
+      const res = await get().startSupportedSession(track, {
+        mode: state.mode,
+        direction: state.progressionDirection,
+        strength: state.progressionStrength,
+        ...options,
+      });
+      return Boolean(res?.ok);
+    }
+
+    const seedId = track.researchRecordingId || track.externalId;
+    usePlayerStore.getState().playNow(track, {
+      autoplay: options.autoplay !== false,
+      source: {
+        type: 'recommendation',
+        label: modeLabelFor(state.mode, state.progressionDirection),
+      },
+    });
+    set({ recommendationStatus: 'loading', recommendationError: '' });
+
+    try {
+      const data = await recommendationApi.reseedSession(state.id, {
+        seedRecordingId: seedId,
+        expectedStateRevision: state.stateRevision,
+        mode: options.mode || state.mode,
+        progressionDirection:
+          options.direction || state.progressionDirection || null,
+        progressionStrength: options.strength || state.progressionStrength,
+        requestedTopK: 10,
+      });
+      const sessionPatch = data.session ? fromRecord(data.session) : {};
+      const bundlePatch = applyBundleToSession(
+        data.recommendations,
+        options.mode || state.mode,
+      );
+      set({
+        ...sessionPatch,
+        ...bundlePatch,
+        seedTrack: track,
+        isSupportedSeed: true,
+      });
+      usePlayerStore
+        .getState()
+        .setRecommendationQueue(
+          (data.queueTracks || []).map(normalizeClientTrack),
+          {
+            source: {
+              type: 'recommendation',
+              label: modeLabelFor(
+                sessionPatch.mode || state.mode,
+                sessionPatch.progressionDirection,
+              ),
+            },
+          },
+        );
+      return true;
+    } catch (err) {
+      set({
+        recommendationStatus: 'degraded',
+        recommendationError: apiMessage(err),
+      });
+      return false;
+    }
+  },
+
+  refreshRecommendations: async () => {
+    const state = get();
+    if (state.persisted && state.isSupportedSeed) {
+      set({ recommendationStatus: 'loading', recommendationError: '' });
+      try {
+        const data = await recommendationApi.queryRecommendations(state.id, {
+          requestedTopK: 10,
+          planningHorizon: 3,
+        });
+        const bundlePatch = applyBundleToSession(
+          data.recommendations,
+          state.mode,
+        );
+        set({ ...bundlePatch });
+        usePlayerStore
+          .getState()
+          .setRecommendationQueue(
+            (data.queueTracks || []).map(normalizeClientTrack),
+            {
+              source: {
+                type: 'recommendation',
+                label: modeLabelFor(state.mode, state.progressionDirection),
+              },
+            },
+          );
+        return true;
+      } catch (err) {
+        set({
+          recommendationStatus: 'degraded',
+          recommendationError: apiMessage(err),
+        });
+        return false;
+      }
+    }
+    return get().selectMode(state.mode, {
+      direction: state.progressionDirection,
+      strength: state.progressionStrength,
+    });
+  },
+
+  ensureQueueBuffer: async () => {
+    const state = get();
+    const player = usePlayerStore.getState();
+    if (refillInFlight || !state.isSupportedSeed || state.status === 'ended') {
+      return;
+    }
+    if (player.recommendationQueue.length > 3) return;
+
+    const excludeIds = [
+      player.currentTrack?.researchRecordingId || player.currentTrack?.id,
+      ...player.manualQueue.map((t) => t.researchRecordingId || t.id),
+      ...player.recommendationQueue.map((t) => t.researchRecordingId || t.id),
+    ].filter(Boolean);
+
+    refillInFlight = true;
+    try {
+      let data;
+      if (state.persisted) {
+        data = await recommendationApi.queryRecommendations(state.id, {
+          requestedTopK: 10,
+          planningHorizon: 3,
+          excludeRecordingIds: excludeIds,
+        });
+      } else {
+        const seedId =
+          state.seedTrack?.researchRecordingId ||
+          state.seedTrack?.externalId ||
+          (typeof state.seedTrackId === 'string' ? state.seedTrackId : null);
+        if (!seedId) return;
+        data = await recommendationApi.preview({
+          seedRecordingId: seedId,
+          currentRecordingId:
+            player.currentTrack?.researchRecordingId || seedId,
+          mode: state.mode,
+          progressionDirection: state.progressionDirection,
+          progressionStrength: state.progressionStrength,
+          requestedTopK: 10,
+          planningHorizon: 3,
+          excludeRecordingIds: excludeIds,
+        });
+      }
+      if (data?.queueTracks?.length) {
+        usePlayerStore
+          .getState()
+          .appendRecommendationQueue(
+            data.queueTracks.map(normalizeClientTrack),
+          );
+      }
+    } catch {
+      /* Refill failures keep current playback & manual queue uninterrupted. */
+    } finally {
+      refillInFlight = false;
+    }
+  },
+
+  reportPlaybackEvent: (payload) => {
+    const run = async () => {
+      const state = get();
+      if (!state.persisted || !state.id || !state.isSupportedSeed) return;
+      const evType = payload?.eventType;
+      if (!evType) return;
+      const recId = payload.recordingId || state.seedTrackId;
+      const eventId = `ui-${evType}-${payload.playbackOccurrenceId || 'none'}-${Date.now()}-${clientEventSeq++}`;
+      const makeEventPayload = (expectedRev) => ({
+        eventId,
+        clientEventId: eventId,
+        expectedStateRevision: expectedRev,
+        eventType: evType,
+        ...(payload.track?.dbId ? { trackId: payload.track.dbId } : {}),
+        ...(recId && typeof recId === 'string' && recId.includes(':')
+          ? { recordingId: recId }
+          : {}),
+        ...(payload.playbackOccurrenceId
+          ? { playbackOccurrenceId: payload.playbackOccurrenceId }
+          : {}),
+        ...(payload.playbackInstanceId
+          ? { playbackInstanceId: payload.playbackInstanceId }
+          : {}),
+        playbackPositionSeconds: payload.playbackPositionSeconds ?? 0,
+        listenedDurationSeconds: payload.listenedDurationSeconds ?? 0,
+        ...(payload.durationSeconds
+          ? { durationSeconds: payload.durationSeconds }
+          : {}),
+        ...(payload.completionRatio !== undefined
+          ? { completionRatio: payload.completionRatio }
+          : {}),
+        isExplicitReplay: Boolean(payload.isExplicitReplay),
+      });
+      try {
+        let res;
+        let expectedRev = state.stateRevision;
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          try {
+            res = await recommendationApi.recordEvent(
+              state.id,
+              makeEventPayload(expectedRev),
+            );
+            break;
+          } catch (err) {
+            if (err?.response?.status === 409 && attempt < 2) {
+              const refreshed = await recommendationApi.getSession(state.id);
+              expectedRev = refreshed?.session?.stateRevision ?? 0;
+            } else {
+              throw err;
+            }
+          }
+        }
+        if (res?.session) {
+          set({ ...fromRecord(res.session) });
+        }
+        if (evType === 'complete') {
+          void get().ensureQueueBuffer();
+        }
+      } catch {
+        /* Telemetry errors must never break uninterrupted listening. */
+      }
+    };
+    eventChain = eventChain.then(run, run);
+    return eventChain;
+  },
+
   async mutate(task) {
     if (get().busy) return false;
     const userId = useAuthStore.getState().user?.id;
@@ -90,6 +777,7 @@ export const useSessionStore = create((set, get) => ({
       return false;
     }
   },
+
   async load(id) {
     const version = ++operation;
     const userId = useAuthStore.getState().user?.id;
@@ -98,18 +786,70 @@ export const useSessionStore = create((set, get) => ({
       const record = await sessionService.get(id);
       if (version !== operation || useAuthStore.getState().user?.id !== userId)
         return;
-      set({ ...fromRecord(record), busy: false });
+
+      const patch = fromRecord(record);
+      set({ ...patch, busy: false });
+
       const rawSeed = record.seedTrackId;
       let seed = null;
       if (
         rawSeed &&
-        ['youtube', 'local-audio'].includes(rawSeed.sourceProvider)
+        ['youtube', 'local-audio', 'research-audio'].includes(
+          rawSeed.sourceProvider,
+        )
       ) {
         seed = normalizeClientTrack(rawSeed);
         usePlayerStore.getState().loadQueue([seed], 0, {
           autoplay: false,
-          source: { type: 'session', label: record.name },
+          source: {
+            type:
+              rawSeed.sourceProvider === 'research-audio'
+                ? 'recommendation'
+                : 'session',
+            label: record.name,
+          },
         });
+        set({ seedTrack: seed });
+
+        // Read-only recommendation refresh on persisted supported session restore (never mutates stateRevision).
+        if (record.isSupportedSeed) {
+          set({ recommendationStatus: 'loading', recommendationError: '' });
+          try {
+            const qRes = await recommendationApi.queryRecommendations(
+              record._id,
+              { requestedTopK: 10, planningHorizon: 3 },
+            );
+            if (version !== operation) return;
+            const bundlePatch = applyBundleToSession(
+              qRes.recommendations,
+              record.recommendationMode || 'stay',
+            );
+            set({ ...bundlePatch, isSupportedSeed: true });
+            usePlayerStore
+              .getState()
+              .setRecommendationQueue(
+                (qRes.queueTracks || []).map(normalizeClientTrack),
+                {
+                  source: {
+                    type: 'recommendation',
+                    label: modeLabelFor(
+                      record.recommendationMode || 'stay',
+                      record.progressionDirection,
+                    ),
+                  },
+                },
+              );
+          } catch (qErr) {
+            if (version === operation) {
+              set({
+                recommendationStatus: 'degraded',
+                recommendationError: apiMessage(qErr),
+              });
+            }
+          }
+        } else {
+          set({ recommendationStatus: 'unsupported' });
+        }
       } else {
         seed =
           fixtureTracks.find((track) => track.id === rawSeed?.externalId) ||
@@ -117,13 +857,14 @@ export const useSessionStore = create((set, get) => ({
         usePlayerStore
           .getState()
           .loadQueue([seed, ...tracks.filter((track) => track.id !== seed.id)]);
+        set({ seedTrack: seed, recommendationStatus: 'unsupported' });
       }
-      set({ seedTrack: seed });
     } catch (error) {
       if (version === operation && useAuthStore.getState().user?.id === userId)
         set({ busy: false, error: apiMessage(error) });
     }
   },
+
   createPersistent: () => {
     const state = get();
     return state.mutate(async () => {
@@ -148,12 +889,23 @@ export const useSessionStore = create((set, get) => ({
       });
     });
   },
+
   resume: () => get().mutate(() => sessionService.resume(get().id)),
 }));
+
 registerSessionContextGetter(() => {
   const s = useSessionStore.getState();
   return s.persisted && s.status === 'active' ? s.id : null;
 });
+
+registerSessionEventReporter((payload) =>
+  useSessionStore.getState().reportPlaybackEvent(payload),
+);
+
+registerSessionQueueRefiller(() =>
+  useSessionStore.getState().ensureQueueBuffer(),
+);
+
 // The music state owns cleanup; authentication transport stays domain-independent.
 useAuthStore.subscribe((current, previous) => {
   if (previous.user?.id && current.user?.id !== previous.user.id) {

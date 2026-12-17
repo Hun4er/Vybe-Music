@@ -28,7 +28,7 @@ export function useTrackActions() {
     if (track.dbId) return track.dbId;
     if (isRealPlayableTrack(track)) {
       const resolved = await musicService.resolveTrack(
-        track.externalId,
+        track.externalId || track.researchRecordingId,
         track.sourceProvider,
       );
       return resolved._id;

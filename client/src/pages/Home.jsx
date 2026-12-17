@@ -113,9 +113,14 @@ export function Home() {
           title="Audio-first listening"
           description="Authorized local CC0 development audio · Plays in background across routes"
           action={
-            <Link className="text-link" to="/search">
-              Search YouTube <ArrowUpRight size={16} />
-            </Link>
+            <div className="hero-actions">
+              <Link className="text-link" to="/search?tab=supported">
+                Browse 2,797 supported CC tracks <ArrowUpRight size={16} />
+              </Link>
+              <Link className="text-link" to="/search">
+                Search YouTube <ArrowUpRight size={16} />
+              </Link>
+            </div>
           }
         />
         <ul className="search-track-list">

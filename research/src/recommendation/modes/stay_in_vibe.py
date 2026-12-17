@@ -35,6 +35,7 @@ class StayInTheVibeMode(BaseVibeMode):
         extra_excluded_ids: list[str] | None = None,
         allowed_splits: list[str] | None = None,
         dataset_filter: list[str] | None = None,
+        allowed_recording_ids: list[str] | None = None,
         emotion_source: str = "predicted",
         ablation_variant: str = "default",
         custom_component_weights: dict[str, float] | None = None,
@@ -101,6 +102,7 @@ class StayInTheVibeMode(BaseVibeMode):
             extra_excluded_ids=extra_excluded_ids,
             allowed_splits=allowed_splits,
             dataset_filter=dataset_filter,
+            allowed_recording_ids=allowed_recording_ids,
         )
         if eligible.size == 0:
             fb = assess_mode_fallback(

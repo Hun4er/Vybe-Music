@@ -33,7 +33,7 @@ function createAudioEngine() {
       activePlayStartedAt !== null
         ? accumulatedPlayMs + Math.max(0, Date.now() - activePlayStartedAt)
         : accumulatedPlayMs;
-    return Math.round(current / 1000);
+    return Number((Math.max(0, current) / 1000).toFixed(3));
   }
 
   function ensureElement() {

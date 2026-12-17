@@ -1,6 +1,18 @@
-# VYBE Research Pipeline (Phases 4–7)
+# VYBE Research Pipeline & Serving Layer (Phases 4–8)
 
-Independent CPU-only Python 3.12 research pipeline covering dataset engineering (Phase 4), audio feature extraction (Phase 5), offline emotion ML & hybrid compatibility (Phase 6), and Stay in the Vibe / Go Deeper sequence intelligence (Phase 7). No production FastAPI/MERN serving microservice is connected yet. See [../docs/research/RECOMMENDATION_ENGINE.md](../docs/research/RECOMMENDATION_ENGINE.md) and [../docs/research/PHASE_8_READINESS.md](../docs/research/PHASE_8_READINESS.md).
+CPU-only Python 3.12 research pipeline and internal FastAPI recommendation microservice (`src/serving/`) covering dataset engineering (Phase 4), audio feature extraction (Phase 5), offline emotion ML & hybrid compatibility (Phase 6), Stay in the Vibe / Go Deeper sequence intelligence (Phase 7), and internal HTTP serving for MERN orchestration (Phase 8). See [../docs/architecture/RECOMMENDATION_SERVICE.md](../docs/architecture/RECOMMENDATION_SERVICE.md) and [../docs/research/PHASE_9_READINESS.md](../docs/research/PHASE_9_READINESS.md).
+
+## Phase 8 Internal Serving CLI (`src/serving/`)
+
+Run inside `research/`:
+
+```powershell
+# Launch single-worker internal FastAPI service (127.0.0.1:8001)
+.\.venv\Scripts\python.exe -m src.serving
+
+# Run warm serving latency & RSS benchmarks
+.\.venv\Scripts\python.exe scripts/benchmark_phase8.py
+```
 
 ## Phase 7 CLI Commands (Stay in the Vibe, Go Deeper & Sequence Planning)
 

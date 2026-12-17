@@ -14,25 +14,71 @@ import {
 
 let queueItemSeq = 1;
 let instanceSeq = 1;
+let occurrenceSeq = 1;
 let eventSeq = 1;
 const resolvedTrackIds = new Map();
 let activeSessionGetter = () => null;
+let sessionEventReporter = null;
+let sessionQueueRefiller = null;
 
 export function registerSessionContextGetter(fn) {
   activeSessionGetter = fn;
 }
 
-function withQueueId(rawTrack) {
+export function registerSessionEventReporter(fn) {
+  sessionEventReporter = fn;
+}
+
+export function registerSessionQueueRefiller(fn) {
+  sessionQueueRefiller = fn;
+}
+
+function withQueueId(rawTrack, originOverride) {
   const track = normalizeClientTrack(rawTrack);
   if (!track) return null;
+  const origin = originOverride || track.queueOrigin || 'manual';
   return {
     ...track,
+    queueOrigin: origin,
     queueItemId: rawTrack.queueItemId || `qi-${track.id}-${queueItemSeq++}`,
   };
 }
 
 function nextPlaybackInstanceId() {
   return `pb-${Date.now()}-${instanceSeq++}`;
+}
+
+function nextPlaybackOccurrenceId(track) {
+  const slug =
+    track?.researchRecordingId || track?.externalId || track?.id || 'trk';
+  return `occ-${slug}-${Date.now()}-${occurrenceSeq++}`;
+}
+
+function partitionUpcoming(queue = [], queueIndex = -1) {
+  const upcoming = queueIndex >= 0 ? queue.slice(queueIndex + 1) : [];
+  const manualQueue = upcoming.filter(
+    (t) => t.queueOrigin !== 'recommendation',
+  );
+  const recommendationQueue = upcoming.filter(
+    (t) => t.queueOrigin === 'recommendation',
+  );
+  return { manualQueue, recommendationQueue };
+}
+
+function composeQueue(
+  prefix = [],
+  current = null,
+  manualQueue = [],
+  recommendationQueue = [],
+) {
+  const next = [
+    ...prefix,
+    ...(current ? [current] : []),
+    ...manualQueue,
+    ...recommendationQueue,
+  ];
+  const nextIndex = current ? prefix.length : -1;
+  return { nextQueue: next, nextIndex };
 }
 
 function shuffleArray(items) {
@@ -64,9 +110,13 @@ async function resolveDbTrackId(track) {
   const cacheKey = `${track.sourceProvider}:${track.externalId}`;
   const cached = resolvedTrackIds.get(cacheKey);
   if (cached) return cached;
-  if (!['youtube', 'local-audio'].includes(track.sourceProvider)) return null;
+  if (
+    !['youtube', 'local-audio', 'research-audio'].includes(track.sourceProvider)
+  ) {
+    return null;
+  }
   const record = await musicService.resolveTrack(
-    track.externalId,
+    track.externalId || track.researchRecordingId,
     track.sourceProvider,
   );
   if (record?._id) {
@@ -82,14 +132,51 @@ async function emitListeningEvent(
   position,
   playbackInstanceId,
   playbackEngine,
+  extra = {},
 ) {
   const user = useAuthStore.getState().user;
+  const occurrenceId = extra.playbackOccurrenceId || playbackInstanceId;
+  const rawObserved =
+    typeof extra.observedListeningSeconds === 'number' &&
+    Number.isFinite(extra.observedListeningSeconds)
+      ? extra.observedListeningSeconds
+      : playbackManager.getObservedListeningSeconds();
+  const listenedDurationSeconds = Number(Math.max(0, rawObserved).toFixed(3));
+  const effectiveDuration = Math.max(
+    0,
+    Math.round(
+      extra.duration || track?.durationSeconds || track?.duration || 0,
+    ),
+  );
+  const completionRatio =
+    effectiveDuration > 0
+      ? Number(
+          Math.min(2, listenedDurationSeconds / effectiveDuration).toFixed(4),
+        )
+      : undefined;
+
+  if (sessionEventReporter && activeSessionGetter?.()) {
+    void sessionEventReporter({
+      eventType,
+      track,
+      recordingId: track?.researchRecordingId || track?.externalId || null,
+      playbackOccurrenceId: occurrenceId,
+      playbackInstanceId,
+      playbackPositionSeconds: Math.max(0, Math.round(position || 0)),
+      listenedDurationSeconds,
+      durationSeconds: effectiveDuration || undefined,
+      completionRatio,
+      isExplicitReplay: Boolean(extra.isExplicitReplay),
+    });
+  }
+
   if (
     !user ||
     !track ||
     !isRealPlayableTrack(track) ||
     !playbackInstanceId ||
-    !['audio', 'video'].includes(playbackEngine)
+    !['audio', 'video'].includes(playbackEngine) ||
+    !['play', 'pause', 'resume', 'skip', 'complete'].includes(eventType)
   ) {
     return;
   }
@@ -97,10 +184,6 @@ async function emitListeningEvent(
     const dbTrackId = await resolveDbTrackId(track);
     if (!dbTrackId) return;
     const sessionId = activeSessionGetter?.() || undefined;
-    const listenedDurationSeconds = Math.max(
-      0,
-      Math.round(playbackManager.getObservedListeningSeconds()),
-    );
     await musicService.recordListeningEvent({
       trackId: dbTrackId,
       ...(sessionId ? { sessionId } : {}),
@@ -153,7 +236,7 @@ function syncMediaSessionForTrack(track, get) {
   });
 }
 
-const initialQueue = tracks.map(withQueueId);
+const initialQueue = tracks.map((t) => withQueueId(t, 'fixture'));
 const initial = {
   currentTrack: initialQueue[0],
   status: 'paused',
@@ -163,6 +246,8 @@ const initial = {
   muted: false,
   queue: initialQueue,
   originalQueue: initialQueue,
+  manualQueue: initialQueue.slice(1),
+  recommendationQueue: [],
   queueHistory: [],
   queueIndex: 0,
   queueSource: { type: 'fixture', label: 'Illustrative session' },
@@ -176,6 +261,7 @@ const initial = {
   nowPlayingOpen: false,
   queueOpen: false,
   playbackInstanceId: null,
+  playbackOccurrenceId: null,
   hasStartedCurrentInstance: false,
   completedInstanceId: null,
   consecutiveFailures: 0,
@@ -191,11 +277,13 @@ export const usePlayerStore = create((set, get) => ({
     playbackManager.resetListeningDuration();
     playbackManager.updateMediaSession(null);
     playbackManager.setMediaSessionPlaybackState('none');
-    const freshQueue = tracks.map(withQueueId);
+    const freshQueue = tracks.map((t) => withQueueId(t, 'fixture'));
     set({
       ...initial,
       queue: freshQueue,
       originalQueue: freshQueue,
+      manualQueue: freshQueue.slice(1),
+      recommendationQueue: [],
       currentTrack: freshQueue[0],
       duration: freshQueue[0].duration,
     });
@@ -354,12 +442,20 @@ export const usePlayerStore = create((set, get) => ({
         state.position,
         state.playbackInstanceId,
         state.activeEngine,
+        {
+          playbackOccurrenceId: state.playbackOccurrenceId,
+          duration: state.duration,
+        },
       );
     }
 
     const prevHistory = state.currentTrack
       ? [state.currentTrack, ...state.queueHistory].slice(0, 25)
       : state.queueHistory;
+    const { manualQueue, recommendationQueue } = partitionUpcoming(
+      state.queue,
+      index,
+    );
 
     const real = isRealPlayableTrack(track);
     if (!real) {
@@ -368,6 +464,8 @@ export const usePlayerStore = create((set, get) => ({
       set({
         currentTrack: track,
         queueIndex: index,
+        manualQueue,
+        recommendationQueue,
         queueHistory:
           state.currentTrack && index !== state.queueIndex
             ? prevHistory
@@ -381,6 +479,7 @@ export const usePlayerStore = create((set, get) => ({
         complianceNotice: '',
         modeSwitchNotice: '',
         playbackInstanceId: null,
+        playbackOccurrenceId: null,
         hasStartedCurrentInstance: false,
         completedInstanceId: null,
       });
@@ -393,6 +492,8 @@ export const usePlayerStore = create((set, get) => ({
       set({
         currentTrack: track,
         queueIndex: index,
+        manualQueue,
+        recommendationQueue,
         queueHistory: prevHistory,
         position: 0,
         duration: track.duration || 0,
@@ -407,6 +508,7 @@ export const usePlayerStore = create((set, get) => ({
         nowPlayingOpen: true,
         consecutiveFailures: nextFailures,
         playbackInstanceId: null,
+        playbackOccurrenceId: null,
         hasStartedCurrentInstance: false,
       });
       return;
@@ -418,10 +520,13 @@ export const usePlayerStore = create((set, get) => ({
         : defaultPlaybackModeFor(track);
     const nextEngine = engineFor(track, mode);
     const instanceId = nextPlaybackInstanceId();
+    const occurrenceId = nextPlaybackOccurrenceId(track);
 
     set({
       currentTrack: track,
       queueIndex: index,
+      manualQueue,
+      recommendationQueue,
       queueHistory:
         state.currentTrack && index !== state.queueIndex
           ? prevHistory
@@ -441,6 +546,7 @@ export const usePlayerStore = create((set, get) => ({
           ? 'standard'
           : state.presentationMode,
       playbackInstanceId: instanceId,
+      playbackOccurrenceId: occurrenceId,
       hasStartedCurrentInstance: false,
       completedInstanceId: null,
     });
@@ -449,11 +555,32 @@ export const usePlayerStore = create((set, get) => ({
     playbackManager.setMuted(state.muted);
     playbackManager.loadTrack(track, { mode, autoplay });
     syncMediaSessionForTrack(track, get);
+    if (recommendationQueue.length <= 3 && sessionQueueRefiller) {
+      sessionQueueRefiller();
+    }
   },
 
   loadQueue: (rawQueue, index = 0, options = {}) => {
-    const { autoplay = false, source, preferredMode } = options;
-    const normalized = (rawQueue || []).map(withQueueId).filter(Boolean);
+    const {
+      autoplay = false,
+      source,
+      preferredMode,
+      recommendationTracks,
+    } = options;
+    const normalized = (rawQueue || [])
+      .map((t) => withQueueId(t))
+      .filter(Boolean);
+    const recItems = Array.isArray(recommendationTracks)
+      ? recommendationTracks
+          .map((t) =>
+            withQueueId(
+              { ...t, queueOrigin: 'recommendation' },
+              'recommendation',
+            ),
+          )
+          .filter(Boolean)
+      : [];
+
     if (!normalized.length) {
       playbackManager.clearActiveEngine();
       playbackManager.resetListeningDuration();
@@ -462,6 +589,8 @@ export const usePlayerStore = create((set, get) => ({
       return set({
         queue: [],
         originalQueue: [],
+        manualQueue: [],
+        recommendationQueue: [],
         queueIndex: -1,
         currentTrack: null,
         duration: 0,
@@ -471,20 +600,38 @@ export const usePlayerStore = create((set, get) => ({
         activeEngine: null,
         playerError: null,
         playbackInstanceId: null,
+        playbackOccurrenceId: null,
         hasStartedCurrentInstance: false,
       });
     }
     if (!normalized[index]) return;
     const active = normalized[index];
+    const prefix = normalized.slice(0, index);
+    const baseUpcoming = normalized.slice(index + 1);
+    const manualQueue = baseUpcoming.filter(
+      (t) => t.queueOrigin !== 'recommendation',
+    );
+    const recommendationQueue = [
+      ...baseUpcoming.filter((t) => t.queueOrigin === 'recommendation'),
+      ...recItems,
+    ];
+    const { nextQueue, nextIndex } = composeQueue(
+      prefix,
+      active,
+      manualQueue,
+      recommendationQueue,
+    );
     const real = isRealPlayableTrack(active);
 
     if (!real) {
       playbackManager.clearActiveEngine();
       playbackManager.resetListeningDuration();
       set({
-        queue: normalized,
-        originalQueue: normalized,
-        queueIndex: index,
+        queue: nextQueue,
+        originalQueue: nextQueue,
+        manualQueue,
+        recommendationQueue,
+        queueIndex: nextIndex,
         currentTrack: active,
         position: 0,
         duration: active.duration || 0,
@@ -500,6 +647,7 @@ export const usePlayerStore = create((set, get) => ({
           label: 'Illustrative session',
         },
         playbackInstanceId: null,
+        playbackOccurrenceId: null,
         hasStartedCurrentInstance: false,
         completedInstanceId: null,
         consecutiveFailures: 0,
@@ -513,11 +661,14 @@ export const usePlayerStore = create((set, get) => ({
         : defaultPlaybackModeFor(active);
     const nextEngine = engineFor(active, mode);
     const instanceId = nextPlaybackInstanceId();
+    const occurrenceId = nextPlaybackOccurrenceId(active);
 
     set({
-      queue: normalized,
-      originalQueue: normalized,
-      queueIndex: index,
+      queue: nextQueue,
+      originalQueue: nextQueue,
+      manualQueue,
+      recommendationQueue,
+      queueIndex: nextIndex,
       currentTrack: active,
       position: 0,
       duration: active.duration || 0,
@@ -539,6 +690,7 @@ export const usePlayerStore = create((set, get) => ({
           ? 'standard'
           : get().presentationMode,
       playbackInstanceId: instanceId,
+      playbackOccurrenceId: occurrenceId,
       hasStartedCurrentInstance: false,
       completedInstanceId: null,
       consecutiveFailures: 0,
@@ -548,6 +700,122 @@ export const usePlayerStore = create((set, get) => ({
     playbackManager.setMuted(get().muted);
     playbackManager.loadTrack(active, { mode, autoplay });
     syncMediaSessionForTrack(active, get);
+  },
+
+  setRecommendationQueue: (rawTracks = [], meta = {}) => {
+    const state = get();
+    const currentId =
+      state.currentTrack?.researchRecordingId || state.currentTrack?.id;
+    const seen = new Set(
+      [
+        currentId,
+        ...state.manualQueue.map((t) => t.researchRecordingId || t.id),
+      ].filter(Boolean),
+    );
+    const nextRecs = [];
+    for (const raw of rawTracks) {
+      const normalized = withQueueId(
+        { ...raw, queueOrigin: 'recommendation' },
+        'recommendation',
+      );
+      if (!normalized) continue;
+      const key = normalized.researchRecordingId || normalized.id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      nextRecs.push(normalized);
+    }
+
+    if (!state.queue.length || state.queueIndex < 0 || !state.currentTrack) {
+      if (!nextRecs.length) return;
+      get().loadQueue(nextRecs, 0, {
+        autoplay: false,
+        source: meta.source || {
+          type: 'recommendation',
+          label: meta.label || 'Algorithm Queue',
+        },
+      });
+      return;
+    }
+
+    const prefix = state.queue.slice(0, state.queueIndex);
+    const { nextQueue, nextIndex } = composeQueue(
+      prefix,
+      state.currentTrack,
+      state.manualQueue,
+      nextRecs,
+    );
+    set({
+      queue: nextQueue,
+      originalQueue: nextQueue,
+      queueIndex: nextIndex,
+      recommendationQueue: nextRecs,
+      queueSource: meta.source || {
+        type: 'recommendation',
+        label: meta.label || state.queueSource?.label || 'Algorithm Queue',
+      },
+    });
+  },
+
+  appendRecommendationQueue: (rawTracks = []) => {
+    const state = get();
+    const currentId =
+      state.currentTrack?.researchRecordingId || state.currentTrack?.id;
+    const seen = new Set(
+      [
+        currentId,
+        ...state.manualQueue.map((t) => t.researchRecordingId || t.id),
+        ...state.recommendationQueue.map((t) => t.researchRecordingId || t.id),
+      ].filter(Boolean),
+    );
+    const additions = [];
+    for (const raw of rawTracks) {
+      const normalized = withQueueId(
+        { ...raw, queueOrigin: 'recommendation' },
+        'recommendation',
+      );
+      if (!normalized) continue;
+      const key = normalized.researchRecordingId || normalized.id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      additions.push(normalized);
+    }
+    if (!additions.length) return;
+    const nextRecs = [...state.recommendationQueue, ...additions];
+    const prefix =
+      state.queueIndex >= 0 ? state.queue.slice(0, state.queueIndex) : [];
+    const { nextQueue, nextIndex } = composeQueue(
+      prefix,
+      state.currentTrack,
+      state.manualQueue,
+      nextRecs,
+    );
+    set({
+      queue: nextQueue,
+      originalQueue: nextQueue,
+      queueIndex: nextIndex,
+      recommendationQueue: nextRecs,
+    });
+  },
+
+  clearRecommendationQueue: () => {
+    const state = get();
+    if (!state.queue.length || state.queueIndex < 0) {
+      set({ recommendationQueue: [] });
+      return;
+    }
+    const prefix = state.queue.slice(0, state.queueIndex);
+    const { nextQueue, nextIndex } = composeQueue(
+      prefix,
+      state.currentTrack,
+      state.manualQueue,
+      [],
+    );
+    set({
+      queue: nextQueue,
+      originalQueue: nextQueue,
+      queueIndex: nextIndex,
+      recommendationQueue: [],
+    });
   },
 
   playNow: (rawTrack, options = {}) => {
@@ -592,7 +860,7 @@ export const usePlayerStore = create((set, get) => ({
   },
 
   playNext: (rawTrack) => {
-    const item = withQueueId(rawTrack);
+    const item = withQueueId(rawTrack, 'manual');
     if (!item) return;
     const state = get();
     if (!state.queue.length || state.queueIndex < 0) {
@@ -602,20 +870,24 @@ export const usePlayerStore = create((set, get) => ({
       });
       return;
     }
-    const insertAt = state.queueIndex + 1;
-    const nextQueue = [
-      ...state.queue.slice(0, insertAt),
-      item,
-      ...state.queue.slice(insertAt),
-    ];
+    const prefix = state.queue.slice(0, state.queueIndex);
+    const nextManual = [item, ...state.manualQueue];
+    const { nextQueue, nextIndex } = composeQueue(
+      prefix,
+      state.currentTrack,
+      nextManual,
+      state.recommendationQueue,
+    );
     set({
       queue: nextQueue,
       originalQueue: [...state.originalQueue, item],
+      manualQueue: nextManual,
+      queueIndex: nextIndex,
     });
   },
 
   addToQueue: (rawTrack) => {
-    const item = withQueueId(rawTrack);
+    const item = withQueueId(rawTrack, 'manual');
     if (!item) return;
     const state = get();
     if (!state.queue.length || state.queueIndex < 0) {
@@ -625,9 +897,19 @@ export const usePlayerStore = create((set, get) => ({
       });
       return;
     }
+    const prefix = state.queue.slice(0, state.queueIndex);
+    const nextManual = [...state.manualQueue, item];
+    const { nextQueue, nextIndex } = composeQueue(
+      prefix,
+      state.currentTrack,
+      nextManual,
+      state.recommendationQueue,
+    );
     set({
-      queue: [...state.queue, item],
+      queue: nextQueue,
       originalQueue: [...state.originalQueue, item],
+      manualQueue: nextManual,
+      queueIndex: nextIndex,
     });
   },
 
@@ -638,6 +920,7 @@ export const usePlayerStore = create((set, get) => ({
     );
     if (removeIdx === -1) return;
 
+    const removedItem = state.queue[removeIdx];
     const nextQueue = state.queue.filter((_, i) => i !== removeIdx);
     const nextOriginal = state.originalQueue.filter(
       (item) => item.queueItemId !== queueItemId,
@@ -649,6 +932,8 @@ export const usePlayerStore = create((set, get) => ({
       set({
         queue: [],
         originalQueue: [],
+        manualQueue: [],
+        recommendationQueue: [],
         queueIndex: -1,
         currentTrack: null,
         status: 'paused',
@@ -660,10 +945,13 @@ export const usePlayerStore = create((set, get) => ({
     }
 
     if (removeIdx < state.queueIndex) {
+      const nextIdx = state.queueIndex - 1;
+      const split = partitionUpcoming(nextQueue, nextIdx);
       set({
         queue: nextQueue,
         originalQueue: nextOriginal,
-        queueIndex: state.queueIndex - 1,
+        queueIndex: nextIdx,
+        ...split,
       });
       return;
     }
@@ -678,7 +966,15 @@ export const usePlayerStore = create((set, get) => ({
       return;
     }
 
-    set({ queue: nextQueue, originalQueue: nextOriginal });
+    const split = partitionUpcoming(nextQueue, state.queueIndex);
+    set({ queue: nextQueue, originalQueue: nextOriginal, ...split });
+    if (
+      removedItem?.queueOrigin === 'recommendation' &&
+      split.recommendationQueue.length <= 3 &&
+      sessionQueueRefiller
+    ) {
+      sessionQueueRefiller();
+    }
   },
 
   reorderQueue: (fromIndex, toIndex) => {
@@ -699,7 +995,8 @@ export const usePlayerStore = create((set, get) => ({
     const nextIndex = currentId
       ? nextQueue.findIndex((item) => item.queueItemId === currentId)
       : state.queueIndex;
-    set({ queue: nextQueue, queueIndex: nextIndex });
+    const split = partitionUpcoming(nextQueue, nextIndex);
+    set({ queue: nextQueue, queueIndex: nextIndex, ...split });
   },
 
   clearUpcoming: () => {
@@ -709,6 +1006,8 @@ export const usePlayerStore = create((set, get) => ({
     set({
       queue: kept,
       originalQueue: kept,
+      manualQueue: [],
+      recommendationQueue: [],
     });
   },
 
@@ -920,6 +1219,10 @@ export const usePlayerStore = create((set, get) => ({
           position,
           state.playbackInstanceId,
           state.activeEngine,
+          {
+            playbackOccurrenceId: state.playbackOccurrenceId,
+            duration,
+          },
         );
       }
       return;
@@ -938,6 +1241,10 @@ export const usePlayerStore = create((set, get) => ({
           position,
           state.playbackInstanceId,
           state.activeEngine,
+          {
+            playbackOccurrenceId: state.playbackOccurrenceId,
+            duration,
+          },
         );
       }
       return;
@@ -972,6 +1279,9 @@ export const usePlayerStore = create((set, get) => ({
   handleTrackEnded: () => {
     const state = get();
     if (!state.currentTrack) return;
+    const observedListeningSeconds = Number(
+      Math.max(0, playbackManager.getObservedListeningSeconds()).toFixed(3),
+    );
     if (
       isRealPlayableTrack(state.currentTrack) &&
       state.hasStartedCurrentInstance
@@ -982,6 +1292,11 @@ export const usePlayerStore = create((set, get) => ({
         state.duration,
         state.playbackInstanceId,
         state.activeEngine,
+        {
+          playbackOccurrenceId: state.playbackOccurrenceId,
+          duration: state.duration,
+          observedListeningSeconds,
+        },
       );
     }
 
@@ -990,10 +1305,14 @@ export const usePlayerStore = create((set, get) => ({
       const instanceId = isRealPlayableTrack(state.currentTrack)
         ? nextPlaybackInstanceId()
         : null;
+      const occurrenceId = isRealPlayableTrack(state.currentTrack)
+        ? nextPlaybackOccurrenceId(state.currentTrack)
+        : null;
       set({
         position: 0,
         status: isRealPlayableTrack(state.currentTrack) ? 'loading' : 'playing',
         playbackInstanceId: instanceId,
+        playbackOccurrenceId: occurrenceId,
         hasStartedCurrentInstance: false,
         completedInstanceId: null,
       });
@@ -1019,6 +1338,19 @@ export const usePlayerStore = create((set, get) => ({
     const state = get();
     if (sourceEngine && sourceEngine !== state.activeEngine) return;
     const failures = state.consecutiveFailures + 1;
+    if (state.currentTrack && isRealPlayableTrack(state.currentTrack)) {
+      void emitListeningEvent(
+        'fail',
+        state.currentTrack,
+        state.position,
+        state.playbackInstanceId,
+        state.activeEngine,
+        {
+          playbackOccurrenceId: state.playbackOccurrenceId,
+          duration: state.duration,
+        },
+      );
+    }
     set({
       status: 'error',
       playerError: errorInfo,

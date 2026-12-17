@@ -1,5 +1,13 @@
 # Architecture
 
+## Phase 8 Live Recommendation Serving & Intelligent Queue (`research/src/serving/`, `server/src/services/`, `client/src/store/`)
+
+Phase 8 connects the offline Phase 6/7 `VibeModeEngine` cleanly to the live MERN application without altering YouTube visibility compliance or audio-first playback continuity:
+
+- **Internal Python Microservice (`research/src/serving/`):** Single-worker FastAPI + Uvicorn service bound to `127.0.0.1:8001`, protected by `X-VYBE-Internal-Token` (`hmac.compare_digest`), payload-size caps (`413`), and preloaded lifespan `VibeModeEngine` (`3215.85 ms` cold start, `247.20 MB` peak RSS). See [RECOMMENDATION_SERVICE.md](RECOMMENDATION_SERVICE.md).
+- **Authoritative Node Orchestration (`server/src/services/`):** MongoDB (`VibeSession`, `Track`, `RecordingMapping`, `SessionEventReceipt`) remains the source of truth for ownership and state revisions (`stateRevision`). `sessionOrchestrator.service.js`, `recordingIdentity.service.js`, and `playbackEligibility.service.js` distinguish verified `research-audio` (`2,797` playable CC works) from `5` `Sampling Plus` restricted tracks (`403 PLAYBACK_RESTRICTED`) and unmapped YouTube/fixture tracks (`supported: false`), enforce HTTP `Range`/`206` streaming (`Cross-Origin-Resource-Policy: cross-origin`), and apply Phase 7's `once_per_playback_occurrence` progression rule strictly on qualifying playback completions. See [NODE_PYTHON_INTEGRATION.md](NODE_PYTHON_INTEGRATION.md) and [SESSION_ORCHESTRATION.md](SESSION_ORCHESTRATION.md).
+- **Frontend Intelligent Queue & Race Safety (`client/src/`):** `playerStore` cleanly separates `manualQueue` from `recommendationQueue` (playing manual items first and preserving them across Stay <-> Deeper mode switches) with stable `playbackOccurrenceId` tracking and low-water refill (`<= 3`). `sessionStore` connects **Stay in the Vibe** and **Go Deeper** (with Acoustic Immersion default + `Calmer` / `Energetic` / `Uplifting` / `Reflective` directions) via `recommendationApi.js` using `AbortController` race cancellation and graceful 503 degradation. See [INTELLIGENT_QUEUE.md](INTELLIGENT_QUEUE.md) and [PLAYBACK_EVENT_LIFECYCLE.md](PLAYBACK_EVENT_LIFECYCLE.md).
+
 ## Phase 7 Stay in the Vibe & Go Deeper sequence intelligence (`research/src/recommendation/{context,progression,sequencing,modes}/`)
 
 Phase 7 transforms VYBE's offline pairwise recommendation scorer into a stateful, sequence-aware research engine (`mode_algorithm_version: 0.7.0`) still strictly decoupled from MERN and YouTube playback:

@@ -6,7 +6,8 @@ import { useUiStore } from '../../store/uiStore.js';
 import { useAuthStore } from '../../store/auth.store.js';
 import { useNavigate } from 'react-router-dom';
 export function SessionHeader() {
-  const { name, saved, save, status, busy, persisted } = useSessionStore();
+  const { name, saved, save, status, busy, persisted, isSupportedSeed } =
+    useSessionStore();
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
   async function persist() {
@@ -23,7 +24,11 @@ export function SessionHeader() {
   return (
     <header className="session-header">
       <div>
-        <p className="caption">Illustrative session · Sample recommendations</p>
+        <p className="caption">
+          {isSupportedSeed
+            ? 'Live session · Algorithm-driven recommendations'
+            : 'Illustrative session · Sample recommendations'}
+        </p>
         <h1>{name}</h1>
         <EmotionalProgression />
       </div>

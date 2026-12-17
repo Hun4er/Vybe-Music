@@ -24,11 +24,12 @@ const createLimiter = (max) =>
 export function musicRoutes({
   config,
   musicService,
+  eligibilityService,
   searchLimit = 20,
   trackLimit = 60,
 }) {
   const router = Router();
-  const controller = musicController(musicService);
+  const controller = musicController(musicService, { eligibilityService });
 
   router.get(
     '/music/search',

@@ -2,6 +2,20 @@
 
 Base URL: http://localhost:5000/api/v1. REST JSON responses.
 
+## Phase 8 recommendation & session-orchestration endpoints
+
+- `GET /api/v1/recommendations/supported-tracks?q=&dataset=&playableOnly=true&page=1&limit=24` — Public (`120/min/IP`). Lists indexed playable Creative Commons `research-audio` tracks (`2,797` playable DEAM/FMA works; `Sampling Plus` excluded by default).
+- `GET /api/v1/recommendations/coverage` — Public (`120/min/IP`). Reports live Python recommendation service readiness, indexed corpus totals (`2,802` / `2,797` playable / `5` restricted), supported modes/directions, and algorithm/model versions.
+- `GET /api/v1/recommendations/audio/:recordingId` — Public (`480/min/IP`). Streams verified local Creative Commons `.mp3` audio with HTTP `Range` (`206 Partial Content`), strict ID/path containment, `403 PLAYBACK_RESTRICTED` on `Sampling Plus` works, and `Cross-Origin-Resource-Policy: cross-origin`.
+- `POST /api/v1/recommendations/preview` — Public (`120/min/IP`). Stateless Stay in the Vibe / Go Deeper preview query for guest listening sessions over verified `research-audio` seeds.
+- `POST /api/v1/vibe-sessions/start` — Authenticated (`Bearer`). Resolves seed identity/eligibility, initializes `VibeSession` + `VibeAnchor` (`stateRevision: 0`), and returns initial ranked `queueTracks` for supported seeds (or `supported: false` with `reason` and empty recommendations for unmapped YouTube/local tracks).
+- `GET /api/v1/vibe-sessions/:id` — Authenticated (`Bearer`, owner-only). Restores persisted session anchor, progression target, mode, and `stateRevision` for reload hydration.
+- `POST /api/v1/vibe-sessions/:id/recommendations` — Authenticated (`Bearer`, owner-only). Pure read-only recommendation refresh/refill query; never mutates `stateRevision` or `progressionStepCount`.
+- `POST /api/v1/vibe-sessions/:id/mode` — Authenticated (`Bearer`, owner-only). Optimistically versioned (`expectedStateRevision`, `409 STATE_REVISION_CONFLICT`) mode/direction switch (`stay` <-> `deeper`) returning updated session + refreshed recommendations.
+- `POST /api/v1/vibe-sessions/:id/reseed` — Authenticated (`Bearer`, owner-only). Explicitly reseeds session onto a new supported `research-audio` track (`explicit_reseed`).
+- `POST /api/v1/vibe-sessions/:id/events` — Authenticated (`Bearer`, owner-only). Durable idempotent (`SessionEventReceipt`) playback lifecycle ingestion (`play`, `pause`, `resume`, `skip`, `complete`, `fail`, `queue_recommendation`, `accept_recommendation`), advancing Go Deeper progression **at most once per `playbackOccurrenceId`** strictly upon qualifying playback completion.
+- `POST /api/v1/music/tracks/resolve` — Extended in Phase 8 to also resolve `sourceProvider: 'research-audio'` so recommended tracks can be saved to Library or added to Playlists.
+
 ## Phase 3 endpoints
 
 - `GET /api/v1/music/search?q=...&pageToken=...&maxResults=...` — Public (rate-limited `20/min/IP`). Normalizes query (`1–120` chars), deduplicates/caches results, enriches via batched `videos.list`, returns `{ items, nextPageToken, prevPageToken, totalResults, query, provider, cached }`. Returns `503 PROVIDER_NOT_CONFIGURED` if `YOUTUBE_API_KEY` is missing, `429 PROVIDER_QUOTA_EXCEEDED` on quota exhaustion.

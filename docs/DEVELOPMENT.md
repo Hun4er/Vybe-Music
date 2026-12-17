@@ -26,22 +26,28 @@ The shared development command uses concurrently with `-k` so stopping one proce
 
 ## Environment
 
-| Variable                         | Location | Behavior                                                                                        |
-| -------------------------------- | -------- | ----------------------------------------------------------------------------------------------- |
-| NODE_ENV                         | server   | development, test or production                                                                 |
-| PORT                             | server   | Integer 1–65535; default 5000                                                                   |
-| MONGODB_URI                      | server   | Empty in development means unavailable; required in production                                  |
-| CLIENT_URL                       | server   | Allowed browser origin; default http://localhost:5173                                           |
-| YOUTUBE_API_KEY                  | server   | Server-only YouTube Data API v3 key; missing key returns explicit 503 `PROVIDER_NOT_CONFIGURED` |
-| YOUTUBE_API_BASE_URL             | server   | Allowlisted `https://www.googleapis.com/youtube/v3`                                             |
-| YOUTUBE_SEARCH_CACHE_TTL_SECONDS | server   | Integer 30–3600; default 600                                                                    |
-| YOUTUBE_REQUEST_TIMEOUT_MS       | server   | Integer 1000–30000; default 10000                                                               |
-| YOUTUBE_SEARCH_MAX_RESULTS       | server   | Integer 1–20; default 20                                                                        |
-| JWT_ACCESS_SECRET                | server   | At least 64 hexadecimal characters; generate with scripts/configure-auth.js                     |
-| JWT_ISSUER / JWT_AUDIENCE        | server   | Defaults vybe-api / vybe-client; explicitly verified                                            |
-| ACCESS_TOKEN_TTL                 | server   | 5m, 10m or 15m; default 15m                                                                     |
-| REFRESH_TOKEN_TTL_DAYS           | server   | Absolute family lifetime, 1–7 days; default 7                                                   |
-| VITE_API_BASE_URL                | client   | Public API URL, not a secret                                                                    |
+| Variable                             | Location | Behavior                                                                                        |
+| ------------------------------------ | -------- | ----------------------------------------------------------------------------------------------- |
+| NODE_ENV                             | server   | development, test or production                                                                 |
+| PORT                                 | server   | Integer 1–65535; default 5000                                                                   |
+| MONGODB_URI                          | server   | Empty in development means unavailable; required in production                                  |
+| CLIENT_URL                           | server   | Allowed browser origin; default http://localhost:5173                                           |
+| YOUTUBE_API_KEY                      | server   | Server-only YouTube Data API v3 key; missing key returns explicit 503 `PROVIDER_NOT_CONFIGURED` |
+| YOUTUBE_API_BASE_URL                 | server   | Allowlisted `https://www.googleapis.com/youtube/v3`                                             |
+| YOUTUBE_SEARCH_CACHE_TTL_SECONDS     | server   | Integer 30–3600; default 600                                                                    |
+| YOUTUBE_REQUEST_TIMEOUT_MS           | server   | Integer 1000–30000; default 10000                                                               |
+| YOUTUBE_SEARCH_MAX_RESULTS           | server   | Integer 1–20; default 20                                                                        |
+| JWT_ACCESS_SECRET                    | server   | At least 64 hexadecimal characters; generate with scripts/configure-auth.js                     |
+| `JWT_ISSUER / JWT_AUDIENCE`          | server   | Defaults vybe-api / vybe-client; explicitly verified                                            |
+| `ACCESS_TOKEN_TTL`                   | server   | 5m, 10m or 15m; default 15m                                                                     |
+| `REFRESH_TOKEN_TTL_DAYS`             | server   | Absolute family lifetime, 1–7 days; default 7                                                   |
+| `RECOMMENDATION_SERVICE_URL`         | server   | Internal Python FastAPI URL (default `http://127.0.0.1:8001`)                                   |
+| `RECOMMENDATION_INTERNAL_TOKEN`      | server   | Shared secret header for `X-VYBE-Internal-Token` (`32+` chars required in production)           |
+| `RECOMMENDATION_CONNECT_TIMEOUT_MS`  | server   | Connect/health deadline (`200–10000` ms; default `1000`)                                        |
+| `RECOMMENDATION_QUERY_TIMEOUT_MS`    | server   | Single-step query / mutation timeout (`500–30000` ms; default `3000`)                           |
+| `RECOMMENDATION_SEQUENCE_TIMEOUT_MS` | server   | Sequence lookahead timeout (`500–30000` ms; default `5000`)                                     |
+| `RECOMMENDATION_RESEARCH_ROOT`       | server   | Optional override pointing to `research/` for audio & catalog verification                      |
+| `VITE_API_BASE_URL`                  | client   | Public API URL, not a secret                                                                    |
 
 Use http://localhost:5173 consistently for the browser and http://localhost:5000 for the API. Development Vite binds localhost; changing to 127.0.0.1 would also require matching CLIENT_URL and cookie-site changes. The API uses credentialed CORS and HTTP-only cookies and does not trust proxy headers.
 
@@ -55,7 +61,14 @@ npm run format:check
 npx playwright install chromium
 npm run test:visual
 npm run test:e2e
+npm run test:phase3
+npm run test:phase8
 ```
+
+To run the full live recommendation experience locally in development:
+
+1. Terminal 1: `npm.cmd run dev:rec` (starts `research/.venv/Scripts/python.exe -m src.serving` on `127.0.0.1:8001`)
+2. Terminal 2: `npm.cmd run dev` (starts Express API `localhost:5000` and Vite client `localhost:5173`)
 
 Playwright captures Home/Session at 1440×900, 1280×800, 768×1024, 390×844 and 360×800. Screenshots are in docs/design/screenshots. It checks image loads, console errors, horizontal overflow, mobile navigation and session interactions. These checks supplement visual inspection, not replace it.
 

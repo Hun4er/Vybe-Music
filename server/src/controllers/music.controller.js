@@ -1,7 +1,7 @@
 import { resolveProviderTrack } from '../services/track.service.js';
 import { recordPlayerEvent } from '../services/listeningEvent.service.js';
 
-export function musicController(musicService) {
+export function musicController(musicService, { eligibilityService } = {}) {
   return {
     async search(req, res) {
       const { q, pageToken, maxResults } = req.validated.query;
@@ -26,6 +26,7 @@ export function musicController(musicService) {
       const track = await resolveProviderTrack(
         musicService,
         req.validated.body,
+        { eligibilityService },
       );
       res.status(200).json({ success: true, data: track });
     },

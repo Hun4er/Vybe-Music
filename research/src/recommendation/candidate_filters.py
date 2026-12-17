@@ -14,6 +14,7 @@ def filter_eligible_candidates(
     recently_played_ids: list[str] | None = None,
     allowed_splits: list[str] | None = None,
     dataset_filter: list[str] | None = None,
+    allowed_recording_ids: list[str] | None = None,
     exclude_same_recording_group: bool = True,
 ) -> tuple[list[int], int]:
     """
@@ -26,6 +27,7 @@ def filter_eligible_candidates(
     blocked_ids = set(excluded_recording_ids or []) | set(recently_played_ids or []) | {seed_id}
     split_set = set(allowed_splits) if allowed_splits else None
     ds_set = set(dataset_filter) if dataset_filter else None
+    allowed_set = set(allowed_recording_ids) if allowed_recording_ids is not None else None
 
     pool = candidate_indices if candidate_indices is not None else list(range(len(repo.track_ids)))
     eligible: list[int] = []
@@ -33,6 +35,9 @@ def filter_eligible_candidates(
 
     for idx in pool:
         tid = repo.track_ids[idx]
+        if allowed_set is not None and tid not in allowed_set:
+            excluded += 1
+            continue
         if tid in blocked_ids:
             excluded += 1
             continue

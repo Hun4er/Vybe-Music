@@ -38,6 +38,73 @@ export function QueuePanel({ compact = false }) {
   const upcoming = queue
     .map((track, index) => ({ track, index }))
     .filter((entry) => entry.index > queueIndex);
+  const manualUpcoming = upcoming.filter(
+    (entry) => entry.track.queueOrigin !== 'recommendation',
+  );
+  const recUpcoming = upcoming.filter(
+    (entry) => entry.track.queueOrigin === 'recommendation',
+  );
+
+  const renderQueueRow = ({ track, index }, pos, groupLen) => (
+    <li key={track.queueItemId} className="queue-item">
+      <button
+        type="button"
+        className="queue-item-play"
+        aria-label={`Play ${track.title} from queue`}
+        onClick={() => selectTrack(index, { autoplay: true })}
+      >
+        <img src={track.artwork} alt="" />
+        <div className="queue-meta">
+          <strong>{track.title}</strong>
+          <span>
+            {getTrackCreator(track)} ·{' '}
+            {track.queueOrigin === 'recommendation'
+              ? track.recommendationMeta?.mode === 'deeper'
+                ? 'Go Deeper'
+                : 'Stay in Vibe'
+              : hasAuthorizedAudio(track)
+                ? 'Audio'
+                : isYouTubeTrack(track)
+                  ? 'YouTube'
+                  : 'Demo'}
+          </span>
+        </div>
+        <Play size={14} aria-hidden="true" />
+      </button>
+      <div className="queue-item-actions">
+        {!compact && (
+          <>
+            <button
+              type="button"
+              className="icon-button"
+              disabled={pos === 0}
+              aria-label={`Move ${track.title} up in queue`}
+              onClick={() => reorderQueue(index, index - 1)}
+            >
+              <ArrowUp size={15} />
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              disabled={pos >= groupLen - 1 && index >= queue.length - 1}
+              aria-label={`Move ${track.title} down in queue`}
+              onClick={() => reorderQueue(index, index + 1)}
+            >
+              <ArrowDown size={15} />
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={`Remove ${track.title} from queue`}
+          onClick={() => removeFromQueue(track.queueItemId)}
+        >
+          {compact ? <X size={15} /> : <Trash2 size={15} />}
+        </button>
+      </div>
+    </li>
+  );
 
   return (
     <section
@@ -103,78 +170,43 @@ export function QueuePanel({ compact = false }) {
       ) : (
         <EmptyState
           title="Queue is empty"
-          message="Search for a song on YouTube or start a Vibe Session to begin."
+          message="Search for a song or start a Vibe Session with a supported track to begin."
         />
       )}
 
-      <div className="queue-section">
-        <h3>Next up</h3>
-        {upcoming.length > 0 ? (
+      {manualUpcoming.length > 0 && (
+        <div className="queue-section">
+          <h3>
+            {recUpcoming.length > 0 ? 'Next in queue (Manual)' : 'Next up'}
+          </h3>
           <ol className="queue-list">
-            {upcoming.map(({ track, index }, pos) => (
-              <li key={track.queueItemId} className="queue-item">
-                <button
-                  type="button"
-                  className="queue-item-play"
-                  aria-label={`Play ${track.title} from queue`}
-                  onClick={() => selectTrack(index, { autoplay: true })}
-                >
-                  <img src={track.artwork} alt="" />
-                  <div className="queue-meta">
-                    <strong>{track.title}</strong>
-                    <span>
-                      {getTrackCreator(track)} ·{' '}
-                      {hasAuthorizedAudio(track)
-                        ? 'Audio'
-                        : isYouTubeTrack(track)
-                          ? 'YouTube'
-                          : 'Demo'}
-                    </span>
-                  </div>
-                  <Play size={14} aria-hidden="true" />
-                </button>
-                <div className="queue-item-actions">
-                  {!compact && (
-                    <>
-                      <button
-                        type="button"
-                        className="icon-button"
-                        disabled={pos === 0}
-                        aria-label={`Move ${track.title} up in queue`}
-                        onClick={() => reorderQueue(index, index - 1)}
-                      >
-                        <ArrowUp size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-button"
-                        disabled={index >= queue.length - 1}
-                        aria-label={`Move ${track.title} down in queue`}
-                        onClick={() => reorderQueue(index, index + 1)}
-                      >
-                        <ArrowDown size={15} />
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label={`Remove ${track.title} from queue`}
-                    onClick={() => removeFromQueue(track.queueItemId)}
-                  >
-                    {compact ? <X size={15} /> : <Trash2 size={15} />}
-                  </button>
-                </div>
-              </li>
-            ))}
+            {manualUpcoming.map((entry, pos) =>
+              renderQueueRow(entry, pos, manualUpcoming.length),
+            )}
           </ol>
-        ) : (
+        </div>
+      )}
+
+      {recUpcoming.length > 0 && (
+        <div className="queue-section">
+          <h3>Recommended next</h3>
+          <ol className="queue-list">
+            {recUpcoming.map((entry, pos) =>
+              renderQueueRow(entry, pos, recUpcoming.length),
+            )}
+          </ol>
+        </div>
+      )}
+
+      {upcoming.length === 0 && (
+        <div className="queue-section">
+          <h3>Next up</h3>
           <p className="caption">
-            No upcoming tracks queued. Use “Add to queue” or “Play next” from
-            Search or your Library.
+            No upcoming tracks queued. Use “Add to queue”, “Play next”, or
+            choose Stay in the Vibe / Go Deeper in a supported session.
           </p>
-        )}
-      </div>
+        </div>
+      )}
 
       {!compact && queueHistory.length > 0 && (
         <div className="queue-section">

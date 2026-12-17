@@ -1,7 +1,9 @@
+import { resolveRecommendationAudioUrl } from '../services/recommendationApi.js';
+
 /**
  * Normalizes a Phase 1/2 fixture track, a MongoDB Track document,
- * an authorized local-audio track, or a YouTube provider search item
- * into one provider-independent frontend track shape.
+ * an authorized local-audio track, a verified research-audio track,
+ * or a YouTube provider search item into one provider-independent frontend track shape.
  */
 export function normalizeClientTrack(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -11,15 +13,19 @@ export function normalizeClientTrack(raw) {
 
   const sourceProvider =
     source.sourceProvider ||
-    (source.audioSource?.provider === 'local-audio'
-      ? 'local-audio'
-      : 'fixture');
+    (source.audioSource?.provider === 'research-audio'
+      ? 'research-audio'
+      : source.audioSource?.provider === 'local-audio'
+        ? 'local-audio'
+        : 'fixture');
   const isYouTube = sourceProvider === 'youtube';
   const isLocalAudio = sourceProvider === 'local-audio';
+  const isResearchAudio = sourceProvider === 'research-audio';
 
   const externalId =
     source.externalId ||
-    (isYouTube || isLocalAudio ? source.id : null) ||
+    source.researchRecordingId ||
+    (isYouTube || isLocalAudio || isResearchAudio ? source.id : null) ||
     source.id ||
     null;
   const dbId = source._id ? String(source._id) : source.dbId || null;
@@ -42,15 +48,20 @@ export function normalizeClientTrack(raw) {
   const artworkUrl =
     source.artworkUrl || source.artwork || '/artwork/home-6.jpg';
 
+  const rawStreamUrl = source.audioSource?.streamUrl ?? null;
+  const resolvedStreamUrl = isResearchAudio
+    ? resolveRecommendationAudioUrl(rawStreamUrl)
+    : rawStreamUrl;
+
   const audioSource = source.audioSource
     ? {
         provider: source.audioSource.provider ?? null,
         externalId: source.audioSource.externalId ?? null,
-        streamUrl: source.audioSource.streamUrl ?? null,
+        streamUrl: resolvedStreamUrl,
         availabilityStatus:
           source.audioSource.availabilityStatus ||
-          (source.audioSource.streamUrl ? 'available' : 'unavailable'),
-        license: source.audioSource.license ?? null,
+          (resolvedStreamUrl ? 'available' : 'unavailable'),
+        license: source.audioSource.license ?? source.licenseName ?? null,
       }
     : {
         provider: null,
@@ -88,6 +99,22 @@ export function normalizeClientTrack(raw) {
     dbId,
     sourceProvider,
     externalId,
+    researchRecordingId:
+      source.researchRecordingId || (isResearchAudio ? externalId : null),
+    canonicalRecordingId:
+      source.canonicalRecordingId || (isResearchAudio ? externalId : null),
+    recordingGroupId: source.recordingGroupId ?? null,
+    researchDatasetId: source.researchDatasetId ?? null,
+    licenseName: source.licenseName || audioSource.license || null,
+    licenseInfo: source.licenseInfo || null,
+    genres: Array.isArray(source.genres) ? source.genres : [],
+    predictedValence: source.predictedValence ?? null,
+    predictedArousal: source.predictedArousal ?? null,
+    reliabilityTier: source.reliabilityTier ?? null,
+    boundaryStatus: source.boundaryStatus ?? null,
+    recommendationMeta:
+      source.recommendationMeta || raw.recommendationMeta || null,
+    queueOrigin: source.queueOrigin || raw.queueOrigin || null,
     title: source.title || 'Track unavailable',
     artists,
     artist:
@@ -107,19 +134,28 @@ export function normalizeClientTrack(raw) {
     regionRestricted: Boolean(source.regionRestricted),
     availabilityStatus:
       source.availabilityStatus ||
-      (isYouTube || isLocalAudio ? 'available' : 'unknown'),
+      (isYouTube || isLocalAudio || isResearchAudio ? 'available' : 'unknown'),
     metadataSource:
       source.metadataSource ||
       (isYouTube
         ? 'official-provider'
-        : isLocalAudio
-          ? 'authorized-local-audio'
-          : 'development-fixture'),
+        : isResearchAudio
+          ? 'verified-research-audio'
+          : isLocalAudio
+            ? 'authorized-local-audio'
+            : 'development-fixture'),
     audioSource,
     videoSource,
     verifiedRecordingMatch: Boolean(source.verifiedRecordingMatch),
-    reason: source.reason || null,
+    reason: source.reason || raw.recommendationMeta?.explanation || null,
   };
+}
+
+export function isSupportedRecommendationSeed(track) {
+  return Boolean(
+    track?.sourceProvider === 'research-audio' &&
+    (track?.researchRecordingId || track?.externalId || track?.id),
+  );
 }
 
 export function hasAuthorizedAudio(track) {

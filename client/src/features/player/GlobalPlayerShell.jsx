@@ -338,6 +338,16 @@ export function GlobalPlayerShell() {
                     {creator} ·{' '}
                     {isVideoMode ? 'YouTube Video' : 'Authorized Audio'}
                   </p>
+                  {!isVideoMode &&
+                    currentTrack.sourceProvider === 'research-audio' &&
+                    (currentTrack.licenseInfo?.attributionText ||
+                      currentTrack.licenseName) && (
+                      <p className="caption track-attribution-note">
+                        Attribution:{' '}
+                        {currentTrack.licenseInfo?.attributionText ||
+                          currentTrack.licenseName}
+                      </p>
+                    )}
                 </div>
                 <div className="gps-track-actions">
                   <Button
@@ -402,8 +412,13 @@ export function GlobalPlayerShell() {
                 </div>
                 <VibeModeSelector />
                 <p className="caption">
-                  Mode selection updates session context. Trained recommendation
-                  scoring arrives in future phases.
+                  {session.isSupportedSeed
+                    ? session.recommendationStatus === 'loading'
+                      ? 'Ranking next tracks from VYBE acoustic and emotion engine…'
+                      : session.mode === 'deeper'
+                        ? `Go Deeper (${(session.progressionDirection || 'acoustic_immersion').replace('_', ' ')}) · Step ${session.progressionStepCount}`
+                        : 'Stay in the Vibe · Preserving your session anchor'
+                    : 'Current track is not in VYBE’s 2,797-track recommendation index. Open Vibe Session to pick a supported seed.'}
                 </p>
               </div>
             )}

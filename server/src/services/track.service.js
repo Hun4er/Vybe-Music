@@ -17,7 +17,21 @@ export function isTrackMetadataStale(track, now = Date.now()) {
 export async function resolveProviderTrack(
   musicService,
   { sourceProvider = 'youtube', externalId },
+  { eligibilityService } = {},
 ) {
+  if (sourceProvider === 'research-audio') {
+    if (!eligibilityService) {
+      throw new ApiError(
+        503,
+        'RECOMMENDATION_ENGINE_UNAVAILABLE',
+        'Research track resolution unavailable',
+      );
+    }
+    const entry = await eligibilityService.getEntryById(externalId);
+    if (!entry) throw missing();
+    return eligibilityService.materializeResearchTrack(entry);
+  }
+
   if (sourceProvider === 'local-audio') {
     const local = authorizedAudioTracks.find(
       (item) => item.externalId === externalId,

@@ -142,21 +142,46 @@ class FeatureRepository:
         metadata_by_id: dict[str, dict[str, Any]] = {}
         all_canonical_ids: set[str] = set()
         if canon_path.exists():
-            cdf = pd.read_parquet(
-                canon_path,
-                columns=["research_track_id", "title", "artists", "genres", "language", "duration_seconds"],
-            )
+            import pyarrow.parquet as pq
+
+            avail_cols = set(pq.read_schema(canon_path).names)
+            want_cols = [
+                "research_track_id",
+                "title",
+                "artists",
+                "genres",
+                "language",
+                "duration_seconds",
+                "album",
+                "audio_path",
+                "license",
+                "source_url",
+            ]
+            read_cols = [c for c in want_cols if c in avail_cols]
+            cdf = pd.read_parquet(canon_path, columns=read_cols)
             all_canonical_ids = set(cdf["research_track_id"].astype(str))
             for rec in cdf.itertuples(index=False):
                 tid = str(rec.research_track_id)
-                artists = list(rec.artists) if rec.artists is not None else []
-                genres = list(rec.genres) if rec.genres is not None else []
+                artists_val = getattr(rec, "artists", None)
+                genres_val = getattr(rec, "genres", None)
+                artists = list(artists_val) if artists_val is not None else []
+                genres = list(genres_val) if genres_val is not None else []
+                lang_val = getattr(rec, "language", None)
+                dur_val = getattr(rec, "duration_seconds", None)
+                alb_val = getattr(rec, "album", None)
+                ap_val = getattr(rec, "audio_path", None)
+                lic_val = getattr(rec, "license", None)
+                url_val = getattr(rec, "source_url", None)
                 metadata_by_id[tid] = {
-                    "title": str(rec.title),
+                    "title": str(getattr(rec, "title", tid)),
                     "artists": [str(a) for a in artists],
+                    "album": str(alb_val) if alb_val is not None and pd.notna(alb_val) else None,
                     "genres": [str(g) for g in genres],
-                    "language": str(rec.language) if pd.notna(rec.language) else None,
-                    "duration_seconds": float(rec.duration_seconds) if pd.notna(rec.duration_seconds) else None,
+                    "language": str(lang_val) if lang_val is not None and pd.notna(lang_val) else None,
+                    "duration_seconds": float(dur_val) if dur_val is not None and pd.notna(dur_val) else None,
+                    "audio_path": str(ap_val) if ap_val is not None and pd.notna(ap_val) else None,
+                    "license": str(lic_val) if lic_val is not None and pd.notna(lic_val) else None,
+                    "source_url": str(url_val) if url_val is not None and pd.notna(url_val) else None,
                 }
 
         provider_status_by_id: dict[str, str] = {}

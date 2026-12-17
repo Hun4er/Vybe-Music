@@ -112,6 +112,15 @@ export const resolveTrackBody = z.discriminatedUnion('sourceProvider', [
     sourceProvider: z.literal('local-audio'),
     externalId: z.enum(authorizedAudioTracks.map((track) => track.externalId)),
   }),
+  z.strictObject({
+    sourceProvider: z.literal('research-audio'),
+    externalId: z
+      .string()
+      .trim()
+      .min(1)
+      .max(128)
+      .regex(/^[A-Za-z0-9:_-]+$/),
+  }),
 ]);
 export const listeningEventBody = z.strictObject({
   trackId: id,

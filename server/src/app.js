@@ -4,7 +4,12 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { accountRoutes } from './routes/account.js';
 import { musicRoutes } from './routes/music.routes.js';
+import { recommendationRoutes } from './routes/recommendation.routes.js';
 import { createMusicService } from './services/music.service.js';
+import { createRecommendationEngineClient } from './services/recommendationEngine.client.js';
+import { createPlaybackEligibilityService } from './services/playbackEligibility.service.js';
+import { createRecordingIdentityService } from './services/recordingIdentity.service.js';
+import { createSessionOrchestrator } from './services/sessionOrchestrator.service.js';
 import { rateLimit } from 'express-rate-limit';
 import { healthRoutes } from './routes/health.js';
 import { requestLogger } from './middleware/requestLogger.js';
@@ -17,7 +22,9 @@ export function createApp({
   apiLimit = 120,
   searchLimit = 20,
   trackLimit = 60,
+  recommendationLimit = 120,
   musicService,
+  recommendationClient,
 } = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -60,10 +67,41 @@ export function createApp({
   app.use(express.json({ limit: '16kb' }));
   app.use(cookieParser());
   const music = musicService ?? createMusicService({ config });
+  const engineClient =
+    recommendationClient ?? createRecommendationEngineClient(config);
+  const eligibilityService = createPlaybackEligibilityService({
+    config,
+    engineClient,
+  });
+  const identityService = createRecordingIdentityService({
+    eligibilityService,
+  });
+  const orchestrator = createSessionOrchestrator({
+    config,
+    engineClient,
+    identityService,
+    eligibilityService,
+  });
   app.use('/api/v1', healthRoutes(database));
   app.use(
     '/api/v1',
-    musicRoutes({ config, musicService: music, searchLimit, trackLimit }),
+    musicRoutes({
+      config,
+      musicService: music,
+      eligibilityService,
+      searchLimit,
+      trackLimit,
+    }),
+  );
+  app.use(
+    '/api/v1',
+    recommendationRoutes({
+      config,
+      engineClient,
+      eligibilityService,
+      orchestrator,
+      recommendationLimit,
+    }),
   );
   if (config.JWT_ACCESS_SECRET) app.use('/api/v1', accountRoutes(config));
   registerRoutes?.(app);

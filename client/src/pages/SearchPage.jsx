@@ -11,6 +11,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { musicService } from '../services/music.service.js';
+import { recommendationApi } from '../services/recommendationApi.js';
 import { useTrackActions } from '../features/music/useTrackActions.js';
 import { TrackContextMenu } from '../features/music/TrackContextMenu.jsx';
 import { AddToPlaylistModal } from '../features/music/AddToPlaylistModal.jsx';
@@ -58,6 +59,8 @@ function writeRecentSearches(items) {
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = searchParams.get('q') || '';
+  const activeTab =
+    searchParams.get('tab') === 'supported' ? 'supported' : 'youtube';
   const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
   const [input, setInput] = useState(urlQuery);
   const [activeQuery, setActiveQuery] = useState(urlQuery.trim());
@@ -67,6 +70,12 @@ export function SearchPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [errorState, setErrorState] = useState(null);
   const [recentSearches, setRecentSearches] = useState(readRecentSearches);
+  const [supportedQuery, setSupportedQuery] = useState('');
+  const [supportedDataset, setSupportedDataset] = useState('');
+  const [supportedTracks, setSupportedTracks] = useState([]);
+  const [supportedCoverage, setSupportedCoverage] = useState(null);
+  const [supportedLoading, setSupportedLoading] = useState(false);
+  const [supportedError, setSupportedError] = useState('');
   const requestSeq = useRef(0);
   const abortRef = useRef(null);
 
@@ -184,6 +193,39 @@ export function SearchPage() {
     };
   }, [urlQuery, executeSearch]);
 
+  const loadSupportedCatalog = useCallback(async (q = '', dataset = '') => {
+    setSupportedLoading(true);
+    setSupportedError('');
+    try {
+      const data = await recommendationApi.getSupportedTracks({
+        q,
+        dataset,
+        limit: 24,
+      });
+      setSupportedTracks((data.items || []).map(normalizeClientTrack));
+      setSupportedCoverage(data.coverage || null);
+    } catch (err) {
+      setSupportedError(
+        err?.response?.data?.error?.message ||
+          'Unable to load VYBE Supported Tracks right now.',
+      );
+    } finally {
+      setSupportedLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== 'supported') return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled)
+        void loadSupportedCatalog(supportedQuery, supportedDataset);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, supportedQuery, supportedDataset, loadSupportedCatalog]);
+
   function handleSubmit(event) {
     event.preventDefault();
     const trimmed = input.trim();
@@ -226,9 +268,35 @@ export function SearchPage() {
         <div>
           <h1>Search</h1>
           <p className="secondary">
-            Official YouTube music discovery. Searches run only when submitted
-            to protect daily API quota.
+            Official YouTube music discovery and VYBE’s 2,797 supported Creative
+            Commons research recordings.
           </p>
+          <div
+            className="search-tab-bar"
+            role="tablist"
+            aria-label="Discovery catalog source"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'youtube'}
+              className={`pill-control ${activeTab === 'youtube' ? 'is-active' : ''}`}
+              onClick={() =>
+                setSearchParams(activeQuery ? { q: activeQuery } : {})
+              }
+            >
+              YouTube Discovery
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'supported'}
+              className={`pill-control ${activeTab === 'supported' ? 'is-active' : ''}`}
+              onClick={() => setSearchParams({ tab: 'supported' })}
+            >
+              VYBE Supported Tracks
+            </button>
+          </div>
         </div>
 
         <form
@@ -264,7 +332,126 @@ export function SearchPage() {
 
       <Feedback error={actionError} notice={notice} />
 
-      {recentSearches.length > 0 && !loading && (
+      {activeTab === 'supported' && (
+        <section
+          className="search-tracks-section supported-catalog-panel"
+          aria-label="VYBE Supported Tracks catalog"
+        >
+          <div className="section-heading">
+            <div>
+              <h2>VYBE Supported Tracks</h2>
+              <p>
+                {supportedCoverage
+                  ? `${supportedCoverage.playableCount} playable Creative Commons tracks (${supportedCoverage.restrictedCount} restricted Sampling Plus excluded)`
+                  : 'Playable DEAM & FMA Small Creative Commons tracks indexed for Stay in the Vibe and Go Deeper.'}
+              </p>
+            </div>
+            <div className="supported-filter-controls">
+              <input
+                aria-label="Filter supported research tracks"
+                placeholder="Filter by title, artist, or genre…"
+                value={supportedQuery}
+                onChange={(e) => setSupportedQuery(e.target.value)}
+              />
+              <select
+                aria-label="Filter by dataset"
+                value={supportedDataset}
+                onChange={(e) => setSupportedDataset(e.target.value)}
+              >
+                <option value="">All datasets</option>
+                <option value="deam">DEAM (Emotional corpus)</option>
+                <option value="fma_small">FMA Small (Genre diverse)</option>
+              </select>
+            </div>
+          </div>
+
+          {supportedLoading && (
+            <div className="search-skeletons">
+              <LoadingSkeleton />
+              <LoadingSkeleton />
+            </div>
+          )}
+
+          {!supportedLoading && supportedError && (
+            <ErrorState
+              message={supportedError}
+              onRetry={() =>
+                loadSupportedCatalog(supportedQuery, supportedDataset)
+              }
+            />
+          )}
+
+          {!supportedLoading && !supportedError && (
+            <ul
+              className="search-track-list"
+              data-testid="supported-tracks-list"
+            >
+              {supportedTracks.map((track) => {
+                const saved = savedIds.has(track.id);
+                return (
+                  <li key={track.id} className="search-track-row">
+                    <button
+                      type="button"
+                      className="search-row-main"
+                      aria-label={`Play ${track.title}`}
+                      onClick={() =>
+                        playTrack(track, {
+                          queue: supportedTracks,
+                          source: {
+                            type: 'audio',
+                            label: 'VYBE Supported Tracks',
+                          },
+                        })
+                      }
+                    >
+                      <img src={track.artwork} alt="" loading="lazy" />
+                      <div className="search-row-text">
+                        <strong>{track.title}</strong>
+                        <span>
+                          {getTrackCreator(track)} ·{' '}
+                          {(
+                            track.researchDatasetId || 'research'
+                          ).toUpperCase()}{' '}
+                          · {track.licenseName || 'CC'}
+                        </span>
+                      </div>
+                    </button>
+                    <span className="search-row-duration caption">
+                      {formatTime(track.durationSeconds || track.duration || 0)}
+                    </span>
+                    <div className="search-row-actions">
+                      <Button onClick={() => startVibeSession(track)}>
+                        <AudioLines size={14} />
+                        Start Vibe
+                      </Button>
+                      <TrackContextMenu
+                        track={track}
+                        isSaved={saved}
+                        onPlayNow={() =>
+                          playTrack(track, {
+                            queue: supportedTracks,
+                            source: {
+                              type: 'audio',
+                              label: 'VYBE Supported Tracks',
+                            },
+                          })
+                        }
+                        onPlayNext={playNext}
+                        onAddToQueue={addToQueue}
+                        onSaveTrack={saveTrack}
+                        onAddToPlaylist={openAddToPlaylist}
+                        onStartSession={startVibeSession}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {activeTab === 'youtube' && recentSearches.length > 0 && !loading && (
         <section className="recent-searches" aria-label="Recent searches">
           <div className="recent-searches-head">
             <h2>
@@ -311,7 +498,7 @@ export function SearchPage() {
         />
       )}
 
-      {!loading && !errorState && !activeQuery && (
+      {activeTab === 'youtube' && !loading && !errorState && !activeQuery && (
         <>
           <EmptyState
             title="Discover music across languages and moods"
