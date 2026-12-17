@@ -3,6 +3,7 @@ pandas>=2.2.0,<2.4
 pyarrow>=17.0.0,<20.0
 scipy>=1.13.0,<1.16
 soundfile>=0.12.1,<0.14
+librosa>=1.0.1,<1.1
 pydantic>=2.7.0,<2.12
 PyYAML>=6.0.1,<6.1
 requests>=2.32.0,<2.33

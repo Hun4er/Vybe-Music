@@ -21,7 +21,9 @@ research/data/raw/
 research/data/interim/
 research/data/processed/
 research/data/splits/
+research/data/features/
 research/data/manifests/*.json
+research/data/.pipeline.lock
 research/data/manifests/uncertain_matches.csv
 research/reports/charts/
 research/reports/*.json
@@ -33,6 +35,9 @@ __pycache__/
 research/datasets/
 research/models/
 *.parquet
+*.npy
+*.npz
+*.part
 *.zip
 *.tar.gz
 *.mp3

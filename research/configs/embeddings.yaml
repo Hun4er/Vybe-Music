@@ -1,0 +1,71 @@
+embedding_config_version: '1.0.0'
+active_strategy: 'engineered_pca_v1'
+
+engineered_baseline:
+  id: 'engineered_pca_v1'
+  name: 'Standardized Acoustic Feature PCA Baseline'
+  fit_split: 'train'
+  exclude_datasets_from_fit:
+    - 'local_cc0_audio'
+  n_components: 32
+  random_state: 42
+  whiten: false
+  is_pretrained_neural: false
+  notes: 'Fitted strictly on training real-music standardized features without any emotion targets.'
+
+pretrained_candidates:
+  openl3:
+    status: 'evaluated_deferred'
+    source: 'https://github.com/marl/openl3'
+    license: 'MIT'
+    framework: 'TensorFlow / Keras (CPU or GPU)'
+    sample_rate_hz: 48000
+    embedding_dim: 512
+    estimated_dependency_footprint_mb: 1600
+    requires_owner_approval: true
+    notes: 'General audio-visual AudioSet/env sound representation; heavy TF runtime on Windows CPU.'
+
+  yamnet:
+    status: 'evaluated_deferred'
+    source: 'https://tfhub.dev/google/yamnet/1'
+    license: 'Apache-2.0'
+    framework: 'TensorFlow / TFLite'
+    sample_rate_hz: 16000
+    embedding_dim: 1024
+    estimated_dependency_footprint_mb: 1500
+    requires_owner_approval: true
+    notes: 'Fast MobileNet architecture on AudioSet event classes, not music-specific harmony/timbre.'
+
+  vggish:
+    status: 'evaluated_deferred'
+    source: 'https://github.com/tensorflow/models/tree/master/research/audioset/vggish'
+    license: 'Apache-2.0'
+    framework: 'TensorFlow'
+    sample_rate_hz: 16000
+    embedding_dim: 128
+    estimated_dependency_footprint_mb: 1500
+    requires_owner_approval: true
+    notes: 'Legacy 2017 AudioSet VGG CNN baseline superseded for music tasks by modern self-supervised encoders.'
+
+  mert_v1_95m:
+    status: 'evaluated_recommended_future'
+    source: 'https://huggingface.co/m-a-p/MERT-v1-95M'
+    license: 'CC-BY-NC-4.0'
+    framework: 'PyTorch + HuggingFace Transformers (CPU/GPU)'
+    sample_rate_hz: 24000
+    embedding_dim: 768
+    estimated_model_download_mb: 380
+    estimated_dependency_footprint_mb: 2500
+    requires_owner_approval: true
+    notes: 'Music-specific transformer capturing pitch/harmony/timbre; deferred pending heavy PyTorch CPU latency approval.'
+
+  essentia_music_extractors:
+    status: 'evaluated_deferred'
+    source: 'https://essentia.upf.edu/'
+    license: 'AGPL-3.0 (models often CC-BY-NC-SA)'
+    framework: 'C++ / Conda-forge / TensorFlow'
+    sample_rate_hz: 16000
+    embedding_dim: 200
+    estimated_dependency_footprint_mb: 900
+    requires_owner_approval: true
+    notes: 'Strong MIR descriptor suite (MusiCNN/EffNet Discogs), but official Windows pip wheels are unavailable for Python 3.12.'

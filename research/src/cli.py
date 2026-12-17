@@ -10,6 +10,7 @@ for _thread_var in (
     "MKL_NUM_THREADS",
     "NUMEXPR_NUM_THREADS",
     "VECLIB_MAXIMUM_THREADS",
+    "NUMBA_NUM_THREADS",
 ):
     os.environ.setdefault(_thread_var, "1")
 
@@ -36,7 +37,16 @@ from src.adapters.registry import get_adapter
 from src.identity.dedup import deduplicate_and_group_tracks, write_uncertain_matches_csv
 from src.identity.provider_map import build_provider_mappings, export_provider_mappings
 from src.preprocessing.metadata import run_incremental_preprocessing
+from src.features.pipeline import (
+    export_phase6_contract,
+    run_feature_extraction,
+    run_feature_normalization_and_embeddings,
+    run_feature_validation,
+)
+from src.reporting.benchmark_report import build_and_save_benchmark_report
 from src.reporting.eda import generate_eda_report
+from src.reporting.feature_eda import generate_feature_eda_report
+from src.storage.feature_store import FeatureStore
 from src.splitting.splitter import (
     assert_no_recording_leakage,
     assign_splits,
@@ -747,6 +757,114 @@ def cmd_report(
     return 0
 
 
+def cmd_features(
+    args: argparse.Namespace,
+    configs: dict[str, Any],
+    base_dir: Path,
+    guard: ResourceGuard,
+) -> int:
+    action = args.features_command
+    if action == "inspect":
+        store = FeatureStore(base_dir)
+        p5_path = base_dir / "data" / "processed" / "phase5_feature_inputs.parquet"
+        p5_count = len(pd.read_parquet(p5_path)) if p5_path.exists() else 0
+        ckpt_path = store.checkpoint_path
+        ckpt_summary = {}
+        if ckpt_path.exists():
+            raw = json.loads(ckpt_path.read_text(encoding="utf-8"))
+            ckpt_summary = {
+                "config_hash": raw.get("config_hash"),
+                "completed": len(raw.get("completed") or {}),
+                "failed": len(raw.get("failed") or {}),
+            }
+        payload = {
+            "host_resources": guard.sample(),
+            "phase4_audio_inputs": p5_count,
+            "feature_schema_version": (configs.get("features") or {}).get("feature_schema_version"),
+            "checkpoint": ckpt_summary,
+            "tables_present": {
+                "acoustic": store.acoustic_parquet.exists(),
+                "normalized": store.normalized_parquet.exists(),
+                "temporal": store.temporal_parquet.exists(),
+                "transitions": store.transitions_parquet.exists(),
+                "emotional": store.emotional_parquet.exists(),
+                "aligned_emotion": store.aligned_emotion_parquet.exists(),
+                "embeddings": store.embeddings_parquet.exists(),
+                "unified_phase6": store.unified_parquet.exists(),
+            },
+        }
+        print(json.dumps(payload, indent=2))
+        return 0
+
+    if action == "extract":
+        ds_list = (
+            [d.strip() for d in args.dataset.split(",") if d.strip()]
+            if args.dataset
+            else None
+        )
+        res = run_feature_extraction(
+            base_dir=base_dir,
+            configs=configs,
+            guard=guard,
+            datasets=ds_list,
+            limit=args.limit,
+            batch_size=args.batch_size,
+            workers=args.workers,
+            resume=args.resume,
+            retry_failed=args.retry_failed,
+            dry_run=args.dry_run,
+        )
+        print(json.dumps(res, indent=2))
+        return 0
+
+    if action == "benchmark":
+        res = run_feature_extraction(
+            base_dir=base_dir,
+            configs=configs,
+            guard=guard,
+            limit=args.limit,
+            batch_size=min(50, args.limit),
+            workers=args.workers,
+            resume=False,
+            benchmark_stratified=True,
+        )
+        store = FeatureStore(base_dir)
+        store_bytes = sum(
+            p.stat().st_size for p in store.features_root.rglob("*") if p.is_file()
+        )
+        bench = build_and_save_benchmark_report(
+            base_dir=base_dir,
+            extraction_stats=res,
+            store_bytes=store_bytes,
+        )
+        print(json.dumps(bench, indent=2))
+        return 0
+
+    if action == "validate":
+        report = run_feature_validation(base_dir=base_dir, guard=guard)
+        print(json.dumps(report, indent=2))
+        return 0 if report.get("passed") else 2
+
+    if action == "normalize":
+        res = run_feature_normalization_and_embeddings(
+            base_dir=base_dir, configs=configs, guard=guard
+        )
+        print(json.dumps(res, indent=2))
+        return 0
+
+    if action == "report":
+        res = generate_feature_eda_report(base_dir=base_dir, label=args.label)
+        print(json.dumps(res, indent=2))
+        return 0
+
+    if action == "export":
+        res = export_phase6_contract(base_dir=base_dir, configs=configs, guard=guard)
+        print(json.dumps(res, indent=2))
+        return 0
+
+    return 2
+
+
 def cmd_benchmark(
     args: argparse.Namespace,
     configs: dict[str, Any],
@@ -844,6 +962,31 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--limit", type=int, default=100)
     bench.add_argument("--workers", type=int, default=1)
 
+    feat = sub.add_parser("features", help="Phase 5 acoustic, temporal, transition, and emotion feature commands")
+    feat_sub = feat.add_subparsers(dest="features_command", required=True)
+    feat_sub.add_parser("inspect", help="Inspect Phase 5 inputs, host resources, and feature tables")
+
+    f_ext = feat_sub.add_parser("extract", help="Extract raw acoustic, temporal, transition, and emotion features")
+    f_ext.add_argument("--dataset", default="", help="Comma-separated dataset IDs")
+    f_ext.add_argument("--limit", type=int, default=None)
+    f_ext.add_argument("--batch-size", type=int, default=50)
+    f_ext.add_argument("--workers", type=int, default=1)
+    f_ext.add_argument("--resume", action="store_true")
+    f_ext.add_argument("--retry-failed", action="store_true")
+    f_ext.add_argument("--dry-run", action="store_true")
+
+    f_bnc = feat_sub.add_parser("benchmark", help="Run stratified real-audio extraction benchmark")
+    f_bnc.add_argument("--limit", type=int, default=100)
+    f_bnc.add_argument("--workers", type=int, default=1)
+
+    feat_sub.add_parser("validate", help="Validate extracted features, alignment, and split integrity")
+    feat_sub.add_parser("normalize", help="Fit training-only normalization and PCA baseline embeddings")
+
+    f_rep = feat_sub.add_parser("report", help="Generate Phase 5 feature EDA report and charts")
+    f_rep.add_argument("--label", default="phase5_extracted_features")
+
+    feat_sub.add_parser("export", help="Export unified Phase 6 input Parquet and contract manifest")
+
     return parser
 
 
@@ -856,6 +999,8 @@ def main(argv: list[str] | None = None) -> int:
         datasets_path=base_dir / "configs" / "datasets.yaml",
         preprocessing_path=base_dir / "configs" / "preprocessing.yaml",
         taxonomy_path=base_dir / "configs" / "mood_taxonomy.yaml",
+        features_path=base_dir / "configs" / "features.yaml",
+        embeddings_path=base_dir / "configs" / "embeddings.yaml",
     )
     guard = _build_guard(configs["preprocessing"], base_dir)
 
@@ -873,8 +1018,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "inspect":
             return cmd_inspect(configs, base_dir, guard)
+        if args.command == "features" and args.features_command == "inspect":
+            return cmd_features(args, configs, base_dir, guard)
         lock_file = base_dir / "data" / ".pipeline.lock"
         with PipelineLock(lock_file):
+            if args.command == "features":
+                return cmd_features(args, configs, base_dir, guard)
             if args.command == "acquire":
                 return cmd_acquire(args, configs, base_dir, guard)
             if args.command == "validate":

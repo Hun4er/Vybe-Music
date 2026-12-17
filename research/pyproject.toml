@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vybe-research"
 version = "0.4.0"
-description = "VYBE Music Phase 4 dataset acquisition, validation, and preprocessing pipeline (CPU-only)"
+description = "VYBE Music Phase 4–5 dataset preprocessing and acoustic feature extraction pipeline (CPU-only)"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = [
@@ -14,6 +14,7 @@ dependencies = [
   "pyarrow>=17.0.0,<20.0",
   "scipy>=1.13.0,<1.16",
   "soundfile>=0.12.1,<0.14",
+  "librosa>=1.0.1,<1.1",
   "pydantic>=2.7.0,<2.12",
   "PyYAML>=6.0.1,<6.1",
   "requests>=2.32.0,<2.33",

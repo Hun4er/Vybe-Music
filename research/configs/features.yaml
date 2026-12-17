@@ -1,0 +1,60 @@
+feature_schema_version: '1.0.0'
+extraction_pipeline_version: '0.5.0'
+
+audio_processing:
+  analysis_sample_rate: 22050
+  mono: true
+  preserve_stereo_metrics_before_mixdown: true
+  normalize_waveform_before_energy: false
+  min_duration_seconds: 1.0
+  max_duration_seconds: 7200.0
+  verify_audio_checksum: true
+
+segmentation:
+  window_seconds: 5.0
+  hop_seconds: 2.5
+  boundary_seconds: 10.0
+  emotion_context_seconds: 2.0
+  causal_emotion_windows: true
+
+acoustic:
+  n_fft: 2048
+  hop_length: 512
+  n_mels: 64
+  n_mfcc: 20
+  n_spectral_contrast_bands: 6
+  rolloff_percent: 0.85
+  silence_rms_threshold: 0.0005
+  clipping_amplitude_threshold: 0.999
+  mel_summary_groups: 8
+  weak_percussion_ratio_threshold: 0.15
+  min_beats_for_reliable_tempo: 3
+
+normalization:
+  method: 'standard'
+  log_transform_skewed: true
+  skewed_feature_prefixes:
+    - 'rms_'
+    - 'spectral_centroid_'
+    - 'spectral_bandwidth_'
+    - 'spectral_flux_'
+    - 'onset_strength_'
+    - 'zero_crossing_'
+  fit_splits:
+    - 'train'
+  exclude_datasets_from_fit:
+    - 'local_cc0_audio'
+
+extraction:
+  default_batch_size: 50
+  progressive_milestones:
+    - 100
+    - 500
+    - 1000
+    - 2000
+    - 5000
+  eligible_datasets:
+    - 'deam'
+    - 'fma_small'
+  verify_datasets:
+    - 'local_cc0_audio'

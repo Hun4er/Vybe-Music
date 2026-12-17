@@ -1,5 +1,13 @@
 # Architecture
 
+## Phase 5 acoustic & emotional feature extraction (`research/src/features/`)
+
+Phase 5 extends the offline CPU-only Python `3.12.10` research pipeline with single-pass `soundfile` + `librosa 1.0.1` feature extraction (`22,050 Hz` mono, unnormalized amplitude dynamics preserved before energy extraction, `PipelineLock` + `ResourceGuard` active):
+
+- **Shared STFT / Mel / HPSS core:** Extracts `212` deterministic physical/spectral/timbral/harmonic/rhythmic/temporal features per recording plus `5s / 2.5s` sliding temporal windows (`47,365` rows), opening/closing transition boundary descriptors (`true_boundary` vs `dataset_excerpt`), DEAM emotion trajectories, and causal `2s` audio-emotion alignment (`129,995` rows across `1,802` DEAM tracks).
+- **Training-only normalization & Approach A embeddings:** Fits `log1p` + standard scaling and `PCA-32` (`engineered_pca_v1`, `74.9102%` explained variance) exclusively on the `2,052` training real-music rows (`1,261` DEAM + `791` FMA Small) with zero emotion target leakage (`0` NaN/Inf, `0` constant columns). Heavyweight pretrained neural models (`MERT-v1-95M`, `OpenL3`, `YAMNet`) remain explicitly deferred by owner approval.
+- **Unified Phase 6 input contract:** Exports `research/data/features/unified/phase6_feature_inputs.parquet` (`2,802` rows × `492` columns) and `phase6_feature_input_contract.json` cleanly decoupled from MongoDB `Track` documents. See [PHASE_6_READINESS.md](../research/PHASE_6_READINESS.md).
+
 ## Phase 4 research data pipeline (`research/`)
 
 Phase 4 establishes an offline, CPU-only Python 3.12 data engineering pipeline decoupled from the Node/React MERN application:
