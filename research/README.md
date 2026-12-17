@@ -1,6 +1,28 @@
-# VYBE Research Pipeline (Phases 4–5)
+# VYBE Research Pipeline (Phases 4–6)
 
-Independent CPU-only Python 3.12 data engineering and audio feature extraction pipeline for VYBE Music. No ML model training, recommendation ranking, serving microservice, or copyrighted audio extraction is included in Phases 4–5. Read [../docs/research/AUDIO_FEATURE_EXTRACTION.md](../docs/research/AUDIO_FEATURE_EXTRACTION.md), [../docs/research/PHASE_5_BENCHMARKS.md](../docs/research/PHASE_5_BENCHMARKS.md), and [../docs/research/PHASE_6_READINESS.md](../docs/research/PHASE_6_READINESS.md).
+Independent CPU-only Python 3.12 research pipeline covering dataset engineering (Phase 4), audio feature extraction (Phase 5), and offline emotion ML & hybrid recommendation intelligence (Phase 6). No serving microservice or Stay in the Vibe / Go Deeper UI policies are active yet. See [../docs/research/RECOMMENDATION_ENGINE.md](../docs/research/RECOMMENDATION_ENGINE.md) and [../docs/research/PHASE_7_READINESS.md](../docs/research/PHASE_7_READINESS.md).
+
+## Phase 6 CLI Commands (Emotion Models & Hybrid Recommendation Engine)
+
+Run inside `research/`:
+
+```powershell
+# Static & dynamic DEAM emotion models, corpus inference (with OOD/uncertainty)
+.\.venv\Scripts\python.exe -m src.cli models inspect
+.\.venv\Scripts\python.exe -m src.cli models train-static
+.\.venv\Scripts\python.exe -m src.cli models train-dynamic
+.\.venv\Scripts\python.exe -m src.cli models evaluate
+.\.venv\Scripts\python.exe -m src.cli models predict
+
+# Candidate index, explainable queries, ablation evaluation, benchmarks & Phase 7 export
+.\.venv\Scripts\python.exe -m src.cli recommend inspect
+.\.venv\Scripts\python.exe -m src.cli recommend build-index
+.\.venv\Scripts\python.exe -m src.cli recommend query --seed deam:2005 --top-k 10 --compare-acoustic --format text
+.\.venv\Scripts\python.exe -m src.cli recommend compare --seed deam:2005 --candidate fma_small:10
+.\.venv\Scripts\python.exe -m src.cli recommend evaluate
+.\.venv\Scripts\python.exe -m src.cli recommend benchmark
+.\.venv\Scripts\python.exe -m src.cli recommend export
+```
 
 ## Isolated Python Environment Setup (Windows)
 

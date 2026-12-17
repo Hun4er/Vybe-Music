@@ -1,0 +1,70 @@
+model_suite_version: '0.6.0'
+random_seed: 42
+
+splits:
+  dataset_id: 'deam'
+  train: 'train'
+  validation: 'validation'
+  test: 'test'
+
+representations:
+  - 'full_212_mixed'
+  - 'full_212_deam_scaled'
+  - 'pca_32'
+  - 'reliable_subset'
+
+static_baselines:
+  mean:
+    enabled: true
+  ridge:
+    alphas:
+      - 0.1
+      - 1.0
+      - 10.0
+      - 50.0
+      - 100.0
+      - 500.0
+  elastic_net:
+    alphas:
+      - 0.005
+      - 0.02
+      - 0.1
+    l1_ratios:
+      - 0.2
+      - 0.5
+      - 0.8
+    max_iter: 3000
+  random_forest:
+    n_estimators: 120
+    max_depths:
+      - 8
+      - 14
+    min_samples_leaf: 5
+    n_jobs: 1
+  hist_gradient_boosting:
+    max_iter: 120
+    max_depths:
+      - 4
+      - 6
+    learning_rate: 0.05
+    l2_regularization: 1.0
+
+dynamic_baselines:
+  causal_ridge_alphas:
+    - 1.0
+    - 10.0
+    - 100.0
+  causal_hgb:
+    max_iter: 80
+    max_depth: 4
+    learning_rate: 0.05
+    l2_regularization: 1.0
+  min_validation_ccc_for_active: 0.25
+
+uncertainty:
+  ood_distance_percentile: 95.0
+  bootstrap_resamples: 500
+  residual_quantile: 0.90
+  clipping_target_bounds:
+    min: -1.0
+    max: 1.0

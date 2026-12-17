@@ -1,0 +1,43 @@
+similarity_config_version: '1.0.0'
+
+acoustic_groups:
+  spectral_timbral: 0.30
+  dynamics: 0.20
+  harmonic: 0.20
+  rhythm: 0.15
+  temporal: 0.15
+
+confidence_weighting:
+  weak_percussion_rhythm_factor: 0.20
+  key_conf_min_threshold: 0.25
+  clipping_or_silence_dynamics_factor: 0.50
+  min_reliable_coverage: 0.40
+
+distance_scaling:
+  group_euclidean_gamma: 0.75
+  cosine_weight: 0.45
+  euclidean_weight: 0.55
+  harmonic_chroma_weight: 0.55
+  harmonic_tonnetz_weight: 0.25
+  harmonic_key_weight: 0.20
+  rhythm_tempo_weight: 0.45
+  rhythm_regularity_weight: 0.30
+  rhythm_onset_weight: 0.25
+
+emotional:
+  valence_weight: 0.50
+  arousal_weight: 0.50
+  decay_sigma: 0.75
+  ood_reliability_discount: 0.60
+  low_tier_reliability_discount: 0.70
+
+transition:
+  true_boundary_confidence: 0.95
+  excerpt_confidence_cap: 0.35
+  synthetic_confidence_cap: 0.20
+  energy_weight: 0.25
+  spectral_weight: 0.20
+  timbre_weight: 0.25
+  harmonic_weight: 0.15
+  rhythm_weight: 0.10
+  emotion_endpoint_weight: 0.05

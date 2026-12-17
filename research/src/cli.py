@@ -52,6 +52,21 @@ from src.splitting.splitter import (
     assign_splits,
     summarize_splits_by_dataset,
 )
+from src.evaluation.evaluation_pipeline import run_recommendation_evaluation_and_benchmark
+from src.models.model_registry import UntrustedModelArtifactError
+from src.models.prediction import predict_corpus_static_emotions
+from src.models.training import (
+    evaluate_persisted_models,
+    inspect_models_workspace,
+    run_dynamic_training,
+    run_static_training,
+)
+from src.recommendation.candidate_retrieval import build_and_save_candidate_index
+from src.recommendation.contracts import RecommendationRequest, UnsupportedSeedResponse
+from src.recommendation.engine import RecommendationEngine
+from src.recommendation.feature_repository import FeatureRepository
+from src.reporting.model_report import generate_model_evaluation_report
+from src.reporting.recommendation_report import generate_recommendation_report
 from src.utils.config import (
     RESEARCH_ROOT,
     compute_config_hash,
@@ -865,6 +880,170 @@ def cmd_features(
     return 2
 
 
+def _print_query_human_readable(
+    resp_dict: dict[str, Any],
+    acoustic_ids: list[str] | None = None,
+) -> None:
+    if resp_dict.get("status") == "unsupported":
+        print(f"[UNSUPPORTED SEED] {resp_dict['seed_recording_id']} -> {resp_dict['reason_code']}")
+        print(f"Reason: {resp_dict['message']}")
+        return
+    meta = resp_dict.get("seed_metadata") or {}
+    print(f"Seed: {resp_dict['seed_recording_id']} | {meta.get('title', 'Unknown')} ({meta.get('dataset_id')})")
+    print(
+        f"  Tempo={meta.get('tempo_bpm')} BPM | RMS={meta.get('rms_db_mean')} dB | "
+        f"Pred V/A=({meta.get('predicted_valence')}, {meta.get('predicted_arousal')}) | "
+        f"Human V/A=({meta.get('human_valence')}, {meta.get('human_arousal')}) | Tier={meta.get('reliability_tier')}"
+    )
+    print(f"  Latency: {resp_dict['total_execution_latency_ms']} ms | Pool={resp_dict['candidate_pool_size']} Eligible={resp_dict['eligible_candidate_count']}")
+    print("Rank | ID | Title | Hybrid | Ac / Em / Tr | Cov | Boundary | Reason")
+    for c in resp_dict.get("recommendations", []):
+        cm = c.get("candidate_metadata") or {}
+        print(
+            f"  #{c['candidate_rank']:2d} | {c['candidate_recording_id']} | {str(cm.get('title', ''))[:26]} | "
+            f"{c['overall_compatibility_score']:.3f} | "
+            f"{c['acoustic_score']:.2f}/{c['emotional_score'] if c['emotional_score'] is not None else 'NA'}/{c['transition_score']:.2f} | "
+            f"{c['reliable_feature_coverage']:.2f} | {c['boundary_provenance']} | {c['human_readable_explanation']}"
+        )
+    if acoustic_ids:
+        hybrid_ids = [c["candidate_recording_id"] for c in resp_dict.get("recommendations", [])]
+        overlap = len(set(hybrid_ids) & set(acoustic_ids))
+        print(f"Acoustic-only vs Hybrid Top-K Overlap: {overlap}/{len(hybrid_ids)}")
+
+
+def cmd_models(
+    args: argparse.Namespace,
+    configs: dict[str, Any],
+    base_dir: Path,
+    guard: ResourceGuard,
+) -> int:
+    action = args.models_command
+    if action == "inspect":
+        print(json.dumps({"host_resources": guard.sample(), **inspect_models_workspace(base_dir)}, indent=2))
+        return 0
+    if action == "train-static":
+        res = run_static_training(base_dir=base_dir, configs=configs, guard=guard)
+        # Compact stdout summary without dumping huge full experiment array if terminal is tight
+        compact = {k: v for k, v in res.items() if k != "experiments"}
+        print(json.dumps(compact, indent=2))
+        return 0
+    if action == "train-dynamic":
+        res = run_dynamic_training(base_dir=base_dir, configs=configs, guard=guard)
+        compact = {k: v for k, v in res.items() if k != "experiments"}
+        print(json.dumps(compact, indent=2))
+        return 0
+    if action == "evaluate":
+        ev = evaluate_persisted_models(base_dir)
+        ver = str((configs.get("emotion_models") or {}).get("model_suite_version", "0.6.0"))
+        rep = generate_model_evaluation_report(base_dir=base_dir, model_version=ver)
+        print(
+            json.dumps(
+                {
+                    "static_selected": ev["static"]["selected_models"],
+                    "dynamic_selected": (ev.get("dynamic") or {}).get("selected_models"),
+                    "report": rep,
+                },
+                indent=2,
+            )
+        )
+        return 0
+    if action == "predict":
+        res = predict_corpus_static_emotions(base_dir=base_dir, configs=configs, guard=guard)
+        print(json.dumps(res, indent=2))
+        return 0
+    return 2
+
+
+def cmd_recommend(
+    args: argparse.Namespace,
+    configs: dict[str, Any],
+    base_dir: Path,
+    guard: ResourceGuard,
+) -> int:
+    action = args.recommend_command
+    if action == "inspect":
+        idx_path = base_dir / "data" / "indexes" / "candidate_index.joblib"
+        pred_path = base_dir / "data" / "predictions" / "static_emotion_predictions.parquet"
+        eval_path = base_dir / "data" / "evaluation" / "phase6_evaluation_summary.json"
+        print(
+            json.dumps(
+                {
+                    "host_resources": guard.sample(),
+                    "candidate_index_present": idx_path.exists(),
+                    "predictions_present": pred_path.exists(),
+                    "evaluation_summary_present": eval_path.exists(),
+                },
+                indent=2,
+            )
+        )
+        return 0
+
+    if action == "build-index":
+        repo = FeatureRepository.load(base_dir)
+        res = build_and_save_candidate_index(base_dir=base_dir, repo=repo)
+        print(json.dumps(res, indent=2))
+        return 0
+
+    if action == "query":
+        engine = RecommendationEngine.from_base_dir(base_dir, configs)
+        req = RecommendationRequest(
+            seed_recording_id=args.seed,
+            top_k=args.top_k,
+            use_pooled_retrieval=args.pool,
+            emotion_source=args.emotion_source,
+            ablation_mode=args.mode,
+        )
+        resp = engine.query(req)
+        dumped = resp.model_dump()
+        ac_ids = None
+        if args.compare_acoustic and isinstance(resp, type(resp)) and dumped.get("status") == "ok":
+            ac_resp = engine.query(
+                RecommendationRequest(seed_recording_id=args.seed, top_k=args.top_k, ablation_mode="acoustic_only")
+            ).model_dump()
+            ac_ids = [c["candidate_recording_id"] for c in ac_resp.get("recommendations", [])]
+            dumped["acoustic_only_top_k_ids"] = ac_ids
+
+        if args.format == "text":
+            _print_query_human_readable(dumped, ac_ids)
+        else:
+            print(json.dumps(dumped, indent=2))
+        return 2 if isinstance(resp, UnsupportedSeedResponse) else 0
+
+    if action == "compare":
+        engine = RecommendationEngine.from_base_dir(base_dir, configs)
+        res = engine.compare_pair(
+            seed_id=args.seed,
+            candidate_id=args.candidate,
+            emotion_source=args.emotion_source,
+        )
+        print(json.dumps(res, indent=2))
+        return 0 if "forward" in res else 2
+
+    if action == "evaluate":
+        res = run_recommendation_evaluation_and_benchmark(
+            base_dir=base_dir, configs=configs, guard=guard, run_eval=True, run_benchmark=False
+        )
+        rep = generate_recommendation_report(base_dir=base_dir)
+        res["report"] = rep
+        print(json.dumps(res, indent=2))
+        return 0
+
+    if action == "benchmark":
+        res = run_recommendation_evaluation_and_benchmark(
+            base_dir=base_dir, configs=configs, guard=guard, run_eval=False, run_benchmark=True
+        )
+        print(json.dumps(res, indent=2))
+        return 0
+
+    if action == "export":
+        engine = RecommendationEngine.from_base_dir(base_dir, configs)
+        res = engine.export_phase7_contract(base_dir=base_dir)
+        print(json.dumps(res, indent=2))
+        return 0
+
+    return 2
+
+
 def cmd_benchmark(
     args: argparse.Namespace,
     configs: dict[str, Any],
@@ -987,6 +1166,36 @@ def build_parser() -> argparse.ArgumentParser:
 
     feat_sub.add_parser("export", help="Export unified Phase 6 input Parquet and contract manifest")
 
+    mod = sub.add_parser("models", help="Phase 6 static and dynamic emotion models")
+    mod_sub = mod.add_subparsers(dest="models_command", required=True)
+    mod_sub.add_parser("inspect", help="Inspect persisted emotion model artifacts and workspace")
+    mod_sub.add_parser("train-static", help="Train, select, and test static valence/arousal models")
+    mod_sub.add_parser("train-dynamic", help="Train and evaluate causal 2 Hz dynamic emotion baselines")
+    mod_sub.add_parser("evaluate", help="Summarize model evaluation and generate diagnostic plots")
+    mod_sub.add_parser("predict", help="Predict static emotion + OOD/uncertainty across corpus")
+
+    rec = sub.add_parser("recommend", help="Phase 6 core hybrid recommendation engine")
+    rec_sub = rec.add_subparsers(dest="recommend_command", required=True)
+    rec_sub.add_parser("inspect", help="Inspect recommendation index, predictions, and evaluation state")
+    rec_sub.add_parser("build-index", help="Build NearestNeighbors candidate retrieval index")
+    rq = rec_sub.add_parser("query", help="Query top-K compatible recommendations for a seed recording")
+    rq.add_argument("--seed", required=True)
+    rq.add_argument("--top-k", type=int, default=10)
+    rq.add_argument("--pool", action="store_true")
+    rq.add_argument("--emotion-source", default="predicted", choices=["predicted", "oracle_human"])
+    rq.add_argument("--mode", default="hybrid_confidence_aware")
+    rq.add_argument("--compare-acoustic", action="store_true")
+    rq.add_argument("--format", default="json", choices=["json", "text"])
+
+    rc = rec_sub.add_parser("compare", help="Inspect forward/reverse directional compatibility between 2 tracks")
+    rc.add_argument("--seed", required=True)
+    rc.add_argument("--candidate", required=True)
+    rc.add_argument("--emotion-source", default="predicted", choices=["predicted", "oracle_human"])
+
+    rec_sub.add_parser("evaluate", help="Run Phase 6 retrieval, ablation, transition, and robustness evaluation")
+    rec_sub.add_parser("benchmark", help="Measure cold-start and warm 100-query recommendation latency")
+    rec_sub.add_parser("export", help="Export Phase 7 recommendation interface contract")
+
     return parser
 
 
@@ -1001,6 +1210,10 @@ def main(argv: list[str] | None = None) -> int:
         taxonomy_path=base_dir / "configs" / "mood_taxonomy.yaml",
         features_path=base_dir / "configs" / "features.yaml",
         embeddings_path=base_dir / "configs" / "embeddings.yaml",
+        emotion_models_path=base_dir / "configs" / "emotion_models.yaml",
+        similarity_path=base_dir / "configs" / "similarity.yaml",
+        recommendation_path=base_dir / "configs" / "recommendation.yaml",
+        evaluation_path=base_dir / "configs" / "evaluation.yaml",
     )
     guard = _build_guard(configs["preprocessing"], base_dir)
 
@@ -1020,8 +1233,16 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_inspect(configs, base_dir, guard)
         if args.command == "features" and args.features_command == "inspect":
             return cmd_features(args, configs, base_dir, guard)
+        if args.command == "models" and args.models_command == "inspect":
+            return cmd_models(args, configs, base_dir, guard)
+        if args.command == "recommend" and args.recommend_command == "inspect":
+            return cmd_recommend(args, configs, base_dir, guard)
         lock_file = base_dir / "data" / ".pipeline.lock"
         with PipelineLock(lock_file):
+            if args.command == "models":
+                return cmd_models(args, configs, base_dir, guard)
+            if args.command == "recommend":
+                return cmd_recommend(args, configs, base_dir, guard)
             if args.command == "features":
                 return cmd_features(args, configs, base_dir, guard)
             if args.command == "acquire":
@@ -1043,7 +1264,7 @@ def main(argv: list[str] | None = None) -> int:
     except (ResourceLimitExceeded, ConcurrentPipelineError) as exc:
         logger.error("Hardware safety stop: %s", exc)
         return 3
-    except (AcquisitionError, FileNotFoundError, KeyError, ValueError) as exc:
+    except (AcquisitionError, FileNotFoundError, KeyError, ValueError, UntrustedModelArtifactError) as exc:
         logger.error("Pipeline error: %s", exc)
         return 2
     except KeyboardInterrupt:

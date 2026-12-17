@@ -13,6 +13,10 @@ DEFAULT_PREPROCESSING_CONFIG = RESEARCH_ROOT / "configs" / "preprocessing.yaml"
 DEFAULT_TAXONOMY_CONFIG = RESEARCH_ROOT / "configs" / "mood_taxonomy.yaml"
 DEFAULT_FEATURES_CONFIG = RESEARCH_ROOT / "configs" / "features.yaml"
 DEFAULT_EMBEDDINGS_CONFIG = RESEARCH_ROOT / "configs" / "embeddings.yaml"
+DEFAULT_EMOTION_MODELS_CONFIG = RESEARCH_ROOT / "configs" / "emotion_models.yaml"
+DEFAULT_SIMILARITY_CONFIG = RESEARCH_ROOT / "configs" / "similarity.yaml"
+DEFAULT_RECOMMENDATION_CONFIG = RESEARCH_ROOT / "configs" / "recommendation.yaml"
+DEFAULT_EVALUATION_CONFIG = RESEARCH_ROOT / "configs" / "evaluation.yaml"
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -35,6 +39,10 @@ def load_pipeline_configs(
     taxonomy_path: Path | None = None,
     features_path: Path | None = None,
     embeddings_path: Path | None = None,
+    emotion_models_path: Path | None = None,
+    similarity_path: Path | None = None,
+    recommendation_path: Path | None = None,
+    evaluation_path: Path | None = None,
 ) -> dict[str, Any]:
     datasets = load_yaml(datasets_path or DEFAULT_DATASETS_CONFIG)
     preprocessing = load_yaml(preprocessing_path or DEFAULT_PREPROCESSING_CONFIG)
@@ -44,12 +52,17 @@ def load_pipeline_configs(
         "preprocessing": preprocessing,
         "taxonomy": taxonomy,
     }
-    feat_p = features_path or DEFAULT_FEATURES_CONFIG
-    if feat_p.exists():
-        result["features"] = load_yaml(feat_p)
-    emb_p = embeddings_path or DEFAULT_EMBEDDINGS_CONFIG
-    if emb_p.exists():
-        result["embeddings"] = load_yaml(emb_p)
+    optional_specs = (
+        ("features", features_path or DEFAULT_FEATURES_CONFIG),
+        ("embeddings", embeddings_path or DEFAULT_EMBEDDINGS_CONFIG),
+        ("emotion_models", emotion_models_path or DEFAULT_EMOTION_MODELS_CONFIG),
+        ("similarity", similarity_path or DEFAULT_SIMILARITY_CONFIG),
+        ("recommendation", recommendation_path or DEFAULT_RECOMMENDATION_CONFIG),
+        ("evaluation", evaluation_path or DEFAULT_EVALUATION_CONFIG),
+    )
+    for key, path in optional_specs:
+        if Path(path).exists():
+            result[key] = load_yaml(Path(path))
     return result
 
 

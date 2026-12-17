@@ -1,0 +1,20 @@
+recommendation_engine_version: '0.6.0'
+configuration_version: '1.0.0'
+random_seed: 42
+
+hybrid_weights:
+  acoustic: 0.45
+  emotional: 0.40
+  transition: 0.15
+
+candidate_retrieval:
+  acoustic_pool_size: 100
+  emotional_pool_size: 100
+  use_full_corpus_exact_default: true
+  default_top_k: 10
+  max_top_k: 50
+
+filtering:
+  min_reliable_coverage: 0.40
+  exclude_same_recording_group: true
+  exclude_failed_status: true

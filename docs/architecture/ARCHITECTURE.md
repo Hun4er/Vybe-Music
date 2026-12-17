@@ -1,5 +1,12 @@
 # Architecture
 
+## Phase 6 core recommendation & emotion intelligence (`research/src/{models,recommendation,evaluation}/`)
+
+Phase 6 builds VYBE's offline, provider-independent research intelligence layer strictly decoupled from MongoDB and live YouTube streams:
+
+- **Static & Causal Dynamic Emotion Modeling (`src/models/`):** Trains and compares `Mean`, `Ridge`, `ElasticNet`, `RandomForest`, and `HistGradientBoosting` regressors across DEAM (`1,261 / 270 / 271` splits) and `129,995` causal 2 Hz dynamic windows. Selected static `HistGradientBoostingRegressor` models predict valence/arousal with explicit OOD detection (`131` FMA OOD flags) and qualitative uncertainty tiers across all `2,802` tracks, keeping FMA human labels strictly `null`. Causal dynamic valence remains experimental (`mean_trajectory_pearson = 0.077`).
+- **Hybrid Similarity & Explainability (`src/recommendation/`):** Computes 5-group confidence-weighted acoustic similarity (circular harmonic + half/double-time rhythmic awareness), weighted V/A emotional compatibility, directional closing-to-opening transition compatibility (`56` true vs `2,746` excerpt boundaries), deterministic tie-broken ranking (`~31.9 ms` warm exact query latency), explicit unsupported-seed codes, and deterministic rule-based explanations. Exports `phase7_recommendation_contract.json` without yet implementing Stay in the Vibe / Go Deeper UI policies. See [PHASE_7_READINESS.md](../research/PHASE_7_READINESS.md).
+
 ## Phase 5 acoustic & emotional feature extraction (`research/src/features/`)
 
 Phase 5 extends the offline CPU-only Python `3.12.10` research pipeline with single-pass `soundfile` + `librosa 1.0.1` feature extraction (`22,050 Hz` mono, unnormalized amplitude dynamics preserved before energy extraction, `PipelineLock` + `ResourceGuard` active):

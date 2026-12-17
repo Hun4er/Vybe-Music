@@ -22,6 +22,10 @@ research/data/interim/
 research/data/processed/
 research/data/splits/
 research/data/features/
+research/data/predictions/
+research/data/indexes/
+research/data/recommendations/
+research/data/evaluation/
 research/data/manifests/*.json
 research/data/.pipeline.lock
 research/data/manifests/uncertain_matches.csv
@@ -49,6 +53,8 @@ research/models/
 *.pth
 *.onnx
 *.h5
+*.joblib
+*.pkl
 tmp/
 design-exports/
 playwright-report/

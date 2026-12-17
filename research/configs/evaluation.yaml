@@ -1,0 +1,23 @@
+evaluation_config_version: '1.0.0'
+random_seed: 42
+
+ablation_variants:
+  - 'acoustic_only'
+  - 'emotion_only'
+  - 'transition_only'
+  - 'acoustic_plus_emotion'
+  - 'acoustic_plus_transition'
+  - 'hybrid_unweighted'
+  - 'hybrid_confidence_aware'
+
+retrieval_eval:
+  top_k: 10
+  query_sample_limit: 271
+  include_random_baseline: true
+  include_oracle_human_emotion_proxy: true
+
+benchmark:
+  cold_queries: 1
+  warm_queries: 100
+  top_k: 10
+  warm_target_ms: 250.0

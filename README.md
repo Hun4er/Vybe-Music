@@ -4,7 +4,7 @@
 
 An AI-powered, vibe-first music discovery and recommendation platform focused on emotional continuity, acoustic similarity and immersive listening experiences.
 
-VYBE is a non-commercial research project. Phase 3 uses a Spotify-inspired **audio-first hybrid playback architecture**: authorized HTML5 audio (`local-audio` CC0 development audio) plays by default across routes without requiring a video view, while official YouTube Data API v3 search and embedded YouTube IFrame playback operate exclusively for optional `Switch to video` mode or YouTube-only tracks. **No trained recommendation engine or AI scoring model exists yet; Stay in the Vibe and Go Deeper update session state only.** Phase 4–5 add an independent CPU-only Python 3.12 research data pipeline under `research/` (`research/README.md`) with **9,900** validated Phase 4 canonical records and **2,802** Phase 5 extracted real-audio feature representations (`1,802` DEAM + `1,000` FMA Small, `212` acoustic dims, train-only `PCA-32`, `129,995` aligned 2 Hz emotion windows, `47,365` temporal windows) ready for Phase 6 via [PHASE_6_READINESS.md](docs/research/PHASE_6_READINESS.md).
+VYBE is a non-commercial research project. Phase 3 uses a Spotify-inspired **audio-first hybrid playback architecture**: authorized HTML5 audio (`local-audio` CC0 development audio) plays by default across routes without requiring a video view, while official YouTube Data API v3 search and embedded YouTube IFrame playback operate exclusively for optional `Switch to video` mode or YouTube-only tracks. **No production recommendation API is connected to the live MERN app yet; Stay in the Vibe and Go Deeper UI buttons update persisted session state only.** Phases 4–6 establish VYBE's offline CPU-only Python 3.12 research engine under `research/` (`research/README.md`) with **9,900** canonical Phase 4 records, **2,802** Phase 5 extracted audio representations, held-out evaluated static emotion models (`Valence CCC = 0.752`, `Arousal CCC = 0.771`), confidence-weighted acoustic/emotional/transition hybrid scoring (`~31.9 ms` warm latency), and the Phase 7 readiness contract ([PHASE_7_READINESS.md](docs/research/PHASE_7_READINESS.md)).
 
 ## Quick start
 
@@ -71,7 +71,7 @@ docs/
   architecture/  Boundaries and decisions
   api/           Implemented endpoints
   research/      Planned recommendation contract
-research/        Phase 4–5 CPU-only Python 3.12 dataset preprocessing & audio feature extraction pipeline (large data/features gitignored)
+research/        Phases 4–6 CPU-only Python 3.12 dataset, feature extraction, emotion ML & core hybrid recommendation research engine
 scripts/         Optional selected-artwork import utility
 tests/visual/    Browser checks
 ```
