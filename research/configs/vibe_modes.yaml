@@ -1,0 +1,65 @@
+mode_algorithm_version: '0.7.0'
+configuration_version: '1.0.0'
+random_seed: 42
+
+stay_in_vibe:
+  weights:
+    anchor_emotion: 0.30
+    current_acoustic: 0.25
+    current_emotion: 0.20
+    transition: 0.15
+    recent_context: 0.10
+  thresholds:
+    preferred_anchor_distance: 0.25
+    max_anchor_distance: 0.40
+    preferred_step_distance: 0.20
+    max_step_distance: 0.35
+    uncertainty_tolerance_scale: 0.25
+  drift_control:
+    soft_drift_trigger: 0.22
+    hard_drift_trigger: 0.32
+    max_anchor_weight_boost: 0.20
+    away_from_anchor_penalty: 0.18
+    acoustic_drift_penalty_weight: 0.08
+  penalties:
+    soft_anchor_penalty_max: 0.25
+    soft_step_penalty_max: 0.20
+    low_coverage_penalty: 0.15
+    low_emotion_reliability_penalty: 0.10
+    min_evidence_coverage: 0.40
+
+go_deeper:
+  weights:
+    progression_target: 0.30
+    current_acoustic: 0.25
+    transition: 0.20
+    anchor_compatibility: 0.15
+    recent_context: 0.10
+  # Conservative default preserves the emotional region while exploring acoustic atmosphere.
+  default_direction: 'acoustic_immersion'
+  default_strength: 'moderate'
+  penalties:
+    excessive_displacement_penalty: 0.25
+    abrupt_step_penalty: 0.22
+    perpendicular_deviation_weight: 0.12
+    uncertain_direction_penalty: 0.12
+    low_coverage_penalty: 0.15
+    max_step_distance: 0.35
+    min_musical_compatibility: 0.45
+
+diversity:
+  exclude_recent_recordings_window: 20
+  artist_repeat_window: 5
+  artist_repeat_penalty: 0.14
+  album_repeat_window: 5
+  album_repeat_penalty: 0.06
+  near_duplicate_acoustic_threshold: 0.96
+  near_duplicate_acoustic_penalty: 0.15
+  unknown_artist_tokens:
+    - ''
+    - 'unknown'
+    - 'unknown artist'
+    - 'various'
+    - 'various artists'
+    - 'n/a'
+    - 'none'

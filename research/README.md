@@ -1,6 +1,29 @@
-# VYBE Research Pipeline (Phases 4–6)
+# VYBE Research Pipeline (Phases 4–7)
 
-Independent CPU-only Python 3.12 research pipeline covering dataset engineering (Phase 4), audio feature extraction (Phase 5), and offline emotion ML & hybrid recommendation intelligence (Phase 6). No serving microservice or Stay in the Vibe / Go Deeper UI policies are active yet. See [../docs/research/RECOMMENDATION_ENGINE.md](../docs/research/RECOMMENDATION_ENGINE.md) and [../docs/research/PHASE_7_READINESS.md](../docs/research/PHASE_7_READINESS.md).
+Independent CPU-only Python 3.12 research pipeline covering dataset engineering (Phase 4), audio feature extraction (Phase 5), offline emotion ML & hybrid compatibility (Phase 6), and Stay in the Vibe / Go Deeper sequence intelligence (Phase 7). No production FastAPI/MERN serving microservice is connected yet. See [../docs/research/RECOMMENDATION_ENGINE.md](../docs/research/RECOMMENDATION_ENGINE.md) and [../docs/research/PHASE_8_READINESS.md](../docs/research/PHASE_8_READINESS.md).
+
+## Phase 7 CLI Commands (Stay in the Vibe, Go Deeper & Sequence Planning)
+
+Run inside `research/`:
+
+```powershell
+# Inspect Phase 7 mode configs, contracts, and evaluation artifacts
+.\.venv\Scripts\python.exe -m src.cli modes inspect
+
+# Single-step ranking + 3-step sequence preview
+.\.venv\Scripts\python.exe -m src.cli modes query --mode stay --seed deam:2005 --top-k 10 --format text
+.\.venv\Scripts\python.exe -m src.cli modes query --mode deeper --seed deam:2005 --direction calmer --strength moderate --top-k 10 --format text
+
+# Multi-step sequence simulation & side-by-side comparison
+.\.venv\Scripts\python.exe -m src.cli modes simulate --mode stay --seed deam:2005 --steps 10 --format text
+.\.venv\Scripts\python.exe -m src.cli modes simulate --mode deeper --seed deam:2005 --direction calmer --strength moderate --steps 10 --format text
+.\.venv\Scripts\python.exe -m src.cli modes compare --seed deam:2005 --direction calmer --steps 10 --format text
+
+# Validation ablations, held-out test evaluation, dataset bias investigation, benchmarks & Phase 8 contract export
+.\.venv\Scripts\python.exe -m src.cli modes evaluate --split both
+.\.venv\Scripts\python.exe -m src.cli modes benchmark
+.\.venv\Scripts\python.exe -m src.cli modes export
+```
 
 ## Phase 6 CLI Commands (Emotion Models & Hybrid Recommendation Engine)
 

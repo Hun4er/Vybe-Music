@@ -1,0 +1,9 @@
+evaluation_config_version: '1.0.0'
+random_seed: 42
+validation_seed_limit: 40
+test_seed_limit: 50
+simulation_steps: 10
+benchmark_queries: 50
+benchmark_sequence_queries: 25
+single_step_p95_target_ms: 250.0
+sequence_3step_p95_target_ms: 2000.0

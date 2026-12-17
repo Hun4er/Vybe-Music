@@ -1,5 +1,13 @@
 # Architecture
 
+## Phase 7 Stay in the Vibe & Go Deeper sequence intelligence (`research/src/recommendation/{context,progression,sequencing,modes}/`)
+
+Phase 7 transforms VYBE's offline pairwise recommendation scorer into a stateful, sequence-aware research engine (`mode_algorithm_version: 0.7.0`) still strictly decoupled from MERN and YouTube playback:
+
+- **Vibe Anchor & Session Context (`src/recommendation/context/`):** `VibeAnchorModel` anchors initial emotional coordinates and SHA-256 PCA identity (`ANCHOR_VERSION = 1.0.0`). `SessionManager` provides immutable copy-on-write state advancement (`SessionEventModel` with `state_revision` concurrency and bounded idempotent `processed_event_ids`), keeping `VibeModeEngine.query()` completely non-mutating.
+- **Drift Control & Bounded Progression (`src/recommendation/progression/`):** `assess_drift_and_adjust_weights` monitors anchor drift (`0.22` soft / `0.32` hard restoration triggers). `GoDeeper` supports conservative acoustic exploration (`acoustic_immersion` default) alongside bounded directional progression (`calmer`, `energetic`, `uplifting`, `reflective`, `custom_target`), projection caps (`<= 0.45` cumulative displacement), saturation freezing, confidence-aware fallback, and strict exclusion of experimental dynamic valence.
+- **Sequencing, Fallbacks & Phase 8 Contract (`src/recommendation/sequencing/`, `modes/`):** `SequencePlanner` supports deterministic greedy planning (`default`, `~78.9 ms` 3-step mean) and opt-in bounded beam search (`~338.7 ms` 3-step mean), a 4-level fallback hierarchy (`LEVEL_1_PREFERRED` through `LEVEL_4_LIMITED_CANDIDATES`), and exports `phase8_mode_contract.json` (`PHASE_8_READINESS.md`).
+
 ## Phase 6 core recommendation & emotion intelligence (`research/src/{models,recommendation,evaluation}/`)
 
 Phase 6 builds VYBE's offline, provider-independent research intelligence layer strictly decoupled from MongoDB and live YouTube streams:

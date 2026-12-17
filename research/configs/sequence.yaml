@@ -1,0 +1,11 @@
+sequence_config_version: '1.0.0'
+default_planner: 'greedy'
+horizon: 3
+beam_width: 5
+branch_expansion_size: 10
+max_node_expansions: 120
+runtime_budget_ms: 1500.0
+discount_factor: 0.90
+min_individual_step_score: 0.35
+min_individual_transition_score: 0.30
+max_pairwise_cache_entries: 256

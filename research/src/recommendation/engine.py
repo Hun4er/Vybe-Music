@@ -164,38 +164,59 @@ class RecommendationEngine:
             recommendation_engine_version=self.engine_version,
         )
 
-    def _select_top_k_indices_vectorized(
+    def score_candidates_vectorized(
         self,
         *,
         seed_idx: int,
-        eligible_indices: list[int],
-        top_k: int,
-        emotion_source: str,
-        ablation_mode: str,
-        weights_override: dict[str, float] | None,
-    ) -> list[int]:
-        if not eligible_indices:
-            return []
-
+        eligible_indices: list[int] | np.ndarray,
+        emotion_source: str = "predicted",
+        acoustic_group_weights_override: dict[str, float] | None = None,
+    ) -> dict[str, Any]:
+        """
+        Reusable vectorized pairwise engine scoring (acoustic 5-group confidence-aware,
+        predicted/oracle emotional distance, directional closing->opening transition).
+        Shared across Phase 6 baseline queries and Phase 7 mode/sequence scoring.
+        """
         r = self.repo
         c_idx = np.asarray(eligible_indices, dtype=np.int64)
         n = c_idx.size
+        if n == 0:
+            empty_f = np.empty(0, dtype=np.float64)
+            empty_b = np.empty(0, dtype=bool)
+            return {
+                "c_idx": c_idx,
+                "acoustic_scores": empty_f,
+                "acoustic_coverage": empty_f,
+                "group_scores": {g: empty_f for g in ("spectral_timbral", "dynamics", "harmonic", "rhythm", "temporal")},
+                "effective_group_weights": {g: empty_f for g in ("spectral_timbral", "dynamics", "harmonic", "rhythm", "temporal")},
+                "emotional_scores": empty_f,
+                "emotional_distances": empty_f,
+                "emotional_valid": empty_b,
+                "emotional_reliability": empty_f,
+                "transition_scores": empty_f,
+                "transition_confidence": empty_f,
+                "boundary_is_true_pair": empty_b,
+                "flag_weak_rhythm_pair": empty_b,
+                "flag_amp_issue_pair": empty_b,
+                "key_below_thresh_pair": empty_b,
+            }
 
         # 1) Confidence weighting (exact bit-parity with assess_pairwise_feature_confidence)
         key_thresh = float(self.conf_cfg.get("key_conf_min_threshold", 0.25))
         weak_factor = float(self.conf_cfg.get("weak_percussion_rhythm_factor", 0.20))
         amp_factor = float(self.conf_cfg.get("clipping_or_silence_dynamics_factor", 0.50))
-        min_cov = float(self.filtering_cfg.get("min_reliable_coverage", 0.40))
+
+        weak_rhy_pair = self._flag_weak_rhythm[seed_idx] | self._flag_weak_rhythm[c_idx]
+        amp_bad = self._flag_amp_issue[seed_idx] | self._flag_amp_issue[c_idx]
+        key_bad = np.minimum(float(r.estimated_key_confs[seed_idx]), r.estimated_key_confs[c_idx]) < key_thresh
 
         rel_spec = np.ones(n, dtype=np.float64)
-        rel_rhy = np.where(self._flag_weak_rhythm[seed_idx] | self._flag_weak_rhythm[c_idx], weak_factor, 1.0)
-        amp_bad = self._flag_amp_issue[seed_idx] | self._flag_amp_issue[c_idx]
+        rel_rhy = np.where(weak_rhy_pair, weak_factor, 1.0)
         rel_dyn = np.where(amp_bad, amp_factor, 1.0)
         rel_tmp = np.where(amp_bad, 0.75, 1.0)
-        key_bad = np.minimum(float(r.estimated_key_confs[seed_idx]), r.estimated_key_confs[c_idx]) < key_thresh
         rel_hrm = np.where(key_bad, 0.75, 1.0)
 
-        bw = self.base_group_weights
+        bw = acoustic_group_weights_override or self.base_group_weights
         raw_spec = float(bw.get("spectral_timbral", 0.30)) * rel_spec
         raw_dyn = float(bw.get("dynamics", 0.20)) * rel_dyn
         raw_hrm = float(bw.get("harmonic", 0.20)) * rel_hrm
@@ -337,11 +358,71 @@ class RecommendationEngine:
         s_tb = bool(self._is_true_boundary[seed_idx])
         c_tb = self._is_true_boundary[c_idx]
         synth = bool(self._is_synth_boundary[seed_idx]) | self._is_synth_boundary[c_idx]
+        pair_true_tb = s_tb & c_tb
         tr_conf = np.where(
-            s_tb & c_tb,
+            pair_true_tb,
             true_conf,
             np.where(synth, syn_cap, np.where(s_tb | c_tb, round(0.5 * (true_conf + exc_cap), 3), exc_cap)),
         )
+
+        return {
+            "c_idx": c_idx,
+            "acoustic_scores": acoustic_scores,
+            "acoustic_coverage": ac_cov,
+            "group_scores": {
+                "spectral_timbral": sc_spec,
+                "dynamics": sc_dyn,
+                "harmonic": sc_hrm,
+                "rhythm": sc_rhy,
+                "temporal": sc_tmp,
+            },
+            "effective_group_weights": {
+                "spectral_timbral": raw_spec / safe_eff,
+                "dynamics": raw_dyn / safe_eff,
+                "harmonic": raw_hrm / safe_eff,
+                "rhythm": raw_rhy / safe_eff,
+                "temporal": raw_tmp / safe_eff,
+            },
+            "emotional_scores": em_scores,
+            "emotional_distances": np.where(em_valid, d_em, np.nan),
+            "emotional_valid": em_valid,
+            "emotional_reliability": em_rel,
+            "transition_scores": tr_scores,
+            "transition_confidence": tr_conf,
+            "boundary_is_true_pair": pair_true_tb,
+            "flag_weak_rhythm_pair": weak_rhy_pair,
+            "flag_amp_issue_pair": amp_bad,
+            "key_below_thresh_pair": key_bad,
+        }
+
+    def _select_top_k_indices_vectorized(
+        self,
+        *,
+        seed_idx: int,
+        eligible_indices: list[int],
+        top_k: int,
+        emotion_source: str,
+        ablation_mode: str,
+        weights_override: dict[str, float] | None,
+    ) -> list[int]:
+        if not eligible_indices:
+            return []
+
+        vec = self.score_candidates_vectorized(
+            seed_idx=seed_idx,
+            eligible_indices=eligible_indices,
+            emotion_source=emotion_source,
+        )
+        c_idx = vec["c_idx"]
+        n = c_idx.size
+        acoustic_scores = vec["acoustic_scores"]
+        ac_cov = vec["acoustic_coverage"]
+        em_scores = vec["emotional_scores"]
+        em_valid = vec["emotional_valid"]
+        em_rel = vec["emotional_reliability"]
+        tr_scores = vec["transition_scores"]
+        tr_conf = vec["transition_confidence"]
+        min_cov = float(self.filtering_cfg.get("min_reliable_coverage", 0.40))
 
         # 5) Hybrid scoring vector (exact parity with combine_hybrid_components)
         hw = weights_override or self.hybrid_weights

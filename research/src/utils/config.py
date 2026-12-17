@@ -17,6 +17,10 @@ DEFAULT_EMOTION_MODELS_CONFIG = RESEARCH_ROOT / "configs" / "emotion_models.yaml
 DEFAULT_SIMILARITY_CONFIG = RESEARCH_ROOT / "configs" / "similarity.yaml"
 DEFAULT_RECOMMENDATION_CONFIG = RESEARCH_ROOT / "configs" / "recommendation.yaml"
 DEFAULT_EVALUATION_CONFIG = RESEARCH_ROOT / "configs" / "evaluation.yaml"
+DEFAULT_VIBE_MODES_CONFIG = RESEARCH_ROOT / "configs" / "vibe_modes.yaml"
+DEFAULT_PROGRESSION_CONFIG = RESEARCH_ROOT / "configs" / "progression.yaml"
+DEFAULT_SEQUENCE_CONFIG = RESEARCH_ROOT / "configs" / "sequence.yaml"
+DEFAULT_MODE_EVALUATION_CONFIG = RESEARCH_ROOT / "configs" / "mode_evaluation.yaml"
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -43,6 +47,10 @@ def load_pipeline_configs(
     similarity_path: Path | None = None,
     recommendation_path: Path | None = None,
     evaluation_path: Path | None = None,
+    vibe_modes_path: Path | None = None,
+    progression_path: Path | None = None,
+    sequence_path: Path | None = None,
+    mode_evaluation_path: Path | None = None,
 ) -> dict[str, Any]:
     datasets = load_yaml(datasets_path or DEFAULT_DATASETS_CONFIG)
     preprocessing = load_yaml(preprocessing_path or DEFAULT_PREPROCESSING_CONFIG)
@@ -59,6 +67,10 @@ def load_pipeline_configs(
         ("similarity", similarity_path or DEFAULT_SIMILARITY_CONFIG),
         ("recommendation", recommendation_path or DEFAULT_RECOMMENDATION_CONFIG),
         ("evaluation", evaluation_path or DEFAULT_EVALUATION_CONFIG),
+        ("vibe_modes", vibe_modes_path or DEFAULT_VIBE_MODES_CONFIG),
+        ("progression", progression_path or DEFAULT_PROGRESSION_CONFIG),
+        ("sequence", sequence_path or DEFAULT_SEQUENCE_CONFIG),
+        ("mode_evaluation", mode_evaluation_path or DEFAULT_MODE_EVALUATION_CONFIG),
     )
     for key, path in optional_specs:
         if Path(path).exists():

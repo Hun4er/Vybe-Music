@@ -1,0 +1,67 @@
+progression_config_version: '1.0.0'
+
+valid_emotion_bounds:
+  valence_min: -1.0
+  valence_max: 1.0
+  arousal_min: -1.0
+  arousal_max: 1.0
+
+corpus_effective_bounds:
+  valence_min: -0.75
+  valence_max: 0.65
+  arousal_min: -0.75
+  arousal_max: 0.60
+
+strengths:
+  gentle: 0.05
+  moderate: 0.10
+  strong: 0.15
+
+max_cumulative_displacement: 0.45
+candidate_displacement_tolerance: 0.08
+candidate_step_tolerance: 0.06
+saturation_epsilon: 0.015
+target_decay_sigma: 0.45
+static_model_rmse_reference:
+  valence: 0.18200
+  arousal: 0.18740
+
+directions:
+  calmer:
+    objective_type: 'emotional_progression'
+    valence_delta: 0.0
+    arousal_delta: -1.0
+    description: 'Gradually lower predicted emotional activation (arousal) while preserving compatibility.'
+  energetic:
+    objective_type: 'emotional_progression'
+    valence_delta: 0.0
+    arousal_delta: 1.0
+    description: 'Gradually raise predicted emotional activation (arousal) while preserving compatibility.'
+  uplifting:
+    objective_type: 'emotional_progression'
+    valence_delta: 1.0
+    arousal_delta: 0.25
+    description: 'Gradually move toward higher predicted valence with modest activation support.'
+  reflective:
+    objective_type: 'emotional_progression'
+    # Explicitly documented heuristic proxy vector; not an objective measurement of psychological depth.
+    valence_delta: -0.55
+    arousal_delta: -0.835
+    description: 'Bounded configurable reflective-atmosphere proxy (moderately lower arousal and valence).'
+  acoustic_immersion:
+    objective_type: 'acoustic_exploration'
+    valence_delta: 0.0
+    arousal_delta: 0.0
+    acoustic_novelty_target: 0.72
+    emotional_anchor_radius: 0.28
+    description: 'Conservative default: explore compatible acoustic texture/timbre while preserving the anchor emotional region.'
+  custom_target:
+    objective_type: 'custom_target'
+    valence_delta: 0.0
+    arousal_delta: 0.0
+    description: 'Explicit bounded listener-specified target in normalized valence-arousal space.'
+
+confidence_guards:
+  min_emotional_reliability_for_progression: 0.50
+  allow_dynamic_valence: false
+  allow_dynamic_arousal_default: false

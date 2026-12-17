@@ -53,6 +53,7 @@ from src.splitting.splitter import (
     summarize_splits_by_dataset,
 )
 from src.evaluation.evaluation_pipeline import run_recommendation_evaluation_and_benchmark
+from src.evaluation.mode_evaluation import run_mode_benchmark, run_mode_evaluation
 from src.models.model_registry import UntrustedModelArtifactError
 from src.models.prediction import predict_corpus_static_emotions
 from src.models.training import (
@@ -65,6 +66,9 @@ from src.recommendation.candidate_retrieval import build_and_save_candidate_inde
 from src.recommendation.contracts import RecommendationRequest, UnsupportedSeedResponse
 from src.recommendation.engine import RecommendationEngine
 from src.recommendation.feature_repository import FeatureRepository
+from src.recommendation.mode_contracts import ModeRecommendationRequest
+from src.recommendation.modes.registry import VibeModeEngine
+from src.reporting.mode_report import generate_phase7_charts
 from src.reporting.model_report import generate_model_evaluation_report
 from src.reporting.recommendation_report import generate_recommendation_report
 from src.utils.config import (
@@ -954,6 +958,172 @@ def cmd_models(
     return 2
 
 
+def _print_mode_query_text(resp: dict[str, Any]) -> None:
+    if resp.get("status") == "unsupported":
+        print(f"[UNSUPPORTED SEED] {resp['seed_recording_id']} -> {resp['reason_code']}")
+        print(f"Reason: {resp['message']}")
+        return
+    anc = resp["anchor_state"]
+    print(
+        f"Mode: {resp['selected_mode'].upper()} | Anchor={anc['seed_recording_id']} "
+        f"| V/A=({anc.get('predicted_valence')}, {anc.get('predicted_arousal')}) | Tier={anc.get('reliability_tier')}"
+    )
+    pt = resp.get("proposed_progression_target")
+    if pt:
+        print(
+            f"Progression: dir={pt['direction']} strength={pt['strength']} "
+            f"target=({pt.get('target_valence')}, {pt.get('target_arousal')}) "
+            f"disp={pt['cumulative_displacement']}/{pt['max_cumulative_displacement']} saturated={pt['is_saturated']}"
+        )
+    print(f"Fallback={resp['fallback_status']} | Latency={resp['execution_latency_ms']} ms")
+    print("Rank | ID | Title | ModeScore | Ac/Em/Anc/Tgt/Tr | AncDist | Explanation")
+    for c in resp.get("ranked_candidates", []):
+        cm = c.get("candidate_metadata") or {}
+        em_s = f"{c['emotional_compatibility']:.2f}" if c["emotional_compatibility"] is not None else "NA"
+        an_s = f"{c['anchor_compatibility']:.2f}" if c["anchor_compatibility"] is not None else "NA"
+        tg_s = f"{c['progression_target_compatibility']:.2f}" if c["progression_target_compatibility"] is not None else "NA"
+        ad_s = f"{c['anchor_emotional_distance']:.3f}" if c["anchor_emotional_distance"] is not None else "NA"
+        print(
+            f"  #{c['rank']:2d} | {c['recording_id']} | {str(cm.get('title', ''))[:24]} | "
+            f"{c['mode_compatibility_score']:.3f} | "
+            f"{c['acoustic_compatibility']:.2f}/{em_s}/{an_s}/{tg_s}/{c['transition_compatibility']:.2f} | "
+            f"{ad_s} | {c['human_readable_explanation']}"
+        )
+
+
+def _print_mode_sequence_text(sim: dict[str, Any]) -> None:
+    if sim.get("status") == "unsupported":
+        print(f"[UNSUPPORTED SEED] {sim['seed_recording_id']} -> {sim['reason_code']}")
+        return
+    sm = sim["seed_metadata"]
+    seq = sim["sequence"]
+    print(
+        f"Simulation: mode={sim['mode']} dir={sim.get('progression_direction')} "
+        f"strength={sim.get('progression_strength')} | planner={seq['planner_used']} "
+        f"| seed={sm['seed_recording_id']} ({sm['title']}) V/A=({sm.get('predicted_valence')}, {sm.get('predicted_arousal')}) Tier={sm.get('reliability_tier')}"
+    )
+    print(
+        f"DiscountedScore={seq['discounted_sequence_score']:.4f} | MinStep={seq['min_step_score']:.3f} "
+        f"| MinTrans={seq['min_transition_score']:.3f} | Latency={seq['planning_latency_ms']} ms"
+    )
+    for st in seq.get("steps", []):
+        print(
+            f"  Step {st['step_index']:2d} | {st['recording_id']} ({st.get('dataset_id')}) {str(st.get('title', ''))[:22]} | "
+            f"score={st['mode_compatibility_score']:.3f} tr={st['transition_compatibility']:.2f} ac={st['acoustic_compatibility']:.2f} "
+            f"| ancD={st.get('anchor_emotional_distance')} | tgt=({st.get('target_valence')}, {st.get('target_arousal')}) "
+            f"cand=({st.get('candidate_valence')}, {st.get('candidate_arousal')}) | {st['human_readable_explanation']}"
+        )
+
+
+def cmd_modes(
+    args: argparse.Namespace,
+    configs: dict[str, Any],
+    base_dir: Path,
+    guard: ResourceGuard,
+) -> int:
+    action = args.modes_command
+    if action == "inspect":
+        eval_dir = base_dir / "data" / "evaluation"
+        rec_dir = base_dir / "data" / "recommendations"
+        print(
+            json.dumps(
+                {
+                    "host_resources": guard.sample(),
+                    "vibe_modes_config_loaded": "vibe_modes" in configs,
+                    "progression_config_loaded": "progression" in configs,
+                    "sequence_config_loaded": "sequence" in configs,
+                    "phase7_contract_present": (rec_dir / "phase7_recommendation_contract.json").exists(),
+                    "phase8_mode_contract_present": (rec_dir / "phase8_mode_contract.json").exists(),
+                    "phase7_validation_eval_present": (eval_dir / "phase7_validation_experiments.json").exists(),
+                    "phase7_test_eval_present": (eval_dir / "phase7_test_evaluation.json").exists(),
+                    "phase7_benchmarks_present": (eval_dir / "phase7_benchmarks.json").exists(),
+                },
+                indent=2,
+            )
+        )
+        return 0
+
+    engine = VibeModeEngine.from_base_dir(base_dir=base_dir, configs=configs)
+    if action == "query":
+        req = ModeRecommendationRequest(
+            mode=args.mode,
+            seed_recording_id=args.seed,
+            progression_direction=args.direction,
+            progression_strength=args.strength,
+            requested_top_k=args.top_k,
+            planning_horizon=args.horizon,
+            planner=args.planner,
+            emotion_source=args.emotion_source,
+        )
+        resp = engine.query(req)
+        dumped = resp.model_dump()
+        if args.format == "text":
+            _print_mode_query_text(dumped)
+        else:
+            print(json.dumps(dumped, indent=2))
+        return 2 if isinstance(resp, UnsupportedSeedResponse) else 0
+
+    if action == "simulate":
+        sim = engine.simulate_sequence(
+            seed_recording_id=args.seed,
+            mode=args.mode,
+            steps=args.steps,
+            progression_direction=args.direction,
+            progression_strength=args.strength,
+            planner=args.planner,
+            emotion_source=args.emotion_source,
+        )
+        if args.format == "text":
+            _print_mode_sequence_text(sim)
+        else:
+            print(json.dumps(sim, indent=2))
+        return 2 if sim.get("status") == "unsupported" else 0
+
+    if action == "compare":
+        cmp_res = engine.compare_modes(
+            seed_recording_id=args.seed,
+            direction=args.direction or "calmer",
+            strength=args.strength,
+            steps=args.steps,
+            planner=args.planner,
+        )
+        if args.format == "text" and cmp_res.get("status") == "ok":
+            _print_mode_query_text(cmp_res["stay_top10"])
+            print("---")
+            _print_mode_query_text(cmp_res["deeper_top10"])
+            print("---")
+            _print_mode_sequence_text(cmp_res["stay_sequence"])
+            print("---")
+            _print_mode_sequence_text(cmp_res["deeper_sequence"])
+        else:
+            print(json.dumps(cmp_res, indent=2))
+        return 2 if cmp_res.get("status") == "unsupported" else 0
+
+    if action == "evaluate":
+        ev_res = run_mode_evaluation(
+            base_dir=base_dir,
+            configs=configs,
+            guard=guard,
+            split=args.split,
+            force=args.force,
+        )
+        charts = generate_phase7_charts(base_dir)
+        print(json.dumps({"evaluation_completed": True, "charts_and_templates": charts, **{k: v for k, v in ev_res.items() if k in ("elapsed_seconds", "resource_summary")}}, indent=2))
+        return 0
+
+    if action == "benchmark":
+        b_res = run_mode_benchmark(base_dir=base_dir, configs=configs, guard=guard)
+        print(json.dumps(b_res, indent=2))
+        return 0
+
+    if action == "export":
+        ex_res = engine.export_phase8_contract(base_dir=base_dir)
+        print(json.dumps(ex_res, indent=2))
+        return 0
+
+    return 2
+
+
 def cmd_recommend(
     args: argparse.Namespace,
     configs: dict[str, Any],
@@ -1196,6 +1366,46 @@ def build_parser() -> argparse.ArgumentParser:
     rec_sub.add_parser("benchmark", help="Measure cold-start and warm 100-query recommendation latency")
     rec_sub.add_parser("export", help="Export Phase 7 recommendation interface contract")
 
+    md = sub.add_parser("modes", help="Phase 7 Stay in the Vibe and Go Deeper recommendation modes")
+    md_sub = md.add_subparsers(dest="modes_command", required=True)
+    md_sub.add_parser("inspect", help="Inspect Phase 7 mode configs, contracts, and evaluation artifacts")
+
+    mq = md_sub.add_parser("query", help="Query Stay in the Vibe or Go Deeper candidates + short sequence")
+    mq.add_argument("--mode", required=True, choices=["stay", "deeper"])
+    mq.add_argument("--seed", required=True)
+    mq.add_argument("--direction", default=None)
+    mq.add_argument("--strength", default="moderate", choices=["gentle", "moderate", "strong"])
+    mq.add_argument("--top-k", type=int, default=10)
+    mq.add_argument("--horizon", type=int, default=3)
+    mq.add_argument("--planner", default="greedy", choices=["greedy", "beam"])
+    mq.add_argument("--emotion-source", default="predicted", choices=["predicted", "oracle_human"])
+    mq.add_argument("--format", default="json", choices=["json", "text"])
+
+    ms = md_sub.add_parser("simulate", help="Simulate a multi-step listening sequence for a vibe mode")
+    ms.add_argument("--mode", required=True, choices=["stay", "deeper"])
+    ms.add_argument("--seed", required=True)
+    ms.add_argument("--direction", default=None)
+    ms.add_argument("--strength", default="moderate", choices=["gentle", "moderate", "strong"])
+    ms.add_argument("--steps", type=int, default=10)
+    ms.add_argument("--planner", default="greedy", choices=["greedy", "beam"])
+    ms.add_argument("--emotion-source", default="predicted", choices=["predicted", "oracle_human"])
+    ms.add_argument("--format", default="json", choices=["json", "text"])
+
+    mc = md_sub.add_parser("compare", help="Compare Stay in the Vibe and Go Deeper for the same seed")
+    mc.add_argument("--seed", required=True)
+    mc.add_argument("--direction", default="calmer")
+    mc.add_argument("--strength", default="moderate", choices=["gentle", "moderate", "strong"])
+    mc.add_argument("--steps", type=int, default=10)
+    mc.add_argument("--planner", default="greedy", choices=["greedy", "beam"])
+    mc.add_argument("--format", default="json", choices=["json", "text"])
+
+    me = md_sub.add_parser("evaluate", help="Run Phase 7 validation, test, ablation, and dataset bias evaluation")
+    me.add_argument("--split", default="both", choices=["validation", "test", "both"])
+    me.add_argument("--force", action="store_true")
+
+    md_sub.add_parser("benchmark", help="Run Phase 7 latency, sequence, and memory benchmarks")
+    md_sub.add_parser("export", help="Export Phase 8 mode & session contract + human eval template")
+
     return parser
 
 
@@ -1214,6 +1424,10 @@ def main(argv: list[str] | None = None) -> int:
         similarity_path=base_dir / "configs" / "similarity.yaml",
         recommendation_path=base_dir / "configs" / "recommendation.yaml",
         evaluation_path=base_dir / "configs" / "evaluation.yaml",
+        vibe_modes_path=base_dir / "configs" / "vibe_modes.yaml",
+        progression_path=base_dir / "configs" / "progression.yaml",
+        sequence_path=base_dir / "configs" / "sequence.yaml",
+        mode_evaluation_path=base_dir / "configs" / "mode_evaluation.yaml",
     )
     guard = _build_guard(configs["preprocessing"], base_dir)
 
@@ -1237,8 +1451,12 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_models(args, configs, base_dir, guard)
         if args.command == "recommend" and args.recommend_command == "inspect":
             return cmd_recommend(args, configs, base_dir, guard)
+        if args.command == "modes" and args.modes_command == "inspect":
+            return cmd_modes(args, configs, base_dir, guard)
         lock_file = base_dir / "data" / ".pipeline.lock"
         with PipelineLock(lock_file):
+            if args.command == "modes":
+                return cmd_modes(args, configs, base_dir, guard)
             if args.command == "models":
                 return cmd_models(args, configs, base_dir, guard)
             if args.command == "recommend":
