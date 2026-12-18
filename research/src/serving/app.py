@@ -5,6 +5,7 @@ from src.serving.settings import apply_thread_caps
 apply_thread_caps()
 
 import os
+import threading
 import time
 from contextlib import asynccontextmanager
 from typing import Any
@@ -43,6 +44,8 @@ def create_app(
     )
     app.state.settings = resolved_settings
     app.state.runtime = preloaded_runtime
+    app.state.refresh_lock = threading.Lock()
+    app.state.dynamic_extractor = None
 
     @app.middleware("http")
     async def enforce_body_size_and_correlation(request: Request, call_next: Any):
@@ -111,6 +114,9 @@ def create_app(
                 "status": "ready",
                 "ready": True,
                 "engine_loaded": True,
+                "catalog_version": rt.catalog_version,
+                "baseline_count": rt.baseline_count,
+                "dynamic_count": rt.dynamic_count,
                 "corpus_size": len(rt.engine.repo.track_ids),
                 "playable_count": len(rt.playable_ids),
                 "restricted_count": rt.restricted_count,

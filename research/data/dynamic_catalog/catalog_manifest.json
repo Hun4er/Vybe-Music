@@ -1,0 +1,19 @@
+{
+  "active_version": "dyn_20261218T094803Z_9798d2",
+  "previous_version": "dyn_20261218T084945Z_308be5",
+  "baseline_count": 2802,
+  "dynamic_total_count": 30,
+  "dynamic_active_count": 30,
+  "dynamic_revoked_count": 0,
+  "feature_schema_version": "1.0.0",
+  "version_history": [
+    "baseline_v1",
+    "dyn_20261218T084921Z_6aa9e4",
+    "dyn_20261218T084927Z_52abcf",
+    "dyn_20261218T084933Z_6cd5c9",
+    "dyn_20261218T084939Z_8bcd14",
+    "dyn_20261218T084945Z_308be5",
+    "dyn_20261218T094803Z_9798d2"
+  ],
+  "updated_at_utc": "2026-12-18T09:48:03.346775+00:00"
+}

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -8,6 +9,11 @@ from typing import Any
 
 import psutil
 
+from src.recommendation.engine import RecommendationEngine
+from src.recommendation.feature_repository import (
+    BaselineRepositorySnapshot,
+    FeatureRepository,
+)
 from src.recommendation.modes.registry import VibeModeEngine
 from src.serving.contracts import CatalogRecordingEntry
 from src.serving.settings import ServingSettings
@@ -179,6 +185,11 @@ class EngineRuntimeState:
     restricted_count: int = 0
     unavailable_count: int = 0
     license_summary: dict[str, int] = field(default_factory=dict)
+    catalog_version: str = "baseline_v1"
+    baseline_count: int = 0
+    dynamic_count: int = 0
+    last_refresh_duration_ms: float = 0.0
+    baseline_catalog_cache: dict[str, Any] | None = field(default=None, repr=False)
 
     def memory_snapshot(self) -> tuple[float, float]:
         proc = psutil.Process(os.getpid())
@@ -188,7 +199,10 @@ class EngineRuntimeState:
 
 
 def _build_catalog_index(
-    engine: VibeModeEngine, base_dir: Path
+    engine: VibeModeEngine,
+    base_dir: Path,
+    *,
+    prev_baseline_cache: dict[str, Any] | None = None,
 ) -> tuple[
     dict[str, CatalogRecordingEntry],
     list[CatalogRecordingEntry],
@@ -196,25 +210,54 @@ def _build_catalog_index(
     int,
     int,
     dict[str, int],
+    dict[str, Any],
 ]:
     repo = engine.repo
     raw_root = (base_dir / "data" / "raw").resolve()
 
-    catalog_by_id: dict[str, CatalogRecordingEntry] = {}
-    catalog_list: list[CatalogRecordingEntry] = []
-    playable_ids: list[str] = []
-    restricted_count = 0
-    unavailable_count = 0
-    license_summary: dict[str, int] = {
-        "local_research_playable_count": 0,
-        "public_commercial_count": 0,
-        "public_noncommercial_count": 0,
-        "local_research_only_count": 0,
-        "restricted_count": 0,
-        "unknown_count": 0,
-    }
+    if (
+        prev_baseline_cache is not None
+        and prev_baseline_cache.get("base_dir_resolved") == str(base_dir.resolve())
+        and prev_baseline_cache.get("baseline_count") == repo.baseline_count
+    ):
+        catalog_by_id = dict(prev_baseline_cache["catalog_by_id"])
+        catalog_list = list(prev_baseline_cache["catalog_list"])
+        playable_ids = list(prev_baseline_cache["playable_ids"])
+        restricted_count = int(prev_baseline_cache["restricted_count"])
+        unavailable_count = int(prev_baseline_cache["unavailable_count"])
+        license_summary = dict(prev_baseline_cache["license_summary"])
+        start_idx = repo.baseline_count
+    else:
+        catalog_by_id = {}
+        catalog_list = []
+        playable_ids = []
+        restricted_count = 0
+        unavailable_count = 0
+        license_summary = {
+            "local_research_playable_count": 0,
+            "public_commercial_count": 0,
+            "public_noncommercial_count": 0,
+            "local_research_only_count": 0,
+            "restricted_count": 0,
+            "unknown_count": 0,
+        }
+        start_idx = 0
 
-    for idx, tid in enumerate(repo.track_ids):
+    baseline_cache_out: dict[str, Any] | None = prev_baseline_cache
+
+    for idx in range(start_idx, len(repo.track_ids)):
+        if start_idx == 0 and idx == repo.baseline_count:
+            baseline_cache_out = {
+                "base_dir_resolved": str(base_dir.resolve()),
+                "baseline_count": repo.baseline_count,
+                "catalog_by_id": dict(catalog_by_id),
+                "catalog_list": list(catalog_list),
+                "playable_ids": list(playable_ids),
+                "restricted_count": restricted_count,
+                "unavailable_count": unavailable_count,
+                "license_summary": dict(license_summary),
+            }
+        tid = repo.track_ids[idx]
         meta = repo.metadata_by_id.get(tid) or {}
         raw_audio = meta.get("audio_path")
         rel_path: str | None = None
@@ -307,9 +350,22 @@ def _build_catalog_index(
             ood_warning=bool(repo.ood_warnings[idx]),
             boundary_status=repo.boundary_statuses[idx],
             tempo_bpm=round(float(repo.tempo_bpms[idx]), 2),
+            catalog_partition="dynamic" if repo.partition_by_id.get(tid) == "dynamic" else "baseline",
         )
         catalog_by_id[tid] = entry
         catalog_list.append(entry)
+
+    if start_idx == 0 and baseline_cache_out is None:
+        baseline_cache_out = {
+            "base_dir_resolved": str(base_dir.resolve()),
+            "baseline_count": repo.baseline_count,
+            "catalog_by_id": dict(catalog_by_id),
+            "catalog_list": list(catalog_list),
+            "playable_ids": list(playable_ids),
+            "restricted_count": restricted_count,
+            "unavailable_count": unavailable_count,
+            "license_summary": dict(license_summary),
+        }
 
     return (
         catalog_by_id,
@@ -318,6 +374,7 @@ def _build_catalog_index(
         restricted_count,
         unavailable_count,
         license_summary,
+        baseline_cache_out,
     )
 
 
@@ -340,19 +397,40 @@ def _load_configs_for_base_dir(base_dir: Path) -> dict[str, Any]:
     )
 
 
-def load_engine_runtime(settings: ServingSettings) -> EngineRuntimeState:
+def load_engine_runtime(
+    settings: ServingSettings,
+    *,
+    prev_configs: dict[str, Any] | None = None,
+    baseline_snapshot: BaselineRepositorySnapshot | None = None,
+    prev_baseline_cache: dict[str, Any] | None = None,
+) -> EngineRuntimeState:
     runtime = EngineRuntimeState(settings=settings)
     t0 = time.perf_counter()
     try:
-        configs = _load_configs_for_base_dir(settings.base_dir)
-        engine = VibeModeEngine.from_base_dir(settings.base_dir, configs)
+        configs = prev_configs if prev_configs is not None else _load_configs_for_base_dir(settings.base_dir)
         guards = (configs.get("progression") or {}).get("confidence_guards") or {}
         if bool(guards.get("allow_dynamic_valence", False)):
             raise RuntimeError(
                 "Refusing to boot: allow_dynamic_valence must remain False."
             )
-        cat_map, cat_list, playable_ids, restricted_cnt, unavail_cnt, license_summary = (
-            _build_catalog_index(engine, settings.base_dir)
+        repo = FeatureRepository.load(
+            settings.base_dir,
+            baseline_snapshot=baseline_snapshot,
+        )
+        base_engine = RecommendationEngine(repo=repo, configs=configs)
+        engine = VibeModeEngine(base_engine=base_engine, configs=configs)
+        (
+            cat_map,
+            cat_list,
+            playable_ids,
+            restricted_cnt,
+            unavail_cnt,
+            license_summary,
+            baseline_cache,
+        ) = _build_catalog_index(
+            engine,
+            settings.base_dir,
+            prev_baseline_cache=prev_baseline_cache,
         )
         runtime.configs = configs
         runtime.engine = engine
@@ -363,6 +441,10 @@ def load_engine_runtime(settings: ServingSettings) -> EngineRuntimeState:
         runtime.restricted_count = restricted_cnt
         runtime.unavailable_count = unavail_cnt
         runtime.license_summary = license_summary
+        runtime.baseline_catalog_cache = baseline_cache
+        runtime.catalog_version = engine.repo.catalog_version
+        runtime.baseline_count = engine.repo.baseline_count
+        runtime.dynamic_count = engine.repo.dynamic_count
         runtime.load_duration_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         runtime.ready = True
     except Exception as exc:
@@ -371,3 +453,37 @@ def load_engine_runtime(settings: ServingSettings) -> EngineRuntimeState:
         runtime.error = str(exc)
         raise
     return runtime
+
+
+def refresh_engine_runtime(app_instance: Any) -> tuple[EngineRuntimeState, EngineRuntimeState | None]:
+    """
+    Atomically reloads the dynamic partition + FeatureRepository into a fresh EngineRuntimeState
+    snapshot (reusing the immutable baseline snapshot/index cache) and swaps `app.state.runtime`.
+    Serialized under `refresh_lock`; failures leave the prior snapshot untouched.
+    """
+    lock = getattr(app_instance.state, "refresh_lock", None)
+    if lock is None:
+        lock = threading.Lock()
+        app_instance.state.refresh_lock = lock
+
+    with lock:
+        prev_rt: EngineRuntimeState | None = getattr(app_instance.state, "runtime", None)
+        settings: ServingSettings = app_instance.state.settings
+        prev_snap = (
+            prev_rt.engine.repo.baseline_snapshot
+            if prev_rt is not None and prev_rt.engine is not None
+            else None
+        )
+        new_rt = load_engine_runtime(
+            settings,
+            prev_configs=prev_rt.configs if prev_rt is not None else None,
+            baseline_snapshot=prev_snap,
+            prev_baseline_cache=prev_rt.baseline_catalog_cache if prev_rt is not None else None,
+        )
+        if prev_rt is not None and new_rt.baseline_count != prev_rt.baseline_count:
+            raise RuntimeError(
+                f"Catalog integrity error on refresh: baseline_count changed from {prev_rt.baseline_count} to {new_rt.baseline_count}"
+            )
+        new_rt.last_refresh_duration_ms = new_rt.load_duration_ms
+        app_instance.state.runtime = new_rt
+        return new_rt, prev_rt

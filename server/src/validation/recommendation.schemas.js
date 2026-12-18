@@ -163,3 +163,177 @@ export const sessionPlaybackEventBodySchema = z.strictObject({
   completionRatio: z.number().min(0).max(2).optional(),
   occurredAt: z.coerce.date().max(new Date('2100-01-01')).optional(),
 });
+
+export const resolveMusicIntelligenceBodySchema = z
+  .strictObject({
+    provider: z
+      .enum([
+        'research-audio',
+        'youtube',
+        'jamendo',
+        'musicbrainz',
+        'acousticbrainz',
+        'lastfm',
+        'unknown',
+      ])
+      .optional()
+      .default('youtube'),
+    externalId: shortText(128).optional(),
+    recordingId: researchId.optional(),
+    title: z.string().trim().max(240).optional(),
+    artists: z
+      .union([
+        z.array(z.string().trim().max(160)).max(12),
+        z.string().trim().max(240),
+      ])
+      .optional(),
+    channelTitle: z.string().trim().max(180).optional(),
+    durationSeconds: z.number().min(0).max(86400).optional(),
+    isrc: z
+      .string()
+      .trim()
+      .max(24)
+      .regex(/^[A-Za-z0-9-]{8,24}$/)
+      .optional(),
+    mbid: z
+      .string()
+      .trim()
+      .regex(
+        /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/,
+      )
+      .optional(),
+    audiodownloadAllowed: z.boolean().optional(),
+    licenseUrl: z.string().trim().max(300).optional(),
+    allowExternalLookup: z.boolean().optional(),
+  })
+  .refine(
+    (d) =>
+      Boolean(d.externalId || d.recordingId || d.title || d.mbid || d.isrc),
+    {
+      message:
+        'Supply at least one of externalId, recordingId, title, mbid, or isrc',
+    },
+  );
+
+export const extractionJobParamsSchema = z.strictObject({
+  jobId: z
+    .string()
+    .trim()
+    .min(6)
+    .max(128)
+    .regex(/^[A-Za-z0-9_-]+$/),
+});
+
+export const createExtractionJobBodySchema = z.strictObject({
+  researchTrackId: researchId,
+  canonicalRecordingId: shortText(128),
+  recordingGroupId: shortText(128).optional(),
+  datasetId: shortText(64).optional().default('fma_small'),
+  sourceExternalId: shortText(128).optional(),
+  title: shortText(240),
+  artists: z.array(shortText(160)).max(12).optional().default([]),
+  album: z.string().trim().max(240).optional(),
+  genres: z.array(shortText(80)).max(12).optional().default([]),
+  language: z.string().trim().max(64).optional(),
+  audioPath: shortText(400),
+  license: z.string().trim().max(240).optional().default(''),
+  sourceUrl: z.string().trim().max(400).optional(),
+  provider: shortText(64).optional().default('fma_small'),
+  mbid: z
+    .string()
+    .trim()
+    .regex(
+      /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/,
+    )
+    .optional(),
+  isrc: z
+    .string()
+    .trim()
+    .max(24)
+    .regex(/^[A-Za-z0-9-]{8,24}$/)
+    .optional(),
+  isFullTrack: z.boolean().optional().default(false),
+  audiodownloadAllowed: z.boolean().optional().default(true),
+  retryFailed: z.boolean().optional().default(false),
+  featureSchemaVersion: shortText(32).optional().default('1.0.0'),
+});
+
+export const routedRecommendationsBodySchema = z
+  .strictObject({
+    provider: z
+      .enum([
+        'research-audio',
+        'youtube',
+        'jamendo',
+        'musicbrainz',
+        'acousticbrainz',
+        'lastfm',
+        'unknown',
+      ])
+      .optional()
+      .default('youtube'),
+    externalId: shortText(128).optional(),
+    recordingId: researchId.optional(),
+    title: z.string().trim().max(240).optional(),
+    artists: z
+      .union([
+        z.array(z.string().trim().max(160)).max(12),
+        z.string().trim().max(240),
+      ])
+      .optional(),
+    channelTitle: z.string().trim().max(180).optional(),
+    durationSeconds: z.number().min(0).max(86400).optional(),
+    isrc: z
+      .string()
+      .trim()
+      .max(24)
+      .regex(/^[A-Za-z0-9-]{8,24}$/)
+      .optional(),
+    mbid: z
+      .string()
+      .trim()
+      .regex(
+        /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/,
+      )
+      .optional(),
+    mode: z.enum(['stay', 'deeper']).optional().default('stay'),
+    progressionDirection: progressionDirectionSchema.optional(),
+    progressionStrength: progressionStrengthSchema
+      .optional()
+      .default('moderate'),
+    requestedTopK: z.number().int().min(1).max(30).optional().default(10),
+    planningHorizon: z.number().int().min(0).max(10).optional().default(3),
+    planner: z.enum(['greedy', 'beam']).optional().default('greedy'),
+    playableOnly: z.boolean().optional().default(true),
+    includeSequence: z.boolean().optional().default(false),
+    excludedRecordingIds: z
+      .array(shortText(128))
+      .max(100)
+      .optional()
+      .default([]),
+    acceptedRecordingHistory: z
+      .array(shortText(128))
+      .max(100)
+      .optional()
+      .default([]),
+    recentArtists: z.array(shortText(160)).max(50).optional().default([]),
+    lockedIntelligenceLevel: z
+      .enum([
+        'LEVEL_1_FULL_ACOUSTIC',
+        'LEVEL_2_PARTIAL_FEATURES',
+        'LEVEL_3_METADATA',
+        'LEVEL_4_UNSUPPORTED',
+      ])
+      .optional(),
+    allowMethodSwitch: z.boolean().optional().default(false),
+    sessionRevision: z.number().int().min(0).optional(),
+    allowExternalLookup: z.boolean().optional(),
+  })
+  .refine(
+    (d) =>
+      Boolean(d.externalId || d.recordingId || d.title || d.mbid || d.isrc),
+    {
+      message:
+        'Supply at least one of externalId, recordingId, title, mbid, or isrc',
+    },
+  );

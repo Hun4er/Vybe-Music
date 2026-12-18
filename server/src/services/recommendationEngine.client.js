@@ -236,5 +236,50 @@ export function createRecommendationEngineClient(config) {
         ...opts,
       });
     },
+    ingestDynamicRecording(payload, opts = {}) {
+      return request('/internal/v1/catalog/ingest', {
+        method: 'POST',
+        body: payload,
+        timeoutMs: opts.timeoutMs ?? 60_000,
+        readOnly: false,
+        ...opts,
+      });
+    },
+    ingestDynamicRecordingsBatch(payload, opts = {}) {
+      return request('/internal/v1/catalog/ingest-batch', {
+        method: 'POST',
+        body: payload,
+        timeoutMs: opts.timeoutMs ?? 120_000,
+        readOnly: false,
+        ...opts,
+      });
+    },
+    refreshCatalog(opts = {}) {
+      return request('/internal/v1/catalog/refresh', {
+        method: 'POST',
+        body: {},
+        timeoutMs: opts.timeoutMs ?? 15_000,
+        readOnly: false,
+        ...opts,
+      });
+    },
+    revokeDynamicRecording(payload, opts = {}) {
+      return request('/internal/v1/catalog/revoke', {
+        method: 'POST',
+        body: payload,
+        timeoutMs: opts.timeoutMs ?? 15_000,
+        readOnly: false,
+        ...opts,
+      });
+    },
+    rollbackCatalog(payload, opts = {}) {
+      return request('/internal/v1/catalog/rollback', {
+        method: 'POST',
+        body: payload,
+        timeoutMs: opts.timeoutMs ?? 15_000,
+        readOnly: false,
+        ...opts,
+      });
+    },
   };
 }

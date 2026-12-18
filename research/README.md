@@ -1,6 +1,20 @@
-# VYBE Research Pipeline & Serving Layer (Phases 4–8)
+# VYBE Research Pipeline & Serving Layer (Phases 4–8.5)
 
-CPU-only Python 3.12 research pipeline and internal FastAPI recommendation microservice (`src/serving/`) covering dataset engineering (Phase 4), audio feature extraction (Phase 5), offline emotion ML & hybrid compatibility (Phase 6), Stay in the Vibe / Go Deeper sequence intelligence (Phase 7), and internal HTTP serving for MERN orchestration (Phase 8). See [../docs/architecture/RECOMMENDATION_SERVICE.md](../docs/architecture/RECOMMENDATION_SERVICE.md) and [../docs/research/PHASE_9_READINESS.md](../docs/research/PHASE_9_READINESS.md).
+CPU-only Python 3.12 research pipeline and internal FastAPI recommendation microservice (`src/serving/`) covering dataset engineering (Phase 4), audio feature extraction (Phase 5), offline emotion ML & hybrid compatibility (Phase 6), Stay in the Vibe / Go Deeper sequence intelligence (Phase 7), internal HTTP serving (Phase 8), and Phase 8.5 frozen transforms, dynamic incremental feature storage, and cached-baseline atomic catalog refresh. See [../docs/architecture/RECOMMENDATION_SERVICE.md](../docs/architecture/RECOMMENDATION_SERVICE.md), [../docs/research/FEATURE_COMPATIBILITY.md](../docs/research/FEATURE_COMPATIBILITY.md), and [../docs/research/PHASE_8_5_BENCHMARKS.md](../docs/research/PHASE_8_5_BENCHMARKS.md).
+
+## Phase 8.5 Dynamic Feature Extraction & Cached Catalog Refresh
+
+- **Frozen Normalization & PCA-32 Transforms (`src/features/transforms.py`):** Reconstructs and persists `normalization_params.json` (`0.0` error across `2,802 × 212`) and `pca_v1_frozen_model.npz` (`sha256: 2c7f80c9f2df69847f090a39f696628e179bad33f04e0d2fe789777754c63216`, `0.0` max error vs `baseline_pca_v1.parquet`) fitted strictly on the `2,052`-row training split (`local_cc0_audio` excluded).
+- **Dynamic Extractor & Versioned Partition (`src/features/dynamic_extractor.py`, `src/storage/dynamic_repository.py`):** Extracts all `212` raw/normalized acoustic dims + `PCA-32` + frozen static HGB V/A predictions + OOD reliability (`DynamicAcousticExtractor`) for authorized CC/PD tracks without mutating the `2,802`-track research baseline. `DynamicFeatureStore` supports single (`publish_bundle`) and single-snapshot batch (`publish_bundles_batch`) publication, revocation, and version rollback.
+- **Fast Internal Catalog Endpoints (`src/serving/routes.py`, `engine_loader.py`):**
+  - `POST /internal/v1/catalog/ingest` — Single-recording dynamic feature extraction, atomic publication, and optional runtime refresh.
+  - `POST /internal/v1/catalog/ingest-batch` — Multi-track extraction and single atomic snapshot batch publication + refresh (`CatalogBatchIngestRequest`).
+  - `POST /internal/v1/catalog/refresh` — Reuses `BaselineRepositorySnapshot` + `baseline_catalog_cache` so atomic `2,807`-track refreshes average **`190.50 ms`** (`16.01x` faster than uncached `3050.49 ms` reloads) while rolling back cleanly on invalid manifests.
+
+```powershell
+# Audit & verify frozen normalization and PCA-32 parity inside research/
+.\.venv\Scripts\python.exe -m src.features.transforms
+```
 
 ## Phase 8 Internal Serving CLI (`src/serving/`)
 

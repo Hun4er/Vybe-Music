@@ -24,13 +24,22 @@ export function VibeModeSelector() {
     progressionDirection,
     progressionStrength,
     isSupportedSeed,
+    intelligenceLevel,
+    supportedModes,
     recommendationStatus,
     status,
     busy,
   } = useSessionStore();
 
   const loading = recommendationStatus === 'loading';
-  const showDeeperControls = mode === 'deeper' && isSupportedSeed;
+  const deeperDisallowed =
+    intelligenceLevel === 'LEVEL_2_PARTIAL_FEATURES' ||
+    intelligenceLevel === 'LEVEL_3_METADATA' ||
+    (Array.isArray(supportedModes) &&
+      supportedModes.length > 0 &&
+      !supportedModes.includes('deeper'));
+  const showDeeperControls =
+    mode === 'deeper' && isSupportedSeed && !deeperDisallowed;
 
   return (
     <div className="mode-selector-wrap">
@@ -41,29 +50,39 @@ export function VibeModeSelector() {
       >
         {[
           ['stay', 'Stay in the Vibe', 'Keep this atmosphere'],
-          ['deeper', 'Go Deeper', 'Become more immersed, at your own pace'],
-        ].map(([value, label, description]) => (
-          <button
-            key={value}
-            type="button"
-            disabled={busy || status === 'ended'}
-            className={mode === value ? 'selected' : ''}
-            aria-pressed={mode === value}
-            onClick={() => void selectMode(value)}
-          >
-            <span>
-              {label}
-              {loading && mode === value ? (
-                <Loader2 size={18} className="vybe-spin" aria-hidden="true" />
-              ) : mode === value ? (
-                <CheckCircle2 size={18} />
-              ) : (
-                <ArrowDown size={18} />
-              )}
-            </span>
-            <small>{description}</small>
-          </button>
-        ))}
+          [
+            'deeper',
+            'Go Deeper',
+            deeperDisallowed
+              ? 'Requires full acoustic analysis (Level 1)'
+              : 'Become more immersed, at your own pace',
+          ],
+        ].map(([value, label, description]) => {
+          const isDeeperBlocked = value === 'deeper' && deeperDisallowed;
+          return (
+            <button
+              key={value}
+              type="button"
+              disabled={busy || status === 'ended' || isDeeperBlocked}
+              aria-disabled={isDeeperBlocked ? 'true' : undefined}
+              className={mode === value ? 'selected' : ''}
+              aria-pressed={mode === value}
+              onClick={() => void selectMode(value)}
+            >
+              <span>
+                {label}
+                {loading && mode === value ? (
+                  <Loader2 size={18} className="vybe-spin" aria-hidden="true" />
+                ) : mode === value ? (
+                  <CheckCircle2 size={18} />
+                ) : (
+                  <ArrowDown size={18} />
+                )}
+              </span>
+              <small>{description}</small>
+            </button>
+          );
+        })}
       </div>
 
       {showDeeperControls && (

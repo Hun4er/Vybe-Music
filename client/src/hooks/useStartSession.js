@@ -25,15 +25,16 @@ export function useStartSession() {
     const real = isRealPlayableTrack(track);
 
     if (real) {
-      usePlayerStore.getState().playNow(track, {
-        source: { type: 'session', label: options.name || track.title },
-      });
-      useSessionStore.getState().start(track.externalId, track);
-    } else {
-      const queue = [track, ...tracks.filter((item) => item.id !== track.id)];
-      usePlayerStore.getState().loadQueue(queue);
-      useSessionStore.getState().start(track.id, null);
+      const result = await useSessionStore
+        .getState()
+        .startRoutedExternalSession(track, options);
+      navigate(result?.id ? '/session/' + result.id : '/session');
+      return;
     }
+
+    const queue = [track, ...tracks.filter((item) => item.id !== track.id)];
+    usePlayerStore.getState().loadQueue(queue);
+    useSessionStore.getState().start(track.id, null);
 
     const user = useAuthStore.getState().user;
     if (user) {

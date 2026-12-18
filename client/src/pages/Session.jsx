@@ -286,20 +286,40 @@ export function Session() {
                   <div className="anchor-summary-head">
                     <span className="eyebrow">
                       <Sparkles size={12} aria-hidden="true" />
-                      Live VYBE Engine ·{' '}
-                      {session.engineVersions?.algorithmVersion || '0.7.0'}
+                      {session.intelligenceLevel === 'LEVEL_2_PARTIAL_FEATURES'
+                        ? 'Level 2 · Partial AcousticBrainz CC0'
+                        : session.intelligenceLevel === 'LEVEL_3_METADATA'
+                          ? 'Level 3 · Music Metadata'
+                          : `Live VYBE Engine · ${session.engineVersions?.algorithmVersion || '0.7.0'}`}
                     </span>
                     <span className="caption">
-                      Rev {session.stateRevision} · Progression steps:{' '}
-                      {session.progressionStepCount}
+                      {session.intelligenceLevel ===
+                        'LEVEL_2_PARTIAL_FEATURES' ||
+                      session.intelligenceLevel === 'LEVEL_3_METADATA'
+                        ? `${Math.round((session.evidenceCoverage || 0) * 100)}% evidence coverage`
+                        : `Rev ${session.stateRevision} · Progression steps: ${session.progressionStepCount}`}
                     </span>
                   </div>
                   {anchor && (
                     <p className="caption">
-                      Anchor: <strong>{anchor.seed_recording_id}</strong> ·
-                      Predicted V/A ({anchor.predicted_valence?.toFixed(2)},{' '}
-                      {anchor.predicted_arousal?.toFixed(2)}) · Certainty:{' '}
-                      {anchor.reliability_tier}
+                      Anchor:{' '}
+                      <strong>
+                        {anchor.label || anchor.seed_recording_id}
+                      </strong>
+                      {typeof anchor.predicted_valence === 'number' &&
+                      typeof anchor.predicted_arousal === 'number' ? (
+                        <>
+                          {' '}
+                          · Predicted V/A ({anchor.predicted_valence.toFixed(2)}
+                          , {anchor.predicted_arousal.toFixed(2)}) · Certainty:{' '}
+                          {anchor.reliability_tier}
+                        </>
+                      ) : session.evidenceGroupsUsed?.length > 0 ? (
+                        <>
+                          {' '}
+                          · Evidence: {session.evidenceGroupsUsed.join(', ')}
+                        </>
+                      ) : null}
                     </p>
                   )}
                 </section>
@@ -311,7 +331,10 @@ export function Session() {
                 Go Deeper means greater immersion, not necessarily a sadder
                 mood.{' '}
                 {session.isSupportedSeed
-                  ? 'Live scoring ranks 2,797 playable Creative Commons tracks using acoustic, transition, and predicted V/A compatibility (excerpt boundaries).'
+                  ? session.intelligenceLevel === 'LEVEL_2_PARTIAL_FEATURES' ||
+                    session.intelligenceLevel === 'LEVEL_3_METADATA'
+                    ? `${session.recommendationMethodLabel || 'Recommendations active using external evidence'}; Go Deeper emotional progression is disabled because calibrated V/A measurements are unavailable.`
+                    : 'Live scoring ranks 2,797 playable Creative Commons tracks using acoustic, transition, and predicted V/A compatibility (excerpt boundaries).'
                   : session.persisted
                     ? 'Your mode preference is saved; select a VYBE Supported Track to generate live algorithm recommendations.'
                     : 'These controls update demo state only.'}
@@ -339,10 +362,13 @@ export function Session() {
           </div>
           <p className="page-note">
             {session.isSupportedSeed
-              ? 'Live VYBE acoustic & emotion ranking active over Creative Commons research audio (non-commercial research demo; no fabricated similarity scores).'
+              ? session.intelligenceLevel === 'LEVEL_2_PARTIAL_FEATURES' ||
+                session.intelligenceLevel === 'LEVEL_3_METADATA'
+                ? 'External provider recommendations are strictly labeled and routed to official playback without fabricating VYBE acoustic or V/A scores.'
+                : 'Live VYBE acoustic & emotion ranking active over Creative Commons research audio (non-commercial research demo; no fabricated similarity scores).'
               : real
                 ? isVideo
-                  ? 'Official YouTube embedded playback is active. YouTube tracks remain unmapped and do not fabricate corpus similarity scores.'
+                  ? 'Official YouTube embedded playback is active. Incompatible external tracks remain unmapped rather than fabricating similarity scores.'
                   : 'Authorized local CC0 development audio playback is active.'
                 : 'Real supported audio recommendations and YouTube video playback are available from Discover and Search.'}
           </p>

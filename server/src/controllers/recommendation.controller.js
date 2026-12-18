@@ -6,6 +6,10 @@ export function createRecommendationController({
   engineClient,
   eligibilityService,
   orchestrator,
+  providerRegistry = null,
+  musicIntelligenceService = null,
+  featureExtractionJobService = null,
+  recommendationRouter = null,
 }) {
   return {
     async listSupportedTracks(req, res) {
@@ -36,6 +40,9 @@ export function createRecommendationController({
         data: {
           engineReady,
           engineError,
+          catalogVersion: info?.catalog_version ?? 'baseline_v1',
+          baselineCount: info?.baseline_count ?? 2802,
+          dynamicCount: info?.dynamic_count ?? 0,
           corpusSize: info?.corpus_size ?? cached.corpusSize,
           playableCount: info?.playable_count ?? cached.playableCount,
           restrictedCount: info?.restricted_count ?? cached.restrictedCount,
@@ -248,6 +255,118 @@ export function createRecommendationController({
         req.validated.body,
         { correlationId: req.id },
       );
+      res.json({ success: true, data: result });
+    },
+
+    async getProviders(_req, res) {
+      if (!providerRegistry) {
+        throw missing('Provider registry unavailable');
+      }
+      res.set('Cache-Control', 'private, max-age=60');
+      res.json({
+        success: true,
+        data: {
+          providers: providerRegistry.getProviderCapabilities(),
+        },
+      });
+    },
+
+    async resolveIntelligence(req, res) {
+      if (!musicIntelligenceService) {
+        throw missing('Music intelligence resolver unavailable');
+      }
+      const correlationId = req.id;
+      const body = req.validated.body;
+      const artists = Array.isArray(body.artists)
+        ? body.artists
+        : body.artists
+          ? [body.artists]
+          : [];
+      const result = await musicIntelligenceService.resolveIntelligence(
+        {
+          provider: body.provider,
+          sourceProvider: body.provider,
+          externalId: body.externalId ?? body.recordingId ?? null,
+          recordingId: body.recordingId ?? null,
+          title: body.title ?? '',
+          artists,
+          channelTitle: body.channelTitle ?? '',
+          durationSeconds: body.durationSeconds ?? null,
+          isrc: body.isrc ?? null,
+          mbid: body.mbid ?? null,
+          audiodownloadAllowed: body.audiodownloadAllowed,
+          licenseUrl: body.licenseUrl ?? '',
+        },
+        {
+          allowExternalLookup: body.allowExternalLookup,
+          correlationId,
+        },
+      );
+      res.set('Cache-Control', 'no-store');
+      res.json({ success: true, data: result });
+    },
+
+    async createExtractionJob(req, res) {
+      if (!featureExtractionJobService) {
+        throw missing('Feature extraction job service unavailable');
+      }
+      const result = await featureExtractionJobService.requestExtractionJob(
+        req.validated.body,
+        {
+          userId: req.auth.userId,
+          retryFailed: req.validated.body.retryFailed,
+          correlationId: req.id,
+        },
+      );
+      res.set('Cache-Control', 'no-store');
+      res.status(result.deduplicated ? 200 : 201).json({
+        success: true,
+        data: result,
+      });
+    },
+
+    async getExtractionJob(req, res) {
+      if (!featureExtractionJobService) {
+        throw missing('Feature extraction job service unavailable');
+      }
+      const job = await featureExtractionJobService.getJob(
+        req.validated.params.jobId,
+        { userId: req.auth.userId, role: req.auth.role },
+      );
+      res.set('Cache-Control', 'no-store');
+      res.json({ success: true, data: { job } });
+    },
+
+    async cancelExtractionJob(req, res) {
+      if (!featureExtractionJobService) {
+        throw missing('Feature extraction job service unavailable');
+      }
+      const job = await featureExtractionJobService.cancelJob(
+        req.validated.params.jobId,
+        { userId: req.auth.userId, role: req.auth.role },
+      );
+      res.set('Cache-Control', 'no-store');
+      res.json({ success: true, data: { job } });
+    },
+
+    async routedRecommendations(req, res) {
+      if (!recommendationRouter) {
+        throw missing('Confidence-aware recommendation router unavailable');
+      }
+      const body = req.validated.body;
+      const artists = Array.isArray(body.artists)
+        ? body.artists
+        : body.artists
+          ? [body.artists]
+          : [];
+      const result = await recommendationRouter.routeRecommendationRequest(
+        {
+          ...body,
+          artists,
+        },
+        { correlationId: req.id },
+      );
+      res.set('Cache-Control', 'no-store');
       res.json({ success: true, data: result });
     },
   };

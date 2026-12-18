@@ -53,6 +53,18 @@ export const recommendationApi = {
       .then(unwrap);
   },
 
+  routed(payload, { signal } = {}) {
+    return api
+      .post('/recommendations/routed', payload, { signal })
+      .then(unwrap);
+  },
+
+  resolveIntelligence(payload, { signal } = {}) {
+    return api
+      .post('/music-intelligence/resolve', payload, { signal })
+      .then(unwrap);
+  },
+
   startSession(payload, { signal } = {}) {
     return api.post('/vibe-sessions/start', payload, { signal }).then(unwrap);
   },

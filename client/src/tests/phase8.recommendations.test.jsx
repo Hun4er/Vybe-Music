@@ -18,6 +18,8 @@ vi.mock('../services/recommendationApi.js', async (importOriginal) => {
       getSupportedTracks: vi.fn(),
       getCoverage: vi.fn(),
       preview: vi.fn(),
+      routed: vi.fn(),
+      resolveIntelligence: vi.fn(),
       startSession: vi.fn(),
       getSession: vi.fn(),
       queryRecommendations: vi.fn(),
@@ -352,6 +354,105 @@ describe('Phase 8 Frontend Recommendation Flows', () => {
     ).toBeVisible();
     expect(
       screen.getByRole('button', { name: /Browse supported CC tracks/i }),
+    ).toBeVisible();
+  });
+
+  it('routes external YouTube tracks through multi-level Level 2 Stay-in-the-Vibe, preserves manualQueue, and disables Go Deeper honestly', async () => {
+    const ytSeed = {
+      id: 'yt_hoshwalon',
+      sourceProvider: 'youtube',
+      externalId: 'yt_hoshwalon',
+      title: 'Hoshwalon Ko Khabar Kya',
+      artists: ['Jagjit Singh'],
+      channelTitle: 'Ishtar Music',
+      durationSeconds: 306,
+      embeddable: true,
+      availabilityStatus: 'available',
+      videoSource: {
+        provider: 'youtube',
+        externalId: 'yt_hoshwalon',
+        availabilityStatus: 'available',
+        embeddable: true,
+      },
+    };
+
+    recommendationApi.routed.mockResolvedValue({
+      canonicalRecordingId: 'mb:c768ffb7-5058-4ae5-98bf-441bcb1da2a9',
+      intelligenceLevel: 'LEVEL_2_PARTIAL_FEATURES',
+      recommendationMethod: 'vybe_level2_partial_acousticbrainz_v1',
+      recommendationMethodLabel:
+        'Recommendations based on limited musical features',
+      evidenceGroupsUsed: ['timbre', 'spectral', 'rhythm', 'dynamics', 'tonal'],
+      evidenceCoverage: 1,
+      supportedModes: ['stay'],
+      supportedProgressionDirections: [],
+      explanations: [
+        'Ranked 1 candidates using AcousticBrainz CC0 partial descriptors; Go Deeper progression disabled.',
+      ],
+      rankedCandidates: [
+        {
+          rank: 1,
+          canonicalRecordingId: 'mbid:0bbcaa30-cec6-4baa-b7d5-8971c9850ab6',
+          title: 'Shlok - Hey Gobind Hey Gopal',
+          artists: ['Jagjit Singh'],
+          modeCompatibilityScore: 0.6728,
+          humanReadableExplanation:
+            'Partial musical similarity across 5/5 core groups.',
+          playback: {
+            playbackEligible: true,
+            provider: 'youtube',
+            engine: 'youtube-iframe',
+            externalId: 'hPF4xm67hhs',
+            title: 'Shlok - Hey Gobind Hey Gopal | Jagjit Singh',
+            durationSeconds: 315,
+          },
+        },
+      ],
+    });
+
+    await act(async () => {
+      await useSessionStore
+        .getState()
+        .startRoutedExternalSession(ytSeed, { autoplay: false });
+    });
+
+    act(() => {
+      usePlayerStore.getState().addToQueue({
+        sourceProvider: 'local-audio',
+        externalId: 'warm-static',
+        title: 'Pinned Manual Song',
+        artists: ['Manual'],
+        durationSeconds: 10,
+        audioSource: {
+          provider: 'local-audio',
+          externalId: 'warm-static',
+          streamUrl: '/audio/warm-static.wav',
+          availabilityStatus: 'available',
+        },
+      });
+    });
+
+    render(
+      <MemoryRouter>
+        <VibeModeSelector />
+        <RecommendationQueue />
+      </MemoryRouter>,
+    );
+
+    expect(recommendationApi.routed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'youtube',
+        title: 'Hoshwalon Ko Khabar Kya',
+        mode: 'stay',
+        playableOnly: true,
+      }),
+      expect.any(Object),
+    );
+    expect(screen.getByText('Shlok - Hey Gobind Hey Gopal')).toBeVisible();
+    expect(screen.getByText('Pinned Manual Song')).toBeVisible();
+    expect(screen.getByRole('button', { name: /Go Deeper/i })).toBeDisabled();
+    expect(
+      screen.getByText(/Requires full acoustic analysis \(Level 1\)/i),
     ).toBeVisible();
   });
 });

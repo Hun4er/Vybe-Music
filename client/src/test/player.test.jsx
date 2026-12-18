@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import {
@@ -745,9 +745,13 @@ describe('Audio-first hybrid playback architecture', () => {
       </MemoryRouter>,
     );
 
-    await act(async () => {
+    act(() => {
       usePlayerStore.getState().playNow(ytTrackA);
-      await new Promise((r) => setTimeout(r, 20));
+    });
+
+    await waitFor(() => {
+      expect(ytDriver.instances.length).toBeGreaterThan(0);
+      expect(ytDriver.instances[0].loadVideoById).toHaveBeenCalled();
     });
 
     view.unmount();

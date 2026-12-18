@@ -27,7 +27,7 @@ let clientEventSeq = 1;
 
 const fixtureTracks = [...tracks, ...recentTracks];
 
-export const initialSession = {
+const initialSession = {
   id: 'demo-evening-drift',
   name: 'Evening Drift',
   seedTrackId: 'sunset-lover',
@@ -57,6 +57,15 @@ export const initialSession = {
   engineVersions: null,
   lastRequestId: null,
   acceptedRecordingHistory: [],
+  // Phase 8.5 multi-level intelligence routing fields
+  intelligenceLevel: null,
+  recommendationMethodLabel: '',
+  supportedModes: [],
+  supportedProgressionDirections: [],
+  evidenceGroupsUsed: [],
+  evidenceCoverage: 0,
+  fallbackReason: null,
+  candidateFunnel: null,
 };
 
 const fromRecord = (record) => {
@@ -111,6 +120,75 @@ const applyBundleToSession = (bundle, mode) => {
     lastRequestId: bundle.requestId || null,
   };
 };
+
+function routedCandidateToClientTrack(cand, routedData) {
+  const pb = cand?.playback || {};
+  const isYt = pb.provider === 'youtube' && pb.externalId;
+  const isResearch = pb.provider === 'research-audio' && pb.externalId;
+  return normalizeClientTrack({
+    id: pb.externalId || cand.canonicalRecordingId,
+    sourceProvider: isYt
+      ? 'youtube'
+      : isResearch
+        ? 'research-audio'
+        : 'unknown',
+    externalId: pb.externalId || cand.canonicalRecordingId,
+    canonicalRecordingId: cand.canonicalRecordingId,
+    researchRecordingId: isResearch ? pb.externalId : null,
+    title: cand.title || pb.title || 'Unknown track',
+    artists: Array.isArray(cand.artists) ? cand.artists : [],
+    channelTitle: pb.channelTitle || null,
+    artworkUrl: pb.artworkUrl || '/artwork/home-3.jpg',
+    durationSeconds: pb.durationSeconds ?? cand.durationSeconds ?? 0,
+    embeddable: isYt ? true : false,
+    availabilityStatus: pb.playbackEligible ? 'available' : 'unavailable',
+    ...(isResearch && pb.streamUrl
+      ? {
+          audioSource: {
+            provider: 'research-audio',
+            externalId: pb.externalId,
+            streamUrl: pb.streamUrl,
+            availabilityStatus: 'available',
+          },
+        }
+      : {}),
+    ...(isYt
+      ? {
+          videoSource: {
+            provider: 'youtube',
+            externalId: pb.externalId,
+            availabilityStatus: 'available',
+            embeddable: true,
+          },
+        }
+      : {}),
+    queueOrigin: 'recommendation',
+    reason:
+      cand.humanReadableExplanation ||
+      routedData?.recommendationMethodLabel ||
+      null,
+    recommendationMeta: {
+      intelligenceLevel: routedData?.intelligenceLevel || null,
+      recommendationMethod: routedData?.recommendationMethod || null,
+      recommendationMethodLabel: routedData?.recommendationMethodLabel || null,
+      rank: cand.rank,
+      mode: 'stay',
+      modeCompatibilityScore: cand.modeCompatibilityScore,
+      sharedEvidenceGroups: cand.sharedEvidenceGroups || [],
+      evidenceCoverage: cand.evidenceCoverage ?? null,
+      sharedMusicalTags: cand.sharedMusicalTags || [],
+      explanation: cand.humanReadableExplanation || null,
+      predictionUncertainty: null,
+    },
+  });
+}
+
+function isRoutedMultiLevelSession(state) {
+  return (
+    state?.intelligenceLevel === 'LEVEL_2_PARTIAL_FEATURES' ||
+    state?.intelligenceLevel === 'LEVEL_3_METADATA'
+  );
+}
 
 function modeLabelFor(mode, direction) {
   if (mode === 'deeper') {
@@ -201,7 +279,10 @@ export const useSessionStore = create((set, get) => ({
     const playerTrack = usePlayerStore.getState().currentTrack;
     const activeSeed =
       state.seedTrack ||
-      (isSupportedRecommendationSeed(playerTrack) ? playerTrack : null);
+      (isSupportedRecommendationSeed(playerTrack) ||
+      isRealPlayableTrack(playerTrack)
+        ? playerTrack
+        : null);
     const seedId =
       activeSeed?.researchRecordingId ||
       activeSeed?.externalId ||
@@ -209,12 +290,33 @@ export const useSessionStore = create((set, get) => ({
         ? state.seedTrackId
         : null);
 
-    const canRunSupportedPersisted = state.persisted && state.isSupportedSeed;
-    const canRunSupportedGuest =
-      !state.persisted && isSupportedRecommendationSeed(activeSeed) && seedId;
+    const isLevel1Corpus = isSupportedRecommendationSeed(activeSeed);
+    const canRunSupportedPersisted =
+      state.persisted && isLevel1Corpus && state.isSupportedSeed;
+    const canRunSupportedGuest = !state.persisted && isLevel1Corpus && seedId;
+    const canRunRoutedExternal =
+      !isLevel1Corpus &&
+      isRealPlayableTrack(activeSeed) &&
+      typeof recommendationApi.routed === 'function';
 
-    // Unsupported persisted session -> persist preference field only, mark unsupported honestly.
-    if (state.persisted && !state.isSupportedSeed) {
+    // Level 2 / Level 3 tracks do not support Go Deeper; keep Stay queue active without failing.
+    if (
+      canRunRoutedExternal &&
+      mode === 'deeper' &&
+      isRoutedMultiLevelSession(state)
+    ) {
+      set({
+        mode: 'stay',
+        progressionDirection: null,
+        fallbackReason: 'UNSUPPORTED_PROGRESSION_DIRECTION',
+        recommendationError:
+          'Go Deeper emotional progression is disabled for Level 2/3 external tracks; Stay in the Vibe remains active.',
+      });
+      return false;
+    }
+
+    // Unsupported persisted session with non-external fixture -> persist preference only.
+    if (state.persisted && !isLevel1Corpus && !canRunRoutedExternal) {
       set({
         mode,
         progressionDirection: nextDirection,
@@ -226,17 +328,19 @@ export const useSessionStore = create((set, get) => ({
       );
     }
 
-    // Unsupported guest / demo session -> keep instant deterministic UI responsiveness without spurious API errors.
-    if (!canRunSupportedPersisted && !canRunSupportedGuest) {
+    // Demo fixture session -> update local UI mode cleanly.
+    if (
+      !canRunSupportedPersisted &&
+      !canRunSupportedGuest &&
+      !canRunRoutedExternal
+    ) {
       set({
         mode,
         progressionDirection: nextDirection,
         progressionStrength: nextStrength,
         recommendationError: '',
         recommendationStatus:
-          activeSeed && !isSupportedRecommendationSeed(activeSeed)
-            ? 'unsupported'
-            : 'idle',
+          activeSeed && !isLevel1Corpus ? 'unsupported' : 'idle',
       });
       return true;
     }
@@ -255,6 +359,98 @@ export const useSessionStore = create((set, get) => ({
     });
 
     try {
+      if (canRunRoutedExternal) {
+        const routedData = await recommendationApi.routed(
+          {
+            provider: activeSeed.sourceProvider || 'youtube',
+            externalId: activeSeed.externalId || activeSeed.id,
+            title: activeSeed.title,
+            artists:
+              Array.isArray(activeSeed.artists) && activeSeed.artists.length > 0
+                ? activeSeed.artists
+                : activeSeed.channelTitle
+                  ? [activeSeed.channelTitle]
+                  : [],
+            channelTitle: activeSeed.channelTitle || undefined,
+            durationSeconds:
+              activeSeed.durationSeconds || activeSeed.duration || undefined,
+            mode,
+            progressionDirection: nextDirection || undefined,
+            progressionStrength: nextStrength,
+            requestedTopK: 10,
+            playableOnly: true,
+            ...(isRoutedMultiLevelSession(state)
+              ? { lockedIntelligenceLevel: state.intelligenceLevel }
+              : {}),
+          },
+          { signal: controller.signal },
+        );
+
+        if (seq !== modeReqSeq || controller.signal.aborted) return false;
+
+        const mappedTracks = (routedData?.rankedCandidates || [])
+          .filter((c) => c?.playback?.playbackEligible)
+          .map((c) => routedCandidateToClientTrack(c, routedData))
+          .filter(Boolean);
+
+        if (mappedTracks.length > 0) {
+          set({
+            isSupportedSeed: true,
+            mode: 'stay',
+            progressionDirection: null,
+            intelligenceLevel: routedData.intelligenceLevel,
+            recommendationMethodLabel:
+              routedData.recommendationMethodLabel || '',
+            supportedModes: routedData.supportedModes || ['stay'],
+            supportedProgressionDirections:
+              routedData.supportedProgressionDirections || [],
+            evidenceGroupsUsed: routedData.evidenceGroupsUsed || [],
+            evidenceCoverage: routedData.evidenceCoverage ?? 0,
+            fallbackReason: routedData.fallbackReason || null,
+            candidateFunnel: routedData.candidateFunnel || null,
+            recommendationStatus: 'ready',
+            recommendationError: '',
+            unsupportedReason: null,
+            anchorState: {
+              seed_recording_id:
+                routedData.canonicalRecordingId || activeSeed.title,
+              label: activeSeed.title,
+            },
+          });
+          usePlayerStore.getState().setRecommendationQueue(mappedTracks, {
+            source: {
+              type: 'recommendation',
+              label: routedData.recommendationMethodLabel || 'Stay in the Vibe',
+            },
+          });
+          return true;
+        }
+
+        const fallbackMsg =
+          routedData?.explanations?.[0] ||
+          'No authorized compatible recommendations were found for this recording.';
+        const blockedDeeperOnStay =
+          mode === 'deeper' && isRoutedMultiLevelSession(state);
+        set({
+          isSupportedSeed: blockedDeeperOnStay,
+          mode: blockedDeeperOnStay ? 'stay' : mode,
+          intelligenceLevel:
+            routedData?.intelligenceLevel || 'LEVEL_4_UNSUPPORTED',
+          recommendationMethodLabel:
+            routedData?.recommendationMethodLabel || '',
+          supportedModes: routedData?.supportedModes || [],
+          supportedProgressionDirections: [],
+          evidenceGroupsUsed: routedData?.evidenceGroupsUsed || [],
+          evidenceCoverage: routedData?.evidenceCoverage ?? 0,
+          fallbackReason: routedData?.fallbackReason || 'NO_PERMITTED_EVIDENCE',
+          candidateFunnel: routedData?.candidateFunnel || null,
+          unsupportedReason: fallbackMsg,
+          recommendationStatus: blockedDeeperOnStay ? 'ready' : 'unsupported',
+          recommendationError: blockedDeeperOnStay ? fallbackMsg : '',
+        });
+        return false;
+      }
+
       let data;
       if (canRunSupportedPersisted) {
         try {
@@ -375,6 +571,28 @@ export const useSessionStore = create((set, get) => ({
     get().selectMode(get().mode === 'stay' ? 'deeper' : get().mode, {
       strength,
     }),
+
+  startRoutedExternalSession: async (rawTrack, options = {}) => {
+    const track = normalizeClientTrack(rawTrack);
+    if (!track) return { ok: false };
+    get().start(track.externalId || track.id, track);
+    usePlayerStore.getState().playNow(track, {
+      autoplay: options.autoplay !== false,
+      source: { type: 'session', label: options.name || track.title },
+    });
+    const user = useAuthStore.getState().user;
+    if (user) {
+      await get().createPersistent();
+    }
+    const requestedMode =
+      options.mode || user?.preferences?.defaultMode || 'stay';
+    const supported = await get().selectMode(requestedMode, options);
+    return {
+      ok: true,
+      id: get().persisted ? get().id : null,
+      supported: Boolean(supported),
+    };
+  },
 
   startSupportedSession: async (rawTrack, options = {}) => {
     const track = normalizeClientTrack(rawTrack);
@@ -601,6 +819,9 @@ export const useSessionStore = create((set, get) => ({
 
   refreshRecommendations: async () => {
     const state = get();
+    if (isRoutedMultiLevelSession(state)) {
+      return get().selectMode('stay');
+    }
     if (state.persisted && state.isSupportedSeed) {
       set({ recommendationStatus: 'loading', recommendationError: '' });
       try {
@@ -648,13 +869,53 @@ export const useSessionStore = create((set, get) => ({
     if (player.recommendationQueue.length > 3) return;
 
     const excludeIds = [
-      player.currentTrack?.researchRecordingId || player.currentTrack?.id,
-      ...player.manualQueue.map((t) => t.researchRecordingId || t.id),
-      ...player.recommendationQueue.map((t) => t.researchRecordingId || t.id),
+      player.currentTrack?.canonicalRecordingId,
+      player.currentTrack?.researchRecordingId,
+      player.currentTrack?.id,
+      ...player.manualQueue.flatMap((t) => [
+        t.canonicalRecordingId,
+        t.researchRecordingId,
+        t.id,
+      ]),
+      ...player.recommendationQueue.flatMap((t) => [
+        t.canonicalRecordingId,
+        t.researchRecordingId,
+        t.id,
+      ]),
     ].filter(Boolean);
 
     refillInFlight = true;
     try {
+      if (isRoutedMultiLevelSession(state) && state.seedTrack) {
+        const routedData = await recommendationApi.routed({
+          provider: state.seedTrack.sourceProvider || 'youtube',
+          externalId: state.seedTrack.externalId || state.seedTrack.id,
+          title: state.seedTrack.title,
+          artists: state.seedTrack.artists || [],
+          channelTitle: state.seedTrack.channelTitle || undefined,
+          durationSeconds:
+            state.seedTrack.durationSeconds ||
+            state.seedTrack.duration ||
+            undefined,
+          mode: 'stay',
+          requestedTopK: 10,
+          playableOnly: true,
+          lockedIntelligenceLevel: state.intelligenceLevel,
+          excludedRecordingIds: excludeIds,
+          recentArtists: player.queue
+            .slice(Math.max(0, player.queueIndex - 3), player.queueIndex + 1)
+            .flatMap((t) => t.artists || []),
+        });
+        const additions = (routedData?.rankedCandidates || [])
+          .filter((c) => c?.playback?.playbackEligible)
+          .map((c) => routedCandidateToClientTrack(c, routedData))
+          .filter(Boolean);
+        if (additions.length) {
+          usePlayerStore.getState().appendRecommendationQueue(additions);
+        }
+        return;
+      }
+
       let data;
       if (state.persisted) {
         data = await recommendationApi.queryRecommendations(state.id, {
@@ -847,6 +1108,12 @@ export const useSessionStore = create((set, get) => ({
               });
             }
           }
+        } else if (
+          rawSeed.sourceProvider !== 'research-audio' &&
+          isRealPlayableTrack(seed) &&
+          typeof recommendationApi.routed === 'function'
+        ) {
+          void get().selectMode('stay');
         } else {
           set({ recommendationStatus: 'unsupported' });
         }

@@ -11,6 +11,17 @@ export const requireAuth = (service) => async (req, _res, next) => {
     next(error);
   }
 };
+
+export const requireAdmin = (req, _res, next) => {
+  if (req.auth?.role === 'admin') return next();
+  return next(
+    new ApiError(
+      403,
+      'ADMIN_REQUIRED',
+      'Administrator privileges are required for this operation',
+    ),
+  );
+};
 export function cookieSecurity(config) {
   const secure = config.NODE_ENV === 'production';
   const refreshName = secure ? '__Secure-vybe_refresh' : 'vybe_refresh';

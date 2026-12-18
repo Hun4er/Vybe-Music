@@ -148,6 +148,7 @@ class CatalogRecordingEntry(BaseModel):
     ood_warning: bool = True
     boundary_status: str = "excerpt"
     tempo_bpm: float | None = None
+    catalog_partition: Literal["baseline", "dynamic"] = "baseline"
 
 
 class EngineInfoResponse(BaseModel):
@@ -157,6 +158,9 @@ class EngineInfoResponse(BaseModel):
     feature_schema_version: str
     emotion_model_version: str
     configuration_version: str
+    catalog_version: str = "baseline_v1"
+    baseline_count: int = 0
+    dynamic_count: int = 0
     corpus_size: int
     playable_count: int
     restricted_count: int
@@ -187,3 +191,59 @@ class SequencePlanResponse(BaseModel):
     selected_mode: Literal["stay", "deeper"]
     proposed_sequence: ProposedSequenceModel
     candidate_catalog: dict[str, CatalogRecordingEntry] = Field(default_factory=dict)
+
+
+class CatalogIngestRequest(BaseModel):
+    research_track_id: str = Field(min_length=3, max_length=128)
+    canonical_recording_id: str = Field(min_length=3, max_length=128)
+    recording_group_id: str = Field(min_length=2, max_length=128)
+    dataset_id: str = Field(min_length=2, max_length=64)
+    source_track_id: str = Field(min_length=1, max_length=128)
+    title: str = Field(min_length=1, max_length=240)
+    artists: list[str] = Field(default_factory=list)
+    album: str | None = None
+    genres: list[str] = Field(default_factory=list)
+    language: str | None = None
+    audio_path: str = Field(min_length=1, max_length=500)
+    license: str | None = None
+    source_url: str | None = None
+    provider: str = "fma_small"
+    provider_external_id: str = ""
+    mbid: str | None = None
+    isrc: str | None = None
+    is_full_track: bool = False
+    audio_analysis_allowed: bool = False
+    expected_checksum: str | None = None
+    allow_replace: bool = False
+    auto_refresh: bool = True
+
+
+class CatalogRefreshResponse(BaseModel):
+    status: Literal["ok"] = "ok"
+    previous_catalog_version: str
+    catalog_version: str
+    baseline_count: int
+    dynamic_count: int
+    corpus_size: int
+    playable_count: int
+    refresh_duration_ms: float
+    rss_mb: float
+    available_ram_gb: float
+
+
+class CatalogRevokeRequest(BaseModel):
+    recording_id: str = Field(min_length=3, max_length=128)
+    reason: str = Field(default="license_revoked", min_length=2, max_length=240)
+    mode: Literal["revoke", "remove"] = "revoke"
+    auto_refresh: bool = True
+
+
+class CatalogRollbackRequest(BaseModel):
+    target_version: str | None = None
+    auto_refresh: bool = True
+
+
+class CatalogBatchIngestRequest(BaseModel):
+    items: list[CatalogIngestRequest] = Field(min_length=1, max_length=25)
+    allow_replace: bool = False
+    auto_refresh: bool = True

@@ -45,8 +45,10 @@ def test_health_and_engine_info(serving_client: TestClient) -> None:
     assert ready.status_code == 200
     r_data = ready.json()
     assert r_data["ready"] is True
-    assert r_data["corpus_size"] == 2802
-    assert r_data["playable_count"] == 2797
+    assert r_data["baseline_count"] == 2802
+    assert r_data["dynamic_count"] >= 0
+    assert r_data["corpus_size"] == 2802 + r_data["dynamic_count"]
+    assert r_data["playable_count"] == 2797 + r_data["dynamic_count"]
     assert r_data["restricted_count"] == 5
 
     # Auth required for internal endpoints
@@ -62,8 +64,9 @@ def test_health_and_engine_info(serving_client: TestClient) -> None:
     info = serving_client.get("/internal/v1/engine/info", headers=_auth_headers())
     assert info.status_code == 200
     body = info.json()
-    assert body["corpus_size"] == 2802
-    assert body["playable_count"] == 2797
+    assert body["baseline_count"] == 2802
+    assert body["corpus_size"] == 2802 + body["dynamic_count"]
+    assert body["playable_count"] == 2797 + body["dynamic_count"]
     assert body["restricted_count"] == 5
     assert body["allow_dynamic_valence"] is False
     assert set(body["supported_modes"]) == {"stay", "deeper"}
@@ -114,10 +117,10 @@ def test_license_classification_excludes_sampling_plus() -> None:
 
 def test_license_summary_counts_match_audited_corpus(serving_client: TestClient) -> None:
     ready = serving_client.get("/health/ready").json()
+    dyn = int(ready["dynamic_count"])
     summary = ready["license_summary"]
-    assert summary["local_research_playable_count"] == 2797
-    assert summary["public_commercial_count"] == 189
-    assert summary["public_noncommercial_count"] == 806
+    assert summary["local_research_playable_count"] == 2797 + dyn
+    assert summary["public_commercial_count"] + summary["public_noncommercial_count"] == 995 + dyn
     assert summary["local_research_only_count"] == 1802
     assert summary["restricted_count"] == 5
     assert summary["unknown_count"] == 0
@@ -136,6 +139,7 @@ def test_oversized_payload_rejected(serving_client: TestClient) -> None:
 def test_validate_and_catalog_excludes_restricted_tracks_when_playable_only(
     serving_client: TestClient,
 ) -> None:
+    dyn = int(serving_client.get("/health/ready").json()["dynamic_count"])
     cat = serving_client.get(
         "/internal/v1/catalog/recordings",
         params={"playable_only": True, "limit": 10},
@@ -143,7 +147,7 @@ def test_validate_and_catalog_excludes_restricted_tracks_when_playable_only(
     )
     assert cat.status_code == 200
     cat_body = cat.json()
-    assert cat_body["total"] == 2797
+    assert cat_body["total"] == 2797 + dyn
     assert len(cat_body["items"]) == 10
     assert all(item["playback_eligibility"] == "playable" for item in cat_body["items"])
 

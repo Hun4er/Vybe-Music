@@ -1,0 +1,18 @@
+{
+  "version_id": "dyn_20261218T084933Z_6cd5c9",
+  "previous_version": "dyn_20261218T084927Z_52abcf",
+  "feature_schema_version": "1.0.0",
+  "baseline_count": 2802,
+  "dynamic_total_count": 3,
+  "dynamic_active_count": 3,
+  "dynamic_revoked_count": 0,
+  "table_sha256": {
+    "acoustic": "6f032aa06e4c2afd82dd385831371078010285b026308f53bb5cd92a77a7aaed",
+    "normalized": "44cd92b9318e988125aee56095334f336394c0a99dd658767da37ae45848c36d",
+    "embeddings": "7e722168adcce3119ac1f417c3d3df41ff0edca7c370790445d8da688de7c1a1",
+    "transitions": "d8734910db1db9e3c4f33574e641569dcf4d692dfb3b17d7324fae2d62604f6e",
+    "predictions": "8a6d87a696f397c66b5617081a04681afc3aa17d7d1feb28d85534f75105e229",
+    "metadata": "f7ca0a384b9fc702d9d101c8a4eb725e47525c0ed656623d6d9eae0344286789"
+  },
+  "created_at_utc": "2026-12-18T08:49:33.946450+00:00"
+}

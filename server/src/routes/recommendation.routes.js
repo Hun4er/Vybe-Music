@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { validate } from '../middleware/validate.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { authService } from '../services/auth.service.js';
 import { createRecommendationController } from '../controllers/recommendation.controller.js';
 import * as baseSchema from '../validation/schemas.js';
@@ -27,6 +27,10 @@ export function recommendationRoutes({
   engineClient,
   eligibilityService,
   orchestrator,
+  providerRegistry,
+  musicIntelligenceService,
+  featureExtractionJobService,
+  recommendationRouter,
   recommendationLimit = 120,
 }) {
   const router = Router();
@@ -35,6 +39,10 @@ export function recommendationRoutes({
     engineClient,
     eligibilityService,
     orchestrator,
+    providerRegistry,
+    musicIntelligenceService,
+    featureExtractionJobService,
+    recommendationRouter,
   });
 
   router.get(
@@ -79,6 +87,39 @@ export function recommendationRoutes({
       query: baseSchema.empty,
     }),
     controller.preview,
+  );
+
+  router.post(
+    '/recommendations/routed',
+    createLimiter(recommendationLimit),
+    validate({
+      body: recSchema.routedRecommendationsBodySchema,
+      params: baseSchema.empty,
+      query: baseSchema.empty,
+    }),
+    controller.routedRecommendations,
+  );
+
+  router.get(
+    '/music-intelligence/providers',
+    createLimiter(recommendationLimit),
+    validate({
+      params: baseSchema.empty,
+      query: baseSchema.empty,
+      body: baseSchema.empty,
+    }),
+    controller.getProviders,
+  );
+
+  router.post(
+    '/music-intelligence/resolve',
+    createLimiter(recommendationLimit),
+    validate({
+      body: recSchema.resolveMusicIntelligenceBodySchema,
+      params: baseSchema.empty,
+      query: baseSchema.empty,
+    }),
+    controller.resolveIntelligence,
   );
 
   if (config?.JWT_ACCESS_SECRET) {
@@ -159,6 +200,43 @@ export function recommendationRoutes({
         query: baseSchema.empty,
       }),
       controller.recordEvent,
+    );
+
+    router.post(
+      '/music-intelligence/extraction-jobs',
+      createLimiter(Math.max(10, Math.floor(recommendationLimit / 4))),
+      auth,
+      requireAdmin,
+      validate({
+        body: recSchema.createExtractionJobBodySchema,
+        params: baseSchema.empty,
+        query: baseSchema.empty,
+      }),
+      controller.createExtractionJob,
+    );
+
+    router.get(
+      '/music-intelligence/extraction-jobs/:jobId',
+      createLimiter(recommendationLimit),
+      auth,
+      validate({
+        params: recSchema.extractionJobParamsSchema,
+        query: baseSchema.empty,
+        body: baseSchema.empty,
+      }),
+      controller.getExtractionJob,
+    );
+
+    router.post(
+      '/music-intelligence/extraction-jobs/:jobId/cancel',
+      createLimiter(recommendationLimit),
+      auth,
+      validate({
+        params: recSchema.extractionJobParamsSchema,
+        query: baseSchema.empty,
+        body: baseSchema.empty,
+      }),
+      controller.cancelExtractionJob,
     );
   }
 

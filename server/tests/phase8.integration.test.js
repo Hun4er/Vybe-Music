@@ -154,8 +154,10 @@ describe('Phase 8 Live Node.js <-> Python FastAPI Integration', () => {
     const cov = await request(app).get('/api/v1/recommendations/coverage');
     expect(cov.status).toBe(200);
     expect(cov.body.data.engineReady).toBe(true);
-    expect(cov.body.data.corpusSize).toBe(2802);
-    expect(cov.body.data.playableCount).toBe(2797);
+    expect(cov.body.data.baselineCount).toBe(2802);
+    expect(cov.body.data.dynamicCount).toBeGreaterThanOrEqual(0);
+    expect(cov.body.data.corpusSize).toBe(2802 + cov.body.data.dynamicCount);
+    expect(cov.body.data.playableCount).toBe(2797 + cov.body.data.dynamicCount);
     expect(cov.body.data.restrictedCount).toBe(5);
 
     const catalog = await request(app).get(

@@ -6,6 +6,19 @@ import { accountRoutes } from './routes/account.js';
 import { musicRoutes } from './routes/music.routes.js';
 import { recommendationRoutes } from './routes/recommendation.routes.js';
 import { createMusicService } from './services/music.service.js';
+import { createYouTubeProvider } from './providers/youtube/youtube.provider.js';
+import { createYouTubeAdapter } from './providers/youtube/youtube.adapter.js';
+import { createResearchCatalogAdapter } from './providers/research/researchCatalog.adapter.js';
+import { createMusicBrainzAdapter } from './providers/musicbrainz/musicbrainz.adapter.js';
+import { createAcousticBrainzAdapter } from './providers/acousticbrainz/acousticbrainz.adapter.js';
+import { createLastFmAdapter } from './providers/lastfm/lastfm.adapter.js';
+import { createJamendoAdapter } from './providers/jamendo/jamendo.adapter.js';
+import { createProviderRegistryService } from './services/providerRegistry.service.js';
+import { createCanonicalIdentityService } from './services/canonicalIdentity.service.js';
+import { createMusicIntelligenceService } from './services/musicIntelligence.service.js';
+import { createFeatureExtractionJobService } from './services/featureExtractionJob.service.js';
+import { createPlaybackMapperService } from './services/playbackMapper.service.js';
+import { createRecommendationRouterService } from './services/recommendationRouter.service.js';
 import { createRecommendationEngineClient } from './services/recommendationEngine.client.js';
 import { createPlaybackEligibilityService } from './services/playbackEligibility.service.js';
 import { createRecordingIdentityService } from './services/recordingIdentity.service.js';
@@ -25,6 +38,12 @@ export function createApp({
   recommendationLimit = 120,
   musicService,
   recommendationClient,
+  providerRegistry: injectedProviderRegistry,
+  canonicalIdentityService: injectedCanonicalIdentityService,
+  musicIntelligenceService: injectedMusicIntelligenceService,
+  featureExtractionJobService: injectedFeatureExtractionJobService,
+  playbackMapper: injectedPlaybackMapper,
+  recommendationRouter: injectedRecommendationRouter,
 } = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -73,6 +92,63 @@ export function createApp({
     config,
     engineClient,
   });
+  const youtubeAdapter = createYouTubeAdapter({
+    youtubeProvider: createYouTubeProvider({ config }),
+  });
+  const researchAdapter = createResearchCatalogAdapter({
+    eligibilityService,
+  });
+  const musicbrainzAdapter = createMusicBrainzAdapter({ config });
+  const acousticBrainzAdapter = createAcousticBrainzAdapter({ config });
+  const lastFmAdapter = createLastFmAdapter({ config });
+  const jamendoAdapter = createJamendoAdapter({ config });
+  const providerRegistry =
+    injectedProviderRegistry ??
+    createProviderRegistryService([
+      researchAdapter,
+      youtubeAdapter,
+      musicbrainzAdapter,
+      acousticBrainzAdapter,
+      lastFmAdapter,
+      jamendoAdapter,
+    ]);
+  const canonicalIdentity =
+    injectedCanonicalIdentityService ??
+    createCanonicalIdentityService({
+      eligibilityService,
+      musicbrainzAdapter,
+    });
+  const intelligenceService =
+    injectedMusicIntelligenceService ??
+    createMusicIntelligenceService({
+      canonicalIdentityService: canonicalIdentity,
+      eligibilityService,
+      acousticBrainzAdapter,
+      lastFmAdapter,
+      jamendoAdapter,
+    });
+  const extractionJobService =
+    injectedFeatureExtractionJobService ??
+    createFeatureExtractionJobService({
+      engineClient,
+      eligibilityService,
+    });
+  const playbackMapper =
+    injectedPlaybackMapper ??
+    createPlaybackMapperService({
+      eligibilityService,
+      youtubeAdapter,
+    });
+  const recommendationRouter =
+    injectedRecommendationRouter ??
+    createRecommendationRouterService({
+      engineClient,
+      musicIntelligenceService: intelligenceService,
+      musicbrainzAdapter,
+      acousticBrainzAdapter,
+      lastFmAdapter,
+      playbackMapper,
+    });
   const identityService = createRecordingIdentityService({
     eligibilityService,
   });
@@ -100,6 +176,10 @@ export function createApp({
       engineClient,
       eligibilityService,
       orchestrator,
+      providerRegistry,
+      musicIntelligenceService: intelligenceService,
+      featureExtractionJobService: extractionJobService,
+      recommendationRouter,
       recommendationLimit,
     }),
   );

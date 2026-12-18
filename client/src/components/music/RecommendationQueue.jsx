@@ -25,6 +25,8 @@ export function RecommendationQueue() {
     mode,
     progressionDirection,
     isSupportedSeed,
+    intelligenceLevel,
+    recommendationMethodLabel,
     recommendationStatus,
     recommendationError,
     refreshRecommendations,
@@ -52,6 +54,9 @@ export function RecommendationQueue() {
     mode === 'deeper'
       ? `Go Deeper · ${(progressionDirection || 'acoustic_immersion').replace('_', ' ')}`
       : 'Stay in the Vibe';
+  const isExternalLevel =
+    intelligenceLevel === 'LEVEL_2_PARTIAL_FEATURES' ||
+    intelligenceLevel === 'LEVEL_3_METADATA';
 
   return (
     <aside
@@ -69,7 +74,7 @@ export function RecommendationQueue() {
           </h2>
           <p className="caption">
             {isSupportedSeed
-              ? `${modeTitle} · ${recommendationQueue.length} algorithm tracks queued`
+              ? `${modeTitle} · ${recommendationQueue.length} ${isExternalLevel && recommendationMethodLabel ? recommendationMethodLabel.toLowerCase() : 'algorithm tracks'} queued`
               : real
                 ? `${queueSource?.label || 'Active queue'} · Unmapped external track`
                 : 'Illustrative session · Sample recommendations'}

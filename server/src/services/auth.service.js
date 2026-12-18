@@ -199,7 +199,7 @@ export function authService(config) {
         accountStatus: 'active',
       });
       if (!user) throw denied();
-      return { user, userId: user._id, family: claims.sid };
+      return { user, userId: user._id, role: user.role, family: claims.sid };
     },
     async changePassword(auth, body) {
       const user = await User.findById(auth.userId).select('+passwordHash');

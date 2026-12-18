@@ -113,6 +113,48 @@ const schema = z.object({
     .min(0.1)
     .max(1)
     .default(0.7),
+  LASTFM_API_KEY: z.string().trim().default(''),
+  JAMENDO_CLIENT_ID: z.string().trim().default(''),
+  ACOUSTID_API_KEY: z.string().trim().default(''),
+  MUSICBRAINZ_USER_AGENT: z
+    .string()
+    .trim()
+    .min(5)
+    .default('VYBE-Music-Research/0.8.5 (non-commercial research)'),
+  EXTERNAL_PROVIDER_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .min(1000)
+    .max(30000)
+    .default(8000),
+  LASTFM_CACHE_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(300)
+    .max(86400)
+    .default(86400),
+  LASTFM_CACHE_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1048576)
+    .max(45000000)
+    .default(20971520),
+  ENABLE_ACOUSTICBRAINZ: z.preprocess(
+    (value) => (typeof value === 'boolean' ? String(value) : value),
+    z
+      .enum(['true', 'false'])
+      .optional()
+      .default('true')
+      .transform((value) => value === 'true'),
+  ),
+  ENABLE_LIVE_EXTERNAL_PROVIDERS: z.preprocess(
+    (value) => (typeof value === 'boolean' ? String(value) : value),
+    z
+      .enum(['true', 'false'])
+      .optional()
+      .default('true')
+      .transform((value) => value === 'true'),
+  ),
 });
 export function parseEnv(source) {
   const result = schema.safeParse(source);

@@ -524,6 +524,11 @@ export function createPlaybackEligibilityService({ config, engineClient }) {
     catalogLoaded = false;
   }
 
+  function invalidateCache() {
+    clearCache();
+    loadPromise = null;
+  }
+
   return {
     rawAudioRoot,
     classifyLicensePermissions,
@@ -536,5 +541,6 @@ export function createPlaybackEligibilityService({ config, engineClient }) {
     listSupportedTracks,
     getCachedCoverage,
     clearCache,
+    invalidateCache,
   };
 }
